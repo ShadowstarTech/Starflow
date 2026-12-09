@@ -7,8 +7,8 @@ namespace Starflow;
 // index.json in the repo's flows folder. No Dalamud types here, so tests can read it.
 public static class SharedIndex
 {
-    public const string Folder = "https://raw.githubusercontent.com/ShadowstarIO/Starflow/star/flows/";
-    public const string Page = "https://github.com/ShadowstarIO/Starflow/tree/star/flows";
+    public const string Folder = "https://raw.githubusercontent.com/ShadowstarTech/Starflow/star/flows/";
+    public const string Page = "https://github.com/ShadowstarTech/Starflow/tree/star/flows";
 
     public sealed class Entry
     {
