@@ -25,7 +25,7 @@
   <a href="#commands">Commands</a> ·
   <a href="flows">Shared flows</a> ·
   <a href="#disclaimer">Disclaimer</a> ·
-  <a href="https://github.com/ShadowstarIO/xiv">All Shadowstar plugins</a>
+  <a href="https://github.com/ShadowstarTech/xiv">All Shadowstar plugins</a>
 </p>
 
 ---
@@ -33,7 +33,7 @@
 ## Install
 
 1. In game, open `/xlsettings` → **Experimental**.
-2. Under **Custom Plugin Repositories**, add `https://raw.githubusercontent.com/ShadowstarIO/XIV/main/repo.json`, tick it, and save.
+2. Under **Custom Plugin Repositories**, add `https://raw.githubusercontent.com/ShadowstarTech/XIV/main/repo.json`, tick it, and save.
 3. Open `/xlplugins`, search for **Starflow**, and install.
 
 Open it with `/starflow` or `/flow`. `/fl` is the short form.
