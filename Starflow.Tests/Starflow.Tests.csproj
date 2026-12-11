@@ -8,21 +8,21 @@
   </PropertyGroup>
   <!-- Only the files that do not load Dalamud. -->
   <ItemGroup>
-    <Compile Include="..\Starflow\Models.cs" Link="Source\Models.cs" />
-    <Compile Include="..\Starflow\Catalog.cs" Link="Source\Catalog.cs" />
-    <Compile Include="..\Starflow\Match.cs" Link="Source\Match.cs" />
-    <Compile Include="..\Starflow\Eval.cs" Link="Source\Eval.cs" />
-    <Compile Include="..\Starflow\World.cs" Link="Source\World.cs" />
-    <Compile Include="..\Starflow\Address.cs" Link="Source\Address.cs" />
-    <Compile Include="..\Starflow\Tokens.cs" Link="Source\Tokens.cs" />
-    <Compile Include="..\Starflow\ModOptions.cs" Link="Source\ModOptions.cs" />
-    <Compile Include="..\Starflow\Importers.cs" Link="Source\Importers.cs" />
-    <Compile Include="..\Starflow\Share.cs" Link="Source\Share.cs" />
-    <Compile Include="..\Starflow\Forecast.cs" Link="Source\Forecast.cs" />
-    <Compile Include="..\Starflow\WebhookText.cs" Link="Source\WebhookText.cs" />
-    <Compile Include="..\Starflow\Vitals.cs" Link="Source\Vitals.cs" />
-    <Compile Include="..\Starflow\OptionGuide.cs" Link="Source\OptionGuide.cs" />
-    <Compile Include="..\Starflow\SharedIndex.cs" Link="Source\SharedIndex.cs" />
+    <Compile Include="..\Starflow\Core\Models.cs" Link="Source\Models.cs" />
+    <Compile Include="..\Starflow\Core\Catalog.cs" Link="Source\Catalog.cs" />
+    <Compile Include="..\Starflow\Core\Match.cs" Link="Source\Match.cs" />
+    <Compile Include="..\Starflow\Core\Eval.cs" Link="Source\Eval.cs" />
+    <Compile Include="..\Starflow\Game\World.cs" Link="Source\World.cs" />
+    <Compile Include="..\Starflow\Game\Address.cs" Link="Source\Address.cs" />
+    <Compile Include="..\Starflow\Core\Tokens.cs" Link="Source\Tokens.cs" />
+    <Compile Include="..\Starflow\Bridges\ModOptions.cs" Link="Source\ModOptions.cs" />
+    <Compile Include="..\Starflow\Sharing\Importers.cs" Link="Source\Importers.cs" />
+    <Compile Include="..\Starflow\Sharing\Share.cs" Link="Source\Share.cs" />
+    <Compile Include="..\Starflow\Core\Forecast.cs" Link="Source\Forecast.cs" />
+    <Compile Include="..\Starflow\Sharing\WebhookText.cs" Link="Source\WebhookText.cs" />
+    <Compile Include="..\Starflow\Core\Vitals.cs" Link="Source\Vitals.cs" />
+    <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
+    <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
