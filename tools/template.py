@@ -333,7 +333,7 @@ def screen(cfg: dict, variant: int) -> str:
 # ----------------------------------------------------------------------------- README auto-blocks
 TREE_NOTES = {
     ".github": "Build, release and README workflows",
-    "assets": "Banners, logo, divider, screenshots",
+    "assets": "Banners, divider, screenshots",
     "flows": "Shared flows, listed in the plugin's Shared flows browser",
     "images": "Plugin icon",
     "Starflow": "Plugin source",
@@ -419,7 +419,8 @@ def build(check: bool = False) -> int:
     write(ASSETS / "banner-light.svg", banner(cfg, "light"), check, changed)
     write(ASSETS / "footer-dark.svg", footer("dark"), check, changed)
     write(ASSETS / "footer-light.svg", footer("light"), check, changed)
-    write(ASSETS / "brand" / "logo.svg", logo(), check, changed)
+    if cfg.get("brand_logo", True):
+        write(ASSETS / "brand" / "logo.svg", logo(), check, changed)
     write(ASSETS / "divider.svg", divider(), check, changed)
     if cfg.get("screens", True):
         write(ASSETS / "screens" / "dashboard.svg", screen(cfg, 1), check, changed)
@@ -447,6 +448,17 @@ def social() -> int:
     img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
     left, top = 0, (img.height - H) // 2
     img = img.crop((left, top, left + W, top + H))
+    # A project with its own icon shows that instead of the organization mark baked into the backdrop:
+    # cover the mark with a mirrored clean strip from the right edge, then place the icon.
+    icon_path = cfg.get("icon")
+    if icon_path and (ROOT / icon_path).exists():
+        strip = img.crop((W - 440, 0, W, H)).transpose(Image.FLIP_LEFT_RIGHT)
+        fade = Image.new("L", (440, H), 255)
+        for x in range(320, 440):
+            fade.paste(int(255 * (440 - x) / 120), (x, 0, x + 1, H))
+        img.paste(strip, (0, 0), fade)
+        icon = Image.open(ROOT / icon_path).convert("RGBA").resize((280, 280), Image.LANCZOS)
+        img.paste(icon, (64, (H - 280) // 2), icon)
 
     def font(size, bold=True):
         for name in ["bahnschrift.ttf", "segoeuib.ttf", "DejaVuSans-Bold.ttf", "arialbd.ttf"]:

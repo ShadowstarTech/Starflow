@@ -11,6 +11,8 @@
   </picture>
 </a>
 
+<img alt="Starflow icon" src="images/icon.png" width="96">
+
 <!-- ░░ BRAND CHIPS ░░ -->
 <p>
   <a href="#-install"><img alt="Install" src="https://img.shields.io/badge/Install-Dalamud_repo-1b1e23?style=for-the-badge&logo=github&logoColor=c9ced6&labelColor=0b0c0e"></a>
@@ -211,7 +213,7 @@ Starflow/
 ├── .github/          # Build, release and README workflows
 │   ├── workflows/
 │   └── FUNDING.yml
-├── assets/           # Banners, logo, divider, screenshots
+├── assets/           # Banners, divider, screenshots
 │   ├── brand/
 │   ├── screens/
 │   ├── banner-dark.svg

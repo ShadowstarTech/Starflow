@@ -12,5 +12,7 @@
   "status": "pre-release",
   "branch": "star",
   "website": "https://shadowstar.tech",
-  "screens": false
+  "screens": false,
+  "icon": "images/icon.png",
+  "brand_logo": false
 }
