@@ -3,6 +3,14 @@ name: Build Starflow
 on:
   push:
     branches: [star]
+    paths-ignore:
+      - "**.md"
+      - flows/**
+      - assets/**
+      - tools/**
+      - template.json
+      - .github/workflows/readme.yml
+      - .github/FUNDING.yml
   pull_request:
   workflow_dispatch:
   release:

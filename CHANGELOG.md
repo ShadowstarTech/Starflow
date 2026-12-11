@@ -1,0 +1,33 @@
+# Changelog
+
+Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in testing.
+
+## [Unreleased]
+
+- README rebuilt with live status chips, generated banners and self-updating blocks
+- Repository links point at ShadowstarTech
+- Shared flows and docs changes no longer trigger a plugin build
+
+## [0.0.2.0] - 2026-11-20
+
+- Switch any card off without deleting it; off cards show greyed out and struck through
+- Short description per card, shown in place of its label
+- Card panel shows details first, with the editor below
+- Character card, plus Accessory and Targeted states, and `{targeter}` and `{accessory}` tokens
+- Sound card: a chat sound effect only you hear
+- `SF1.` share codes: one line for a post or message (webhook URLs left out)
+- Shared flows browser: Templates → Shared flows from GitHub
+- Remember which flows are on for each character
+- Prompt mode can show a toast and play a sound
+- Quiet options: while targeting, while targeted, while emoting
+- Search comment templates, and `/fl zone`
+- StatusShift import: character filter, tells, chat, accessory and targeted rules
+- Unloading the plugin puts game settings and Penumbra changes back
+
+## [0.0.1.0] - 2026-11-09
+
+- First testing release as Starflow (renamed from Flow; settings carry over)
+- When / Do / Until / After flows with conditions, reactions and actions
+- Revert puts back what slotted cards changed
+- Glamourer, Penumbra, Lifestream and plugin collection cards
+- Import from AndThen and StatusShift

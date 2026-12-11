@@ -1,0 +1,16 @@
+{
+  "owner": "ShadowstarTech",
+  "repo": "Starflow",
+  "name": "Starflow",
+  "tagline": "Read the stars, set your course. When the realm changes, your setup follows.",
+  "typing": [
+    "When the realm changes, your setup follows",
+    "Settings, looks, mods and status",
+    "Share flows with one short code",
+    "Built by Shadowstar.tech"
+  ],
+  "status": "pre-release",
+  "branch": "star",
+  "website": "https://shadowstar.tech",
+  "screens": false
+}
