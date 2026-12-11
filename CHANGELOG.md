@@ -4,6 +4,8 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Search, groups and recently used cards in the + add list
+- Source sorted into Core, Game, Bridges and Sharing; one file per plugin bridge
 - README rebuilt with live status chips, generated banners and self-updating blocks
 - Repository links point at ShadowstarTech
 - Shared flows and docs changes no longer trigger a plugin build

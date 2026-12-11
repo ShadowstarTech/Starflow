@@ -228,8 +228,12 @@ Starflow/
 │   ├── icon.png
 │   └── icon.svg
 ├── Starflow/         # Plugin source
+│   ├── Bridges/
+│   ├── Core/
+│   ├── Game/
+│   ├── Sharing/
 │   ├── Windows/
-│   └── … 30 files
+│   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
 │   ├── CardTests.cs
 │   ├── EvalTests.cs
@@ -250,7 +254,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 38%" src="https://img.shields.io/badge/roadmap-5%2F13%20done-8b929b?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▱▱▱▱▱▱ 38%</code>
+<img alt="Roadmap 46%" src="https://img.shields.io/badge/roadmap-6%2F13%20done-d29922?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▱▱▱▱▱ 46%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -259,7 +263,7 @@ Starflow/
 - [x] AndThen and StatusShift import
 - [x] Share codes and the shared flows browser
 - [x] Card on/off, card notes, per-character on/off
-- [ ] Search in the card list
+- [x] Search in the card list
 - [ ] Hold flows while another plugin is busy
 - [ ] Plugin control card
 - [ ] Emote card: emotes used on you, or by you
@@ -274,7 +278,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | README rebuilt with live status chips, generated banners and self-updating blocks | 3 |
+| `Unreleased` | — | Search, groups and recently used cards in the + add list | 5 |
 | `0.0.2.0` | 2026-11-20 | Switch any card off without deleting it; off cards show greyed out and struck through | 13 |
 | `0.0.1.0` | 2026-11-09 | First testing release as Starflow (renamed from Flow; settings carry over) | 5 |
 <!-- AUTO:CHANGELOG:END -->
