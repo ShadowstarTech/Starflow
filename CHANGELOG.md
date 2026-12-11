@@ -4,6 +4,8 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+## [0.0.3.0] - 2026-12-10
+
 - Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote}
 - Say out loud card: spoken text only you hear, with tokens; plays a chat sound where Windows speech is missing
 - Plugin control card: YesAlready on/off, one YesAlready feature, YesAlready pause, one Pandora's Box feature; reads first and puts back on stop, and says so when a change is refused
