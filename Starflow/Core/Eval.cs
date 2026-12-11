@@ -104,6 +104,7 @@ public static class Eval
             CardType.Hurt => Hurt(world, card, value),
             CardType.PartyDown => Match.Number(world.PartyDown, value.Length == 0 ? ">=1" : value),
             CardType.Chat => Chat(world, card, value),
+            CardType.Emote => Emote(world, card, value),
             CardType.Character => Character(world, value),
             _ => false,
         };
@@ -283,6 +284,38 @@ public static class Eval
             return true;
         }
         return false;
+    }
+
+    // Seconds in Number, who in Option (on-me, by-me, near), sender in Extra, emote names in Value (blank or any for any).
+    private static bool Emote(World world, Card card, string value)
+    {
+        var window = card.Number > 0 ? card.Number : 5;
+        var who = (card.Option ?? string.Empty).Trim();
+        var sender = (card.Extra ?? string.Empty).Trim();
+        var names = Words(value);
+        var anyEmote = names.Length == 0 || names.Any(n => n.Equals("any", StringComparison.OrdinalIgnoreCase));
+        foreach (var line in world.Emotes)
+        {
+            if (line.AgeSec > window) continue;
+            var fits = who switch
+            {
+                "by-me" => line.ByMe,
+                "near" => !line.ByMe,
+                _ => line.OnMe && !line.ByMe,
+            };
+            if (!fits) continue;
+            if (sender.Length > 0 && who != "by-me" && !Sender(line.Who, sender)) continue;
+            if (!anyEmote && !names.Any(n => EmoteIs(line, n))) continue;
+            return true;
+        }
+        return false;
+    }
+
+    public static bool EmoteIs(EmoteLine line, string name)
+    {
+        var want = name.Trim().TrimStart('/');
+        return want.Equals(line.Name, StringComparison.OrdinalIgnoreCase)
+            || (line.Command.Length > 0 && want.Equals(line.Command, StringComparison.OrdinalIgnoreCase));
     }
 
     // Exact names, so a sender of Bob does not let Bobby in. A regex is used as written.

@@ -95,7 +95,8 @@ public sealed partial class MainWindow
             }
             if (Catalog.IsReactive(flow) || flow.Cards.Any(c => c.Type == CardType.Chat))
                 Ui.Wrapped(Amber, "Reacts to chat, combat, or other players. Check who can set it off before turning it on.");
-            var missing = flow.Cards.Where(c => c.Type == CardType.PluginSet || c.Type == CardType.Collection).Select(c => c.Value).Where(v => v.Length > 0).Distinct().ToList();
+            var missing = flow.Cards.Where(c => c.Type == CardType.PluginSet || c.Type == CardType.Collection).Select(c => c.Value)
+                .Concat(flow.Cards.Where(c => c.Type == CardType.PluginControl).Select(c => Bridges.ControlPlugin(c.Option))).Where(v => v.Length > 0).Distinct().ToList();
             if (missing.Count > 0) ImGui.TextDisabled("Touches plugins: " + string.Join(", ", missing));
         }
 

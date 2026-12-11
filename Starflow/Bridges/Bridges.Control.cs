@@ -1,0 +1,136 @@
+using System;
+
+namespace Starflow;
+
+// Plugin control card: known actions on plugins that publish them. Each switch reads the current state first,
+// so stopping the flow can put it back. Names are from each plugin's own IPC.
+internal static partial class Bridges
+{
+    public const string PandoraFeature = "pandora-feature";
+    public const string YesAlreadyPlugin = "yesalready";
+    public const string YesAlreadyFeature = "yesalready-feature";
+    public const string YesAlreadyPause = "yesalready-pause";
+
+    public static readonly string[] ControlKeys = [YesAlreadyPlugin, YesAlreadyFeature, YesAlreadyPause, PandoraFeature];
+    public static readonly string[] ControlNames = ["YesAlready: on or off", "YesAlready: one feature", "YesAlready: pause for a while", "Pandora's Box: one feature"];
+
+    public static string ControlPlugin(string key) => key.StartsWith("pandora", StringComparison.Ordinal) ? "PandorasBox" : "YesAlready";
+
+    // Runs the card. Original is "1" or "0" for what was there before, empty when nothing is put back.
+    public static bool Control(Card card, out string original, out string detail)
+    {
+        original = string.Empty;
+        var name = (card.Value ?? string.Empty).Trim();
+        var plugin = ControlPlugin(card.Option);
+        if (!PluginLoaded(plugin))
+        {
+            detail = $"{plugin} is not loaded.";
+            return false;
+        }
+
+        switch (card.Option)
+        {
+            case YesAlreadyPlugin:
+            {
+                if (!TryFunc<bool>("YesAlready.IsPluginEnabled", out var was)) { detail = "YesAlready did not answer."; return false; }
+                if (!Act("YesAlready.SetPluginEnabled", card.Flag, out detail)) return false;
+                original = was ? "1" : "0";
+                detail = $"YesAlready {(card.Flag ? "on" : "off")}";
+                return true;
+            }
+            case YesAlreadyFeature:
+            {
+                if (!TryFunc<string, bool>("YesAlready.IsBotherEnabled", name, out var was)) { detail = "YesAlready did not answer."; return false; }
+                if (!Act("YesAlready.SetBotherEnabled", name, card.Flag, out detail)) return false;
+                if (TryFunc<string, bool>("YesAlready.IsBotherEnabled", name, out var now) && now != card.Flag)
+                {
+                    detail = $"YesAlready kept \"{name}\" {(now ? "on" : "off")}. Check the feature name, or something blocked it.";
+                    return false;
+                }
+                original = was ? "1" : "0";
+                detail = $"YesAlready {name} {(card.Flag ? "on" : "off")}";
+                return true;
+            }
+            case YesAlreadyPause:
+            {
+                var seconds = Math.Clamp(card.Number <= 0 ? 10 : card.Number, 1, 600);
+                if (!Act("YesAlready.PausePlugin", seconds * 1000, out detail)) return false;
+                detail = $"YesAlready paused {seconds} s";
+                return true;
+            }
+            case PandoraFeature:
+            {
+                if (!TryFunc<string, bool?>("PandorasBox.GetFeatureEnabled", name, out var was)) { detail = "Pandora's Box did not answer."; return false; }
+                if (was is null) { detail = $"Pandora's Box has no feature named \"{name}\"."; return false; }
+                if (!Act("PandorasBox.SetFeatureEnabled", name, card.Flag, out detail)) return false;
+                if (TryFunc<string, bool?>("PandorasBox.GetFeatureEnabled", name, out var now) && now is bool b && b != card.Flag)
+                {
+                    detail = $"Pandora's Box kept \"{name}\" {(b ? "on" : "off")}. Something refused or blocked it.";
+                    return false;
+                }
+                original = was.Value ? "1" : "0";
+                detail = $"Pandora {name} {(card.Flag ? "on" : "off")}";
+                return true;
+            }
+        }
+        detail = "Pick what to control.";
+        return false;
+    }
+
+    // Puts back a switch the card changed. Key is ControlSlot's.
+    public static bool RestoreControl(string key, string original, out string error)
+    {
+        error = string.Empty;
+        var on = original == "1";
+        if (key == "yesalready") return Act("YesAlready.SetPluginEnabled", on, out error);
+        if (key.StartsWith("yesalready:", StringComparison.Ordinal)) return Act("YesAlready.SetBotherEnabled", key["yesalready:".Length..], on, out error);
+        if (key.StartsWith("pandora:", StringComparison.Ordinal)) return Act("PandorasBox.SetFeatureEnabled", key["pandora:".Length..], on, out error);
+        error = "Nothing to restore for " + key;
+        return false;
+    }
+
+    private static bool TryFunc<TArg, T>(string name, TArg arg, out T value)
+    {
+        value = default!;
+        try
+        {
+            value = Plugin.PluginInterface.GetIpcSubscriber<TArg, T>(name).InvokeFunc(arg);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Verbose(ex, "IPC {Name} failed", name);
+            return false;
+        }
+    }
+
+    private static bool Act<TArg>(string name, TArg arg, out string error)
+    {
+        error = string.Empty;
+        try
+        {
+            Plugin.PluginInterface.GetIpcSubscriber<TArg, object>(name).InvokeAction(arg);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = $"{name.Split('.')[0]} refused: {ex.Message}";
+            return false;
+        }
+    }
+
+    private static bool Act<TArg1, TArg2>(string name, TArg1 a, TArg2 b, out string error)
+    {
+        error = string.Empty;
+        try
+        {
+            Plugin.PluginInterface.GetIpcSubscriber<TArg1, TArg2, object>(name).InvokeAction(a, b);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = $"{name.Split('.')[0]} refused: {ex.Message}";
+            return false;
+        }
+    }
+}

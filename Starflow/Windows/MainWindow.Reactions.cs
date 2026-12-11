@@ -18,6 +18,8 @@ public sealed partial class MainWindow
     private static readonly string[] HurtNames = ["Anything", "A player", "An NPC"];
     private static readonly string[] ChatChannels = ["tell", "say", "yell", "shout", "party", "alliance", "fc", "ls", "cwls", "novice", "emote", "pvpteam", "echo"];
     private static readonly string[] ChatChannelNames = ["Tell", "Say", "Yell", "Shout", "Party", "Alliance", "Free Company", "Linkshell", "Cross-world LS", "Novice Network", "Emote", "PvP team", "Echo"];
+    private static readonly string[] EmoteWhoKeys = ["on-me", "by-me", "near"];
+    private static readonly string[] EmoteWhoNames = ["Someone uses it on you", "You use it", "Anyone nearby uses it"];
     private static readonly string[] TravelKeys = ["home", "fc", "apartment", "inn", "gc", "auto"];
     private static readonly string[] TravelNames = ["Your house", "Free Company house", "Your apartment", "An inn room", "Grand Company", "Lifestream's choice"];
 
@@ -59,6 +61,15 @@ public sealed partial class MainWindow
             case CardType.Lifestream:
                 EditTravel(cfg, card, here);
                 return true;
+            case CardType.Emote:
+                EditEmote(cfg, card, here);
+                return true;
+            case CardType.PluginControl:
+                EditControl(cfg, card);
+                return true;
+            case CardType.Speak:
+                EditSpeak(cfg, card, here);
+                return true;
         }
         return false;
     }
@@ -89,6 +100,59 @@ public sealed partial class MainWindow
         var mine = card.Permanent;
         if (ImGui.Checkbox("Count my own messages", ref mine)) { card.Permanent = mine; cfg.Save(); }
         ImGui.TextDisabled("Tokens {chatsender}, {chatmessage}, and {chatchannel} hold the latest line from someone else.");
+    }
+
+    private void EditEmote(Configuration cfg, Card card, World here)
+    {
+        if (!EmoteWatch.Available)
+            Ui.Wrapped(Amber, "Emote watching is off: the game's emote function was not found, usually after a patch. A Chat card on the Emote channel still works.");
+        Choice(cfg, "When", EmoteWhoKeys, EmoteWhoNames, v => card.Option = v, card.Option);
+        MatchText(cfg, "Emotes", v => card.Value = v, card.Value, "blank for any, Dance | hug | /wave");
+        Pick(cfg, "All emotes", EmoteWatch.Names(), v => card.Value = AddWord(card.Value, v));
+        if (card.Option != "by-me")
+        {
+            MatchText(cfg, "From", v => card.Extra = v, card.Extra, "blank for anyone, Name | Other Name");
+            var seen = here.Emotes.Where(e => !e.ByMe && e.Who.Length > 0).Select(e => e.Who).Distinct().OrderBy(n => n).ToList();
+            Pick(cfg, "Recent", seen, v => card.Extra = AddWord(card.Extra, v));
+            if (string.IsNullOrWhiteSpace(card.Extra))
+                Ui.Wrapped(Amber, "Anyone nearby can set this off with an emote. Keep Do and After harmless, or use Prompt mode.");
+        }
+        Int(cfg, "Stays true (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
+        ImGui.TextDisabled("Tokens {emoter} and {emote} hold the last emote used on you.");
+    }
+
+    private void EditControl(Configuration cfg, Card card)
+    {
+        Choice(cfg, "Control", Bridges.ControlKeys, Bridges.ControlNames, v => card.Option = v, card.Option);
+        var plugin = Bridges.ControlPlugin(card.Option);
+        if (!Eval.PluginLoaded(plugin)) Ui.Wrapped(Amber, $"{plugin} is not loaded. This card does nothing until it is.");
+        switch (card.Option)
+        {
+            case Bridges.YesAlreadyPause:
+                Int(cfg, "Seconds", card.Number <= 0 ? 10 : card.Number, v => card.Number = Math.Clamp(v, 1, 600));
+                ImGui.TextDisabled("YesAlready turns itself back on after this. Nothing is put back on stop.");
+                return;
+            case Bridges.YesAlreadyFeature:
+                Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as YesAlready lists it");
+                break;
+            case Bridges.PandoraFeature:
+                Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as Pandora's Box lists it");
+                break;
+        }
+        Flag(cfg, card, "Turn on##control", "Turns it on.", "Turns it off.");
+        ImGui.TextDisabled("Reads the switch first and puts it back when the flow stops, unless the card is set to keep.");
+        ImGui.TextDisabled("Uses the plugin's published IPC. Starflow leaves other plugins' config files alone.");
+    }
+
+    private void EditSpeak(Configuration cfg, Card card, World here)
+    {
+        Text(cfg, "Say", v => card.Value = v, card.Value, "Tell from {chatsender}");
+        TokenHint(card.Value, here);
+        var volume = card.Number <= 0 ? 100 : Math.Clamp(card.Number, 1, 100);
+        if (ImGui.SliderInt("Volume", ref volume, 1, 100)) { card.Number = volume; cfg.Save(); }
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Test##speak") && !Speech.Say(Tokens.Fill(card.Value, here), volume, out var error)) Plugin.Notify(error);
+        ImGui.TextDisabled("Windows speech, only you hear it. Where speech is missing, a chat sound plays instead.");
     }
 
     private void EditTravel(Configuration cfg, Card card, World here)
@@ -122,6 +186,8 @@ public sealed partial class MainWindow
         CardType.Hurt => w.HurtAgoSec > 600 ? "no damage seen yet"
             : $"last hit {w.HurtAgoSec:0} s ago" + (w.HurtAmount > 0 ? $", {w.HurtAmount} HP" : string.Empty) + (w.HurtByPlayer ? ", by a player" : ", by an NPC"),
         CardType.PartyDown => $"{w.PartyDown} down",
+        CardType.Emote => w.Emotes.Count == 0 ? (EmoteWatch.Available ? "no emotes seen yet" : "emote watching is off")
+            : w.Emotes.OrderBy(e => e.AgeSec).First() is var e ? $"last: {(e.ByMe ? "you" : e.Who)} {e.Name}{(e.OnMe && !e.ByMe ? " on you" : string.Empty)} ({e.AgeSec:0} s ago)" : string.Empty,
         CardType.Chat => w.LastChat is { } line ? $"last: [{line.Channel}] {line.Sender}: {Short(line.Text)} ({line.AgeSec:0} s ago)" : "no chat yet",
         _ => string.Empty,
     };

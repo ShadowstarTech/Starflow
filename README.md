@@ -72,17 +72,17 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td width="33%" valign="top">
       <h3>⚡ Reactions</h3>
-      HP, MP, GP or CP, effects on you or your party, enemies targeting you, damage taken, party members down, and chat by channel, sender and text.
+      HP, MP, GP or CP, effects on you or your party, enemies targeting you, damage taken, party members down, chat by channel, sender and text, and emotes used on you.
     </td>
     <td width="33%" valign="top">
       <h3>🎛️ Actions</h3>
-      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, Lifestream travel, webhooks and sounds.
+      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, Lifestream travel, webhooks, sounds and spoken alerts.
     </td>
   </tr>
   <tr>
     <td valign="top">
       <h3>↩️ Revert</h3>
-      What a flow changed goes back when it ends: settings, status, glamour and mods. Priority decides who wins when two flows want the same thing.
+      What a flow changed goes back when it ends: settings, status, glamour, mods and plugin switches. Flows can also wait while another plugin is busy. Priority decides who wins when two flows want the same thing.
     </td>
     <td valign="top">
       <h3>🔗 Share codes</h3>
@@ -239,6 +239,7 @@ Starflow/
 ├── Starflow.Tests/   # Unit tests
 │   ├── CardTests.cs
 │   ├── EvalTests.cs
+│   ├── ExpandTests.cs
 │   ├── ImportTests.cs
 │   ├── MatchTests.cs
 │   ├── ReactionTests.cs
@@ -256,7 +257,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 46%" src="https://img.shields.io/badge/roadmap-6%2F13%20done-d29922?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▱▱▱▱▱ 46%</code>
+<img alt="Roadmap 71%" src="https://img.shields.io/badge/roadmap-10%2F14%20done-d29922?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▱▱▱ 71%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -266,10 +267,11 @@ Starflow/
 - [x] Share codes and the shared flows browser
 - [x] Card on/off, card notes, per-character on/off
 - [x] Search in the card list
-- [ ] Hold flows while another plugin is busy
-- [ ] Plugin control card
-- [ ] Emote card: emotes used on you, or by you
-- [ ] Toast, banner and "say out loud" alerts
+- [x] Hold flows while another plugin is busy
+- [x] Plugin control card (YesAlready, Pandora's Box)
+- [x] Emote card: emotes used on you, or by you
+- [x] "Say out loud" alerts
+- [ ] Toast and full-screen banner alerts
 - [ ] Party invite, friend online, tell and commendation reactions
 - [ ] Saved values (GETs) that carry across logouts
 - [ ] Moodles and Honorific cards
@@ -280,7 +282,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Search, groups and recently used cards in the + add list | 5 |
+| `Unreleased` | — | Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote} | 10 |
 | `0.0.2.0` | 2026-11-20 | Switch any card off without deleting it; off cards show greyed out and struck through | 13 |
 | `0.0.1.0` | 2026-11-09 | First testing release as Starflow (renamed from Flow; settings carry over) | 5 |
 <!-- AUTO:CHANGELOG:END -->

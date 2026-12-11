@@ -95,6 +95,8 @@ public sealed partial class World
         Add("Sitting", Flag(ConditionFlag.InThatPosition));
         Add("Talking", Flag(ConditionFlag.OccupiedInEvent) || Flag(ConditionFlag.OccupiedInQuestEvent));
         Add("DeepDungeon", Flag(ConditionFlag.InDeepDungeon) || places.Contains("DeepDungeon"));
+        var busyPlugins = Bridges.Busy();
+        Add("PluginBusy", busyPlugins.Count > 0);
         foreach (var place in places) states.Add(place);
 
         var (weatherId, weather) = ReadWeather();
@@ -152,6 +154,8 @@ public sealed partial class World
             HurtAmount = hurt.Amount,
             HurtByPlayer = hurt.ByPlayer,
             Chat = ChatWatch.Recent(),
+            Emotes = EmoteWatch.Recent(),
+            BusyPlugins = busyPlugins,
         };
     }
 

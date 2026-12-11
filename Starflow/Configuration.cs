@@ -20,6 +20,8 @@ public sealed class Configuration : IPluginConfiguration
     public bool QuietWhenTargeting { get; set; }
     public bool QuietWhenTargeted { get; set; }
     public bool QuietWhenEmoting { get; set; }
+    // Hold flows while another plugin reports a run in progress (AutoRetainer, Artisan, vnavmesh, ...).
+    public bool QuietWhenPluginBusy { get; set; }
     // When a flow waits for a yes: a toast, and a chat sound effect (1-16, 0 for none).
     public bool PromptToast { get; set; } = true;
     public int PromptSound { get; set; }

@@ -14,7 +14,7 @@ public static class Catalog
         "Swimming", "Diving", "Crafting", "Gathering", "Dead", "Occupied", "BetweenAreas",
         "Casting", "Fishing", "PvP", "Housing", "WeaponDrawn", "InParty", "HasTarget",
         "Emoting", "Performing", "Trade", "RolePlaying", "Sitting", "Talking", "DeepDungeon",
-        "Town", "Overworld", "Inn", "GoldSaucer", "Accessory", "Targeted",
+        "Town", "Overworld", "Inn", "GoldSaucer", "Accessory", "Targeted", "PluginBusy",
     ]);
 
     public static readonly string[] Places = Alpha(
@@ -79,6 +79,7 @@ public static class Catalog
                 new(CardType.Hurt, "Took damage", "Your HP just dropped, from a player or an NPC", "Reactions"),
                 new(CardType.PartyDown, "Party down", "Party members at 0 HP", "Reactions"),
                 new(CardType.Chat, "Chat message", "Someone said something, in channels you pick", "Reactions"),
+                new(CardType.Emote, "Emote", "An emote at you, by you, or nearby", "Reactions"),
             ]);
         }
 
@@ -88,11 +89,13 @@ public static class Catalog
             new(CardType.Wait, "Wait", "Delay before the next card", "Basics"),
             new(CardType.Notice, "Chat notice", "Text in your chat log", "Alerts"),
             new(CardType.Sound, "Sound", "A chat sound effect only you hear", "Alerts"),
+            new(CardType.Speak, "Say out loud", "Spoken text only you hear, with tokens", "Alerts"),
             new(CardType.Setting, "Game setting", "A system or UI option", "Basics"),
             new(CardType.Online, "Online status", "Away, busy, role-playing", "Status"),
             new(CardType.SearchComment, "Search comment", "Your search info comment", "Status"),
             new(CardType.Collection, "Plugin collection", "Enable or disable a collection", "Plugins"),
             new(CardType.PluginSet, "Plugin on or off", "One plugin, saved or temporary", "Plugins"),
+            new(CardType.PluginControl, "Plugin control", "YesAlready and Pandora's Box switches, put back on stop", "Plugins"),
             new(CardType.Glamour, "Glamourer design", "Apply a design to you", "Looks"),
             new(CardType.GlamourRevert, "Glamourer revert", "Revert your appearance", "Looks"),
             new(CardType.PenumbraMod, "Penumbra mod", "Enabled, priority, and options", "Looks"),
@@ -167,6 +170,9 @@ public static class Catalog
             case CardType.Hurt: card.Option = "any"; card.Number = 3; break;
             case CardType.PartyDown: card.Value = ">=1"; break;
             case CardType.Chat: card.Option = "tell"; card.Number = 5; card.Permanent = false; break;
+            case CardType.Emote: card.Option = "on-me"; card.Number = 5; break;
+            case CardType.Speak: card.Value = "{chatsender} sent you a tell"; card.Number = 100; break;
+            case CardType.PluginControl: card.Option = "yesalready"; card.Flag = false; card.Number = 10; break;
             case CardType.Lifestream: card.Value = "home"; break;
             case CardType.Setting:
                 card.Option = "System";
@@ -201,12 +207,15 @@ public static class Catalog
             CardType.Lifestream when Blank(card.Value) => "destination",
             CardType.Sound when card.Number is < 1 or > 16 => "sound from 1 to 16",
             CardType.Chat when Blank(card.Option) => "channel",
+            CardType.Speak when Blank(card.Value) => "text to say",
+            CardType.PluginControl when card.Option is "pandora-feature" or "yesalready-feature" && Blank(card.Value) => "feature name",
+            CardType.PluginControl when Blank(card.Option) => "what to control",
             CardType.Setting when Blank(card.Value) => "option",
             CardType.Setting when OptionGuide.Blocked(card.Value) => "option Starflow is allowed to write",
             CardType.Housing when !AddressSpec.TryParse(card.Value, out _, out var d, out _, out _, out _, out _)
                 || (d.Length == 0 && !card.Value.Trim().Equals("any", StringComparison.OrdinalIgnoreCase)) => "district",
             CardType.Schedule when !Match.TryParseSchedule(card.Value, out _) => "schedule",
-            _ when CardType.IsCondition(card.Type) && card.Type is not (CardType.Mount or CardType.Hurt or CardType.Chat or CardType.Enmity or CardType.PartyDown) && Blank(card.Value) => "value",
+            _ when CardType.IsCondition(card.Type) && card.Type is not (CardType.Mount or CardType.Hurt or CardType.Chat or CardType.Emote or CardType.Enmity or CardType.PartyDown) && Blank(card.Value) => "value",
             _ => null,
         };
     }
@@ -265,10 +274,14 @@ public static class Catalog
             CardType.Enmity => $"{not}enmity {Blank(card.Value, ">=1")}",
             CardType.Hurt => $"{not}hurt" + (card.Option is "player" or "npc" ? $" by {card.Option}" : string.Empty) + (Blank(card.Value) ? string.Empty : $" {card.Value}+") + $" {(card.Number > 0 ? card.Number : 3)}s",
             CardType.PartyDown => $"{not}party down {Blank(card.Value, ">=1")}",
+            CardType.Emote => $"{not}emote " + (card.Option switch { "by-me" => "by you", "near" => "nearby", _ => "at you" })
+                + (Blank(card.Value) ? string.Empty : $" {card.Value.Trim()}") + (Blank(card.Extra) || card.Option == "by-me" ? string.Empty : $" from {card.Extra.Trim()}"),
             CardType.Chat => $"{not}chat {Blank(card.Option, "any")}" + (Blank(card.Extra) ? string.Empty : $" from {card.Extra.Trim()}") + (Blank(card.Value) ? string.Empty : $" \"{card.Value.Trim()}\""),
             CardType.Command => CommandLabel(card),
             CardType.Wait => card.WaitMs <= 0 ? "Wait" : $"Wait {card.WaitMs} ms",
             CardType.Sound => $"Sound <se.{card.Number}>",
+            CardType.Speak => $"Say \"{Blank(card.Value, "text")}\"",
+            CardType.PluginControl => ControlLabel(card),
             CardType.Notice => string.IsNullOrWhiteSpace(card.Value) ? "Chat notice" : $"Say {card.Value}",
             CardType.Setting => $"{Blank(card.Value, "option")} = {Blank(card.Extra, "?")}",
             CardType.Online => $"Status {Blank(card.Value, "online")}",
@@ -287,6 +300,20 @@ public static class Catalog
             _ => card.Type,
         };
         return card.Keep && CardType.IsSlotted(card.Type) ? text + " (keep)" : text;
+    }
+
+    private static string ControlLabel(Card card)
+    {
+        var name = string.IsNullOrWhiteSpace(card.Value) ? "feature" : card.Value.Trim();
+        var state = card.Flag ? "on" : "off";
+        return card.Option switch
+        {
+            "yesalready" => $"YesAlready {state}",
+            "yesalready-feature" => $"YesAlready {name} {state}",
+            "yesalready-pause" => $"YesAlready pause {(card.Number <= 0 ? 10 : card.Number)} s",
+            "pandora-feature" => $"Pandora {name} {state}",
+            _ => "Plugin control",
+        };
     }
 
     public static string Key(Section section, int index)

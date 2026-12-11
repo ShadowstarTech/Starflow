@@ -47,6 +47,7 @@ public sealed class ConfigWindow : Window
         changed |= Flag("You have a target", cfg.QuietWhenTargeting, v => cfg.QuietWhenTargeting = v);
         changed |= Flag("A player is targeting you", cfg.QuietWhenTargeted, v => cfg.QuietWhenTargeted = v);
         changed |= Flag("Emoting", cfg.QuietWhenEmoting, v => cfg.QuietWhenEmoting = v);
+        changed |= Flag("Another plugin is busy", cfg.QuietWhenPluginBusy, v => cfg.QuietWhenPluginBusy = v);
         ImGui.Separator();
         ImGui.TextDisabled("When a flow in Prompt mode waits for a yes:");
         changed |= Flag("Show a toast", cfg.PromptToast, v => cfg.PromptToast = v);

@@ -520,12 +520,26 @@ internal sealed class Engine
         return null;
     }
 
+    // Slot key for a Plugin control card. Empty for the pause, which puts itself back.
+    public static string? ControlSlot(Card card)
+    {
+        var name = (card.Value ?? string.Empty).Trim();
+        return card.Option switch
+        {
+            "pandora-feature" when name.Length > 0 => "pandora:" + name,
+            "yesalready" => "yesalready",
+            "yesalready-feature" when name.Length > 0 => "yesalready:" + name,
+            _ => null,
+        };
+    }
+
     public static string? SlotKey(Card card) => card.Type switch
     {
         CardType.Setting => $"setting:{(string.IsNullOrWhiteSpace(card.Option) ? "System" : card.Option.Trim())}:{card.Value.Trim()}",
         CardType.Online => "status",
         CardType.Glamour or CardType.GlamourRevert => "glamour",
         CardType.PenumbraMod when !string.IsNullOrWhiteSpace(card.Option) => "penumbra:" + card.Option.Trim(),
+        CardType.PluginControl => ControlSlot(card),
         _ => null,
     };
 
@@ -540,6 +554,7 @@ internal sealed class Engine
         if (config.QuietWhenTargeting && world.Has("HasTarget")) return true;
         if (config.QuietWhenTargeted && world.Has("Targeted")) return true;
         if (config.QuietWhenEmoting && world.Has("Emoting")) return true;
+        if (config.QuietWhenPluginBusy && world.Has("PluginBusy")) return true;
         return false;
     }
 

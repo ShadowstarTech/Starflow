@@ -32,6 +32,8 @@ internal static class Actions
                 CardType.CloseGame => Leave(card, "/shutdown", confirmed),
                 CardType.Webhook => Webhook.Send(card, world),
                 CardType.Lifestream => Fail(Bridges.Lifestream(Tokens.Fill(card.Value, world), out var e3), card.Label, e3),
+                CardType.PluginControl => Control(card),
+                CardType.Speak => Speak(card, world),
                 _ => new ActResult(false, "Unknown card " + card.Type),
             };
         }
@@ -67,6 +69,9 @@ internal static class Actions
 
         if (key == "glamour") return Bridges.RevertGlamour(out error);
 
+        if (key == "yesalready" || key.StartsWith("yesalready:", StringComparison.Ordinal) || key.StartsWith("pandora:", StringComparison.Ordinal))
+            return Bridges.RestoreControl(key, original, out error);
+
         if (key.StartsWith("penumbra:", StringComparison.Ordinal))
         {
             var dir = key["penumbra:".Length..];
@@ -89,6 +94,23 @@ internal static class Actions
     {
         var ok = ChatSender.TrySend(command, out var error);
         return new ActResult(ok, ok ? command : error);
+    }
+
+    private static ActResult Control(Card card)
+    {
+        var ok = Bridges.Control(card, out var original, out var detail);
+        var key = ok && original.Length > 0 ? Engine.ControlSlot(card) : null;
+        return new ActResult(ok, detail, key, key is null ? null : original);
+    }
+
+    // Spoken through Windows speech, only for you. Falls back to a chat sound where speech is missing.
+    private static ActResult Speak(Card card, World world)
+    {
+        var text = Tokens.Fill(card.Value, world).Trim();
+        if (text.Length == 0) return new ActResult(false, "Nothing to say.");
+        if (Speech.Say(text, card.Number <= 0 ? 100 : card.Number, out var error)) return new ActResult(true, "Said: " + text);
+        Alerts.Sound(card.Extra.Length > 0 && int.TryParse(card.Extra, out var se) ? Math.Clamp(se, 1, 16) : 1);
+        return new ActResult(true, $"{error} Played a sound instead.");
     }
 
     private static ActResult PlaySound(Card card)

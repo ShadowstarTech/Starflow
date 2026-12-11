@@ -89,6 +89,23 @@ public sealed partial class World
     public int HurtAmount { get; init; }
     public bool HurtByPlayer { get; init; }
     public List<ChatLine> Chat { get; init; } = [];
+    // Emotes seen in the last couple of minutes: at you, by you, or by anyone nearby.
+    public List<EmoteLine> Emotes { get; init; } = [];
+    // Other plugins that report they are in the middle of a run (AutoRetainer, Artisan, vnavmesh, ...).
+    public List<string> BusyPlugins { get; init; } = [];
+
+    public EmoteLine? LastEmoteOnMe
+    {
+        get
+        {
+            EmoteLine? newest = null;
+            foreach (var line in Emotes)
+            {
+                if (line.OnMe && !line.ByMe && (newest is null || line.AgeSec < newest.AgeSec)) newest = line;
+            }
+            return newest;
+        }
+    }
 
     public int PartyDown
     {
@@ -116,3 +133,6 @@ public sealed partial class World
         }
     }
 }
+
+// One emote Starflow saw. Name is the emote as the game names it; Command is its text command without the slash.
+public sealed record EmoteLine(string Name, string Command, string Who, bool OnMe, bool ByMe, double AgeSec);

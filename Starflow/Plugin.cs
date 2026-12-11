@@ -26,6 +26,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameConfig GameConfig { get; private set; } = null!;
     [PluginService] internal static IBuddyList BuddyList { get; private set; } = null!;
     [PluginService] internal static IToastGui Toast { get; private set; } = null!;
+    [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
 
     public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
     private const string CommandName = "/starflow";
@@ -76,6 +77,7 @@ public sealed class Plugin : IDalamudPlugin
         ClientState.TerritoryChanged += OnTerritory;
         ClientState.Logout += OnLogout;
         ChatWatch.Start();
+        EmoteWatch.Start();
 
         if (Configuration.OpenUiOnLoad) mainWindow.IsOpen = true;
     }
@@ -90,6 +92,8 @@ public sealed class Plugin : IDalamudPlugin
         ClientState.TerritoryChanged -= OnTerritory;
         ClientState.Logout -= OnLogout;
         ChatWatch.Stop();
+        EmoteWatch.Stop();
+        Speech.Stop();
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMain;

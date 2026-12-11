@@ -4,6 +4,11 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote}
+- Say out loud card: spoken text only you hear, with tokens; plays a chat sound where Windows speech is missing
+- Plugin control card: YesAlready on/off, one YesAlready feature, YesAlready pause, one Pandora's Box feature; reads first and puts back on stop, and says so when a change is refused
+- Busy hold: a quiet option and a PluginBusy state for when AutoRetainer, Artisan, vnavmesh, TextAdvance, Dropbox, Deliveroo, Lifestream, or XA Slave report a run; token {busy}
+- README and social preview show the Starflow icon
 - Search, groups and recently used cards in the + add list
 - Source sorted into Core, Game, Bridges and Sharing; one file per plugin bridge
 - README rebuilt with live status chips, generated banners and self-updating blocks

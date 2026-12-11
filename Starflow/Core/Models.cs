@@ -83,17 +83,20 @@ public static class CardType
     public const string Webhook = "webhook";
     public const string Lifestream = "lifestream";
     public const string Sound = "sound";
+    public const string Emote = "emote";
+    public const string PluginControl = "plugin-control";
+    public const string Speak = "speak";
 
     public static bool IsCondition(string type) => type is
         State or Job or Role or Zone or Region or World or DataCenter or Account or Place or Housing or Duty
         or Party or Group or Nearby or NearbyName or Level or Time or Weekday or Schedule or Weather or Mount
-        or Status or Target or Plugin or Vitals or Effect or Enmity or Hurt or PartyDown or Chat or Character;
+        or Status or Target or Plugin or Vitals or Effect or Enmity or Hurt or PartyDown or Chat or Character or Emote;
 
     // Cards that read moment-to-moment play or other people. Their flows cannot send combat actions.
-    public static bool IsReactive(string type) => type is Vitals or Effect or Enmity or Hurt or PartyDown or Chat;
+    public static bool IsReactive(string type) => type is Vitals or Effect or Enmity or Hurt or PartyDown or Chat or Emote;
 
     public static bool IsSlotted(string type) => type is
-        Setting or Online or Glamour or GlamourRevert or PenumbraMod;
+        Setting or Online or Glamour or GlamourRevert or PenumbraMod or PluginControl;
 }
 
 [Serializable]
