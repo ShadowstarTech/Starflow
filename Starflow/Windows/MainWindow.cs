@@ -541,22 +541,14 @@ public sealed partial class MainWindow : Window
             ImGui.TextColored(whole ? Green : Ui.Grey, whole ? "true now" : "false now");
         }
         NextButton("+ add");
-        if (ImGui.SmallButton("+ add")) ImGui.OpenPopup("add");
+        if (ImGui.SmallButton("+ add"))
+        {
+            addSearch = string.Empty;
+            ImGui.OpenPopup("add");
+        }
         if (ImGui.BeginPopup("add"))
         {
-            ImGui.TextDisabled(condition ? "Conditions. The same list serves When and Until." : "Actions. The same list serves Do and After.");
-            foreach (var desc in Catalog.For(section))
-            {
-                if (ImGui.Selectable($"{desc.Label}##{desc.Type}"))
-                {
-                    var card = Catalog.Make(section, desc.Type);
-                    flow.Cards.Add(card);
-                    selectedCard = card.Id;
-                    cfg.Save();
-                }
-                ImGui.SameLine(190);
-                ImGui.TextDisabled(desc.Hint);
-            }
+            DrawAddList(cfg, flow, section, condition);
             ImGui.EndPopup();
         }
 

@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace Starflow;
 
-public sealed record CardDesc(string Type, string Label, string Hint);
+// One entry in the + add list. Group sorts the list into headings; search matches label, hint and group.
+public sealed record CardDesc(string Type, string Label, string Hint, string Group = "");
 
 public static class Catalog
 {
@@ -48,60 +49,85 @@ public static class Catalog
         {
             return Sorted(
             [
-                new(CardType.State, "State", "In combat, in duty, mounted, crafting"),
-                new(CardType.Duty, "Duty", "In a duty, or a kind of duty"),
-                new(CardType.Place, "Place", "Town, inn, dungeon, field"),
-                new(CardType.Zone, "Zone", "Zone name or #id"),
-                new(CardType.Region, "Region", "Region name"),
-                new(CardType.Housing, "Housing address", "District, ward, plot, room"),
-                new(CardType.Group, "Party size", "Solo, light, full, alliance, or a count"),
-                new(CardType.Job, "Job", "One or more jobs"),
-                new(CardType.Role, "Role", "One or more roles"),
-                new(CardType.Level, "Level", "Compare the level"),
-                new(CardType.World, "World", "Current or home world"),
-                new(CardType.Character, "Character", "The character you're logged in as"),
-                new(CardType.Account, "Home or visiting", "Home world versus current world"),
-                new(CardType.DataCenter, "Data center", "Data center name"),
-                new(CardType.Schedule, "Schedule", "Always, daily, weekly, one date. Local time"),
-                new(CardType.Time, "Clock range", "Local, or Eorzea with et"),
-                new(CardType.Weekday, "Weekday", "Local day names"),
-                new(CardType.Weather, "Weather", "Weather name or id"),
-                new(CardType.Mount, "Mount", "Any mount, or a mount name"),
-                new(CardType.Nearby, "Nearby count", "Players within 30 yalms"),
-                new(CardType.NearbyName, "Nearby name", "A player name within 30 yalms"),
-                new(CardType.Status, "Online status", "The status shown on your name"),
-                new(CardType.Target, "Target", "None, any, player, NPC, or a name"),
-                new(CardType.Plugin, "Plugin loaded", "Plugin name or internal name"),
-                new(CardType.Vitals, "HP, MP, GP, CP", "Yours, your target's, or the party's, as a number or percent"),
-                new(CardType.Effect, "Effect", "A buff or debuff on you, your target, or the party"),
-                new(CardType.Enmity, "Enmity", "Enemies targeting you"),
-                new(CardType.Hurt, "Took damage", "Your HP just dropped, from a player or an NPC"),
-                new(CardType.PartyDown, "Party down", "Party members at 0 HP"),
-                new(CardType.Chat, "Chat message", "Someone said something, in channels you pick"),
+                new(CardType.State, "State", "In combat, in duty, mounted, crafting", "You"),
+                new(CardType.Duty, "Duty", "In a duty, or a kind of duty", "Where"),
+                new(CardType.Place, "Place", "Town, inn, dungeon, field", "Where"),
+                new(CardType.Zone, "Zone", "Zone name or #id", "Where"),
+                new(CardType.Region, "Region", "Region name", "Where"),
+                new(CardType.Housing, "Housing address", "District, ward, plot, room", "Where"),
+                new(CardType.Group, "Party size", "Solo, light, full, alliance, or a count", "People"),
+                new(CardType.Job, "Job", "One or more jobs", "You"),
+                new(CardType.Role, "Role", "One or more roles", "You"),
+                new(CardType.Level, "Level", "Compare the level", "You"),
+                new(CardType.World, "World", "Current or home world", "Where"),
+                new(CardType.Character, "Character", "The character you're logged in as", "You"),
+                new(CardType.Account, "Home or visiting", "Home world versus current world", "Where"),
+                new(CardType.DataCenter, "Data center", "Data center name", "Where"),
+                new(CardType.Schedule, "Schedule", "Always, daily, weekly, one date. Local time", "Time"),
+                new(CardType.Time, "Clock range", "Local, or Eorzea with et", "Time"),
+                new(CardType.Weekday, "Weekday", "Local day names", "Time"),
+                new(CardType.Weather, "Weather", "Weather name or id", "Where"),
+                new(CardType.Mount, "Mount", "Any mount, or a mount name", "You"),
+                new(CardType.Nearby, "Nearby count", "Players within 30 yalms", "People"),
+                new(CardType.NearbyName, "Nearby name", "A player name within 30 yalms", "People"),
+                new(CardType.Status, "Online status", "The status shown on your name", "You"),
+                new(CardType.Target, "Target", "None, any, player, NPC, or a name", "You"),
+                new(CardType.Plugin, "Plugin loaded", "Plugin name or internal name", "Plugins"),
+                new(CardType.Vitals, "HP, MP, GP, CP", "Yours, your target's, or the party's, as a number or percent", "Reactions"),
+                new(CardType.Effect, "Effect", "A buff or debuff on you, your target, or the party", "Reactions"),
+                new(CardType.Enmity, "Enmity", "Enemies targeting you", "Reactions"),
+                new(CardType.Hurt, "Took damage", "Your HP just dropped, from a player or an NPC", "Reactions"),
+                new(CardType.PartyDown, "Party down", "Party members at 0 HP", "Reactions"),
+                new(CardType.Chat, "Chat message", "Someone said something, in channels you pick", "Reactions"),
             ]);
         }
 
         return Sorted(
         [
-            new(CardType.Command, "Command or macro", "Repeats up to 30 times"),
-            new(CardType.Wait, "Wait", "Delay before the next card"),
-            new(CardType.Notice, "Chat notice", "Text in your chat log"),
-            new(CardType.Sound, "Sound", "A chat sound effect only you hear"),
-            new(CardType.Setting, "Game setting", "A system or UI option"),
-            new(CardType.Online, "Online status", "Away, busy, role-playing"),
-            new(CardType.SearchComment, "Search comment", "Your search info comment"),
-            new(CardType.Collection, "Plugin collection", "Enable or disable a collection"),
-            new(CardType.PluginSet, "Plugin on or off", "One plugin, saved or temporary"),
-            new(CardType.Glamour, "Glamourer design", "Apply a design to you"),
-            new(CardType.GlamourRevert, "Glamourer revert", "Revert your appearance"),
-            new(CardType.PenumbraMod, "Penumbra mod", "Enabled, priority, and options"),
-            new(CardType.PenumbraCollection, "Penumbra collection", "Assign your collection"),
-            new(CardType.PenumbraReset, "Penumbra reset temp", "One mod, or all Starflow changes"),
-            new(CardType.Logout, "Log out", "Prompts first unless you turn that off"),
-            new(CardType.CloseGame, "Close game", "Prompts first unless you turn that off"),
-            new(CardType.Webhook, "Webhook", "POST to Discord or any URL"),
-            new(CardType.Lifestream, "Lifestream travel", "Home, FC, apartment, inn, a world, or an aetheryte"),
+            new(CardType.Command, "Command or macro", "Repeats up to 30 times", "Basics"),
+            new(CardType.Wait, "Wait", "Delay before the next card", "Basics"),
+            new(CardType.Notice, "Chat notice", "Text in your chat log", "Alerts"),
+            new(CardType.Sound, "Sound", "A chat sound effect only you hear", "Alerts"),
+            new(CardType.Setting, "Game setting", "A system or UI option", "Basics"),
+            new(CardType.Online, "Online status", "Away, busy, role-playing", "Status"),
+            new(CardType.SearchComment, "Search comment", "Your search info comment", "Status"),
+            new(CardType.Collection, "Plugin collection", "Enable or disable a collection", "Plugins"),
+            new(CardType.PluginSet, "Plugin on or off", "One plugin, saved or temporary", "Plugins"),
+            new(CardType.Glamour, "Glamourer design", "Apply a design to you", "Looks"),
+            new(CardType.GlamourRevert, "Glamourer revert", "Revert your appearance", "Looks"),
+            new(CardType.PenumbraMod, "Penumbra mod", "Enabled, priority, and options", "Looks"),
+            new(CardType.PenumbraCollection, "Penumbra collection", "Assign your collection", "Looks"),
+            new(CardType.PenumbraReset, "Penumbra reset temp", "One mod, or all Starflow changes", "Looks"),
+            new(CardType.Logout, "Log out", "Prompts first unless you turn that off", "Travel and session"),
+            new(CardType.CloseGame, "Close game", "Prompts first unless you turn that off", "Travel and session"),
+            new(CardType.Webhook, "Webhook", "POST to Discord or any URL", "Alerts"),
+            new(CardType.Lifestream, "Lifestream travel", "Home, FC, apartment, inn, a world, or an aetheryte", "Travel and session"),
         ]);
+    }
+
+    // Heading order in the + add list.
+    public static IReadOnlyList<string> Headings(Section section) => section is Section.When or Section.Until
+        ? ["You", "Where", "People", "Time", "Reactions", "Plugins"]
+        : ["Basics", "Alerts", "Status", "Looks", "Plugins", "Travel and session"];
+
+    // Cards whose label, hint, or group holds every word of the search, best first: label starts with it,
+    // then label contains it, then the rest. An empty search returns the whole list.
+    public static IReadOnlyList<CardDesc> Search(Section section, string? text)
+    {
+        var all = For(section);
+        var words = (text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return all;
+        var hits = new List<(int Rank, CardDesc Card)>();
+        foreach (var card in all)
+        {
+            var haystack = $"{card.Label} {card.Hint} {card.Group}";
+            if (!Array.TrueForAll(words, w => haystack.Contains(w, StringComparison.OrdinalIgnoreCase))) continue;
+            var rank = card.Label.StartsWith(words[0], StringComparison.OrdinalIgnoreCase) ? 0
+                : card.Label.Contains(words[0], StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+            hits.Add((rank, card));
+        }
+        hits.Sort((a, b) => a.Rank != b.Rank ? a.Rank.CompareTo(b.Rank) : string.Compare(a.Card.Label, b.Card.Label, StringComparison.OrdinalIgnoreCase));
+        return hits.ConvertAll(h => h.Card);
     }
 
     private static IReadOnlyList<CardDesc> Sorted(CardDesc[] cards)

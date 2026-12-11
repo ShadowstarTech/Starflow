@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -151,5 +152,30 @@ public class CardTests
         sorted.Sort(StringComparer.OrdinalIgnoreCase);
         Assert.Equal(sorted, labels);
         Assert.DoesNotContain(Catalog.For(Section.When), d => d.Type == CardType.Party);
+    }
+}
+
+public class AddListTests
+{
+    [Theory]
+    [InlineData(Section.When)]
+    [InlineData(Section.Do)]
+    public void EveryCardHasAHeading(Section section)
+    {
+        var headings = Catalog.Headings(section);
+        Assert.All(Catalog.For(section), d => Assert.Contains(d.Group, headings));
+    }
+
+    [Fact]
+    public void SearchRanksLabelMatchesFirst()
+    {
+        Assert.Equal(Catalog.For(Section.Do).Count, Catalog.Search(Section.Do, "  ").Count);
+        Assert.Equal(CardType.Glamour, Catalog.Search(Section.Do, "glam")[0].Type);
+        var party = Catalog.Search(Section.When, "party").Select(d => d.Type).ToList();
+        Assert.Contains(CardType.Group, party);
+        Assert.Contains(CardType.PartyDown, party);
+        Assert.Equal(CardType.PartyDown, Catalog.Search(Section.When, "party down")[0].Type);
+        Assert.Contains(Catalog.Search(Section.When, "reactions"), d => d.Type == CardType.Chat);
+        Assert.Empty(Catalog.Search(Section.Do, "zzzz"));
     }
 }

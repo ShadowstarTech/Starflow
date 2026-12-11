@@ -38,6 +38,8 @@ public sealed class Configuration : IPluginConfiguration
     public bool WrapColumns { get; set; } = true;
     public List<FlowItem> Flows { get; set; } = [];
     public List<string> Folders { get; set; } = [];
+    // Card types added most recently, newest first. The + add list shows these on top.
+    public List<string> RecentCards { get; set; } = [];
 
     public void Save() => Plugin.PluginInterface.SavePluginConfig(this);
 
