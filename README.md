@@ -224,6 +224,7 @@ Starflow/
 │   └── social-preview.png
 ├── flows/            # Shared flows, listed in the plugin's Shared flows browser
 │   ├── away-in-the-inn.json
+│   ├── busy-hours.json
 │   ├── index.json
 │   ├── mouse-window-lock.json
 │   └── README.md
