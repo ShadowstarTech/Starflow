@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using Lumina.Excel.Sheets;
+
+namespace Starflow.Windows;
+
+// Card editor: action cards (commands, webhooks, game settings, Penumbra mods).
+public sealed partial class MainWindow
+{
+    private void EditCommand(Configuration cfg, FlowItem flow, Card card, World here)
+    {
+        Text(cfg, "Command", v => card.Value = v, card.Value, "/echo {zone}");
+        if (ImGui.Button("Browse commands...")) ImGui.OpenPopup("commands");
+        Tip("Every game command, emote, and plugin command. Job change, mounts, minions, and emotes are all here.");
+        CommandBrowser(cfg, card);
+        Int(cfg, "Repeat", card.Repeat, v => card.Repeat = Math.Clamp(v, 1, 30));
+        Int(cfg, "Gap ms", card.WaitMs, v => card.WaitMs = Math.Max(0, v));
+        if (Catalog.IsReactive(flow) && Catalog.IsCombatCommand(card.Value))
+            Ui.Wrapped(Red, "This flow reacts to HP, effects, enmity, damage, or chat, so it holds off on actions and macros. It stays off until this card changes.");
+        TokenHint(card.Value, here);
+
+        var audience = GameData.Audience(card.Value);
+        var repeats = card.Repeat > 1 || flow.Mode == RunMode.Auto;
+        if (audience == "public")
+            Ui.Wrapped(Red, "This posts in a public channel other players read." + (repeats ? " It can repeat on its own, which reads as spam and can get you reported. Prefer Prompt mode, one repeat, or /echo." : " Prefer /echo for notes to yourself."));
+        else if (audience == "group")
+            Ui.Wrapped(Amber, "This posts to your party, FC, or a linkshell." + (repeats ? " It can repeat on its own; make sure the group wants that." : string.Empty));
+        else if (audience == "tell")
+            Ui.Wrapped(Amber, "This sends a tell to another player." + (repeats ? " Repeating tells read as harassment." : string.Empty));
+    }
+
+    private void CommandBrowser(Configuration cfg, Card card)
+    {
+        if (!ImGui.BeginPopup("commands")) return;
+        if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
+        ImGui.SetNextItemWidth(360);
+        ImGui.InputTextWithHint("##find", "Search commands and descriptions", ref commandFilter, 60);
+        var list = GameData.Commands()
+            .Where(c => commandFilter.Length == 0 || c.Command.Contains(commandFilter, StringComparison.OrdinalIgnoreCase) || c.Help.Contains(commandFilter, StringComparison.OrdinalIgnoreCase))
+            .Take(300)
+            .ToList();
+        ImGui.BeginChild("cmds", new Vector2(560, 360), false);
+        foreach (var command in list)
+        {
+            if (ImGui.Selectable($"{command.Command}##{command.Source}{command.Command}"))
+            {
+                card.Value = command.Command + " ";
+                cfg.Save();
+                ImGui.CloseCurrentPopup();
+            }
+            ImGui.SameLine(150);
+            ImGui.TextDisabled(command.Source == "Plugin" ? "[plugin] " + command.Help : command.Help);
+        }
+        if (list.Count == 0) ImGui.TextDisabled("Nothing matches.");
+        ImGui.EndChild();
+        ImGui.EndPopup();
+    }
+
+    private void EditWebhook(Configuration cfg, Card card, World here)
+    {
+        Text(cfg, "URL", v => card.Value = v, card.Value, "https://discord.com/api/webhooks/...");
+        if (card.Value.Length > 0 && !WebhookText.ValidUrl(card.Value, out var urlError)) ImGui.TextColored(Red, urlError);
+        Text(cfg, "Content type", v => card.Option = v, card.Option ?? string.Empty, "application/json");
+        ImGui.TextUnformatted("Body");
+        var body = card.Extra ?? string.Empty;
+        if (ImGui.InputTextMultiline("##body", ref body, 8000, new Vector2(-1, 140))) { card.Extra = body; cfg.Save(); }
+        if (ImGui.SmallButton("Discord template")) { card.Extra = WebhookText.DiscordTemplate; card.Option = "application/json"; cfg.Save(); }
+        Tip("Discord wants {\"content\": \"...\"}. Anything else that takes a POST works too; write the body it expects.");
+        Ui.Next(Ui.ButtonWidth("Send test"));
+        if (ImGui.SmallButton("Send test") && WebhookText.ValidUrl(card.Value, out _))
+        {
+            var sent = Webhook.Send(card, here);
+            pickMessage = sent.Ok ? "Sent. A failure would show in chat." : sent.Detail;
+        }
+        if (pickMessage.Length > 0) ImGui.TextDisabled(pickMessage);
+        var type = string.IsNullOrWhiteSpace(card.Option) ? "application/json" : card.Option;
+        var json = type.Contains("json", StringComparison.OrdinalIgnoreCase);
+        var filled = WebhookText.FillBody(card.Extra ?? string.Empty, here, json);
+        var jsonError = WebhookText.JsonError(filled, type);
+        if (jsonError is not null) Ui.Wrapped(Red, "Not valid JSON after tokens fill: " + jsonError);
+        TokenHint(card.Extra ?? string.Empty, here);
+        ImGui.TextDisabled("The URL is a secret. Anyone with it can post there; do not share flows that contain it.");
+    }
+
+    private void EditSetting(Configuration cfg, Card card)
+    {
+        var section = card.Option == "Ui" ? 1 : 0;
+        string[] sections = ["System", "Ui"];
+        if (Ui.Combo("Section", ref section, sections, sections.Length))
+        {
+            card.Option = section == 1 ? "Ui" : "System";
+            cfg.Save();
+        }
+
+        ImGui.InputTextWithHint("Find", "type part of a name", ref optionFilter, 40);
+        Tip("Matches the option name or what it does, such as shadow or chat bubble.");
+        var names = Actions.OptionNames(card.Option)
+            .Where(n => optionFilter.Length == 0 || n.Contains(optionFilter, StringComparison.OrdinalIgnoreCase) || OptionGuide.Describe(n).Text.Contains(optionFilter, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .Take(1000)
+            .ToArray();
+        if (ImGui.BeginCombo("Option", card.Value.Length > 0 ? card.Value : "pick one"))
+        {
+            foreach (var name in names)
+            {
+                var guide = OptionGuide.Describe(name);
+                if (ImGui.Selectable($"{name}##opt", name == card.Value))
+                {
+                    card.Value = name;
+                    probeMessage = string.Empty;
+                    cfg.Save();
+                }
+                if (ImGui.IsItemHovered()) Ui.Tip($"{guide.Group}: {guide.Text}");
+            }
+            ImGui.EndCombo();
+        }
+        Ui.Next(Ui.ButtonWidth("Look up options"));
+        if (ImGui.SmallButton("Look up options")) plugin.OpenHelp("options");
+        Tip("Every option with what it does, in the help window.");
+        Text(cfg, "Name", v => card.Value = v, card.Value, "Config option");
+        Text(cfg, "Value", v => card.Extra = v, card.Extra, "0");
+
+        if (card.Value.Length > 0 && !Actions.RealOption(card.Option, card.Value))
+            ImGui.TextColored(Red, $"{card.Value} is not a real option.");
+        else if (card.Value.Length > 0)
+        {
+            ImGui.TextDisabled("Now: " + Actions.ReadOption(card.Option, card.Value));
+            if (ImGui.SmallButton("Can Starflow write this?"))
+            {
+                var access = Actions.Probe(card.Option, card.Value, out var detail);
+                probeMessage = $"{access}: {detail}";
+            }
+            Tip("Writes the value that is already there and reads it back. Nothing changes.");
+            Ui.Next(Ui.ButtonWidth("Check every option"));
+            if (ImGui.SmallButton("Check every option") && ImGui.GetIO().KeyShift) probeMessage = Actions.ProbeAll();
+            Tip("Hold Shift and click. Writes every option's own value back and saves a report. Nothing changes, but graphics options may flicker once.");
+            if (probeMessage.Length > 0) ImGui.TextWrapped(probeMessage);
+        }
+        if (card.Value.Length > 0)
+        {
+            var guide = OptionGuide.Describe(card.Value);
+            ImGui.TextDisabled(guide.Group);
+            ImGui.TextWrapped(guide.Text);
+        }
+    }
+
+    private void EditMod(Configuration cfg, Card card)
+    {
+        ImGui.InputTextWithHint("Find mod", "type part of a name", ref modFilter, 60);
+        var mods = Bridges.Mods()
+            .Where(m => modFilter.Length == 0 || m.Name.Contains(modFilter, StringComparison.OrdinalIgnoreCase) || m.Dir.Contains(modFilter, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(300)
+            .ToList();
+        var labels = mods.Select(m => m.Name == m.Dir ? m.Name : $"{m.Name}  ·  {m.Dir}").ToArray();
+        var at = mods.FindIndex(m => m.Dir == card.Option);
+        var pick = Math.Max(0, at);
+        if (labels.Length > 0 && Ui.Combo("Mod", ref pick, labels, labels.Length))
+        {
+            card.Option = mods[pick].Dir;
+            card.Value = mods[pick].Name;
+            card.Extra = string.Empty;
+            cfg.Save();
+        }
+        if (labels.Length == 0) ImGui.TextDisabled("Penumbra lists no mods, or is not loaded.");
+        Text(cfg, "Directory", v => card.Option = v, card.Option, "mod directory");
+
+        var inherit = card.Inherit;
+        if (ImGui.Checkbox("Inherit", ref inherit)) { card.Inherit = inherit; cfg.Save(); }
+        Tip("Use the parent collection's settings for this mod.");
+        if (!card.Inherit)
+        {
+            Ui.Next(Ui.CheckWidth("Enabled"));
+            var on = card.Flag;
+            if (ImGui.Checkbox("Enabled", ref on)) { card.Flag = on; cfg.Save(); }
+            Int(cfg, "Priority", card.Number, v => card.Number = v);
+        }
+        var permanent = card.Permanent;
+        if (ImGui.Checkbox("Permanent", ref permanent)) { card.Permanent = permanent; cfg.Save(); }
+        ImGui.TextDisabled(permanent ? "Writes your collection. Revert writes the old values back." : "Temporary. Revert removes Starflow's temporary setting.");
+
+        if (ImGui.Button("Read current") && card.Option.Length > 0)
+        {
+            if (Bridges.TryReadMod(card.Option, card.Value, out var now, out var error))
+            {
+                card.Flag = now.Enabled;
+                card.Number = now.Priority;
+                card.Inherit = now.Inherit;
+                card.Extra = ModOptions.Format(now.Settings);
+                pickMessage = "Copied the mod's current settings.";
+                cfg.Save();
+            }
+            else pickMessage = error;
+        }
+        if (pickMessage.Length > 0) ImGui.TextWrapped(pickMessage);
+
+        if (card.Inherit || card.Option.Length == 0) return;
+        var groups = Bridges.ModGroups(card.Option, card.Value);
+        if (groups.Count == 0) return;
+        ImGui.Separator();
+        ImGui.TextDisabled("Options. Unticked groups keep what the mod has.");
+        var chosen = ModOptions.Parse(card.Extra);
+        var changed = false;
+        foreach (var (group, (options, type)) in groups)
+        {
+            ImGui.PushID(group);
+            var use = chosen.ContainsKey(group);
+            if (ImGui.Checkbox(group, ref use))
+            {
+                if (use) chosen[group] = options.Length > 0 && type == 0 ? [options[0]] : [];
+                else chosen.Remove(group);
+                changed = true;
+            }
+            if (use && chosen.TryGetValue(group, out var picked))
+            {
+                ImGui.Indent();
+                if (type == 0)
+                {
+                    var index = Math.Max(0, Array.IndexOf(options, picked.FirstOrDefault()));
+                    if (options.Length > 0 && Ui.Combo("##single", ref index, options, options.Length))
+                    {
+                        chosen[group] = [options[index]];
+                        changed = true;
+                    }
+                }
+                else
+                {
+                    foreach (var option in options)
+                    {
+                        var on = picked.Contains(option);
+                        if (!ImGui.Checkbox(option, ref on)) continue;
+                        if (on) picked.Add(option); else picked.Remove(option);
+                        changed = true;
+                    }
+                }
+                ImGui.Unindent();
+            }
+            ImGui.PopID();
+        }
+        if (changed)
+        {
+            card.Extra = ModOptions.Format(chosen);
+            cfg.Save();
+        }
+    }
+}

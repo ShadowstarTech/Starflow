@@ -1,0 +1,313 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Dalamud.Game.Command;
+using Dalamud.Interface.Windowing;
+using Dalamud.IoC;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using Starflow.Windows;
+
+namespace Starflow;
+
+public sealed class Plugin : IDalamudPlugin
+{
+    [PluginService] internal static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
+    [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
+    [PluginService] internal static IClientState ClientState { get; private set; } = null!;
+    [PluginService] internal static IObjectTable ObjectTable { get; private set; } = null!;
+    [PluginService] internal static IDataManager DataManager { get; private set; } = null!;
+    [PluginService] internal static IFramework Framework { get; private set; } = null!;
+    [PluginService] internal static ICondition Condition { get; private set; } = null!;
+    [PluginService] internal static IPartyList PartyList { get; private set; } = null!;
+    [PluginService] internal static ITargetManager TargetManager { get; private set; } = null!;
+    [PluginService] internal static IChatGui Chat { get; private set; } = null!;
+    [PluginService] internal static IPluginLog Log { get; private set; } = null!;
+    [PluginService] internal static IGameConfig GameConfig { get; private set; } = null!;
+    [PluginService] internal static IBuddyList BuddyList { get; private set; } = null!;
+    [PluginService] internal static IToastGui Toast { get; private set; } = null!;
+    [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
+
+    public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
+    private const string CommandName = "/starflow";
+    private static readonly string[] CommandAliases = ["/flow", "/fl"];
+
+    internal static Plugin Instance { get; private set; } = null!;
+    public Configuration Configuration { get; }
+    public readonly WindowSystem WindowSystem = new("Starflow");
+    internal Engine Engine { get; }
+
+    private readonly MainWindow mainWindow;
+    private readonly ConfigWindow configWindow;
+    private readonly AskWindow askWindow;
+    private readonly HelpWindow helpWindow;
+    private bool paused;
+    private TimeSpan? pauseUntil;
+    private int askSeen;
+
+    public Plugin()
+    {
+        Instance = this;
+        Configuration = Configuration.Load();
+        if (Configuration.PollSec <= 0) Configuration.PollSec = 0.4f;
+        Engine = new Engine(Configuration);
+        Eval.PluginLoaded = Bridges.PluginLoaded;
+
+        mainWindow = new MainWindow(this);
+        configWindow = new ConfigWindow(this);
+        askWindow = new AskWindow(this);
+        helpWindow = new HelpWindow(this);
+        WindowSystem.AddWindow(mainWindow);
+        WindowSystem.AddWindow(configWindow);
+        WindowSystem.AddWindow(askWindow);
+        WindowSystem.AddWindow(helpWindow);
+
+        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = "Starflow. /fl help" });
+        foreach (var alias in CommandAliases)
+        {
+            var help = alias == "/flow" ? "Starflow. /flow help" : "Short for /starflow.";
+            try { CommandManager.AddHandler(alias, new CommandInfo(OnCommand) { HelpMessage = help }); }
+            catch (Exception ex) { Log.Verbose(ex, "Could not register {Alias}", alias); }
+        }
+
+        PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
+        PluginInterface.UiBuilder.OpenConfigUi += ToggleConfig;
+        PluginInterface.UiBuilder.OpenMainUi += ToggleMain;
+        Framework.Update += OnFramework;
+        ClientState.TerritoryChanged += OnTerritory;
+        ClientState.Logout += OnLogout;
+        ChatWatch.Start();
+        EmoteWatch.Start();
+
+        if (Configuration.OpenUiOnLoad) mainWindow.IsOpen = true;
+    }
+
+    public void Dispose()
+    {
+        // Unloading (disable, update, reload) puts back the game settings and Penumbra changes that running
+        // flows made, the same as logging out. A half-sent queue is dropped, not finished.
+        try { Framework.RunOnFrameworkThread(() => Engine.Reset()).Wait(TimeSpan.FromSeconds(2)); }
+        catch (Exception ex) { Log.Warning(ex, "Could not put settings back on unload"); }
+        Framework.Update -= OnFramework;
+        ClientState.TerritoryChanged -= OnTerritory;
+        ClientState.Logout -= OnLogout;
+        ChatWatch.Stop();
+        EmoteWatch.Stop();
+        Speech.Stop();
+        PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
+        PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
+        PluginInterface.UiBuilder.OpenMainUi -= ToggleMain;
+        WindowSystem.RemoveAllWindows();
+        try { CommandManager.RemoveHandler(CommandName); } catch { /* gone */ }
+        foreach (var alias in CommandAliases)
+        {
+            try { CommandManager.RemoveHandler(alias); } catch { /* gone */ }
+        }
+    }
+
+    public bool IsPaused => paused;
+    public void ToggleConfig() => configWindow.Toggle();
+    public void ToggleMain() => mainWindow.Toggle();
+    public void ToggleHelp() => helpWindow.Toggle();
+    public void OpenHelp(string tab) => helpWindow.Show(tab);
+    public void OpenAsk() => askWindow.IsOpen = true;
+    public void OpenFlow(string id) { mainWindow.OpenFlow(id); }
+
+    public static void Notify(string text)
+    {
+        if (Instance is { Configuration.NotifyInChat: false }) return;
+        try { Chat.Print("[Starflow] " + text); }
+        catch { /* chat not ready */ }
+    }
+
+    public FlowItem? Find(string name) =>
+        Configuration.Flows.FirstOrDefault(f => f.Token.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void OnFramework(IFramework _)
+    {
+        Engine.Advance(Framework.UpdateDelta);
+        if (paused && pauseUntil is TimeSpan until && Engine.Clock >= until)
+        {
+            paused = false;
+            pauseUntil = null;
+            Notify("Pause ended.");
+        }
+
+        if (!ClientState.IsLoggedIn || ObjectTable.LocalPlayer is null)
+        {
+            Engine.Reset();
+            return;
+        }
+
+        RememberCharacter();
+        if (paused) return;
+        Engine.Tick(false);
+        // Open only for a new ask. An ask that survives a zone line does not reopen the window.
+        if (Engine.AskSerial != askSeen)
+        {
+            askSeen = Engine.AskSerial;
+            if (Engine.Waiting > 0)
+            {
+                askWindow.IsOpen = true;
+                Alerts.Prompt(Configuration, Engine.Waiting);
+            }
+        }
+    }
+
+    // Runs before each check. Keeps the list of characters seen for the Character card's picker, and,
+    // with "Remember on/off per character", switches flows to how they were left on this character.
+    private void RememberCharacter()
+    {
+        var player = ObjectTable.LocalPlayer;
+        var name = player?.Name.TextValue ?? string.Empty;
+        if (name.Length == 0) return;
+        var home = player?.HomeWorld.ValueNullable?.Name.ToString() ?? string.Empty;
+        var key = home.Length == 0 ? name : name + "@" + home;
+        var cfg = Configuration;
+
+        if (key != lastCharacter)
+        {
+            lastCharacter = key;
+            if (!cfg.Characters.Exists(c => c.Equals(key, StringComparison.OrdinalIgnoreCase)))
+            {
+                cfg.Characters.Add(key);
+                cfg.Characters.Sort(StringComparer.OrdinalIgnoreCase);
+                cfg.Save();
+            }
+            if (cfg.PerCharacterOnOff && cfg.CharacterOnOff.TryGetValue(key, out var saved))
+            {
+                var switched = 0;
+                foreach (var flow in cfg.Flows)
+                {
+                    if (!saved.TryGetValue(flow.Id, out var on) || flow.Enabled == on) continue;
+                    flow.Enabled = on;
+                    switched++;
+                }
+                if (switched > 0)
+                {
+                    cfg.Save();
+                    Notify($"Switched {switched} flow{(switched == 1 ? string.Empty : "s")} to how you left {(switched == 1 ? "it" : "them")} on {name}.");
+                }
+            }
+        }
+
+        if (!cfg.PerCharacterOnOff) return;
+        // Record this character's on/off as it changes. The first time a character is seen, its flows keep their current state.
+        if (!cfg.CharacterOnOff.TryGetValue(key, out var map))
+        {
+            map = new Dictionary<string, bool>(StringComparer.Ordinal);
+            cfg.CharacterOnOff[key] = map;
+        }
+        var changed = false;
+        foreach (var flow in cfg.Flows)
+        {
+            if (map.TryGetValue(flow.Id, out var on) && on == flow.Enabled) continue;
+            map[flow.Id] = flow.Enabled;
+            changed = true;
+        }
+        if (changed) cfg.Save();
+    }
+
+    private string lastCharacter = string.Empty;
+
+    private void OnTerritory(uint _)
+    {
+        if (!paused) Engine.Tick(true);
+    }
+
+    private void OnLogout(int type, int code) => Engine.Reset();
+
+    private void OnCommand(string command, string args)
+    {
+        var text = (args ?? string.Empty).Trim();
+        var parts = text.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var key = parts.Length == 0 ? string.Empty : parts[0].ToLowerInvariant();
+        switch (key)
+        {
+            case "help":
+                Notify("/flow — window");
+                Notify("/fl Name — run Do once (one-shot, skips slotted cards)");
+                Notify("/fl stop Name — After, then revert");
+                Notify("/fl why Name — conditions");
+                Notify("/fl dry Name — Do list");
+                Notify("/fl now | zone | pause | resume | prompts | config");
+                helpWindow.IsOpen = true;
+                break;
+            case "config": ToggleConfig(); break;
+            case "zone" or "where":
+            {
+                Engine.Tick(true);
+                var w = Engine.Last;
+                Notify(w.Line());
+                if (w.CharacterKey.Length > 0) Notify("Character: " + w.CharacterKey);
+                if (w.Housing.InWard) Notify("Housing: " + w.Housing.Line());
+                break;
+            }
+            case "ask" or "prompts" or "prompt": OpenAsk(); break;
+            case "now":
+                Engine.Tick(true);
+                var names = Engine.ActiveNames().ToList();
+                Notify(names.Count == 0 ? "No flow is on." : "On: " + string.Join(", ", names));
+                break;
+            case "pause":
+                paused = true;
+                if (parts.Length > 1 && int.TryParse(parts[1], out var secs) && secs > 0)
+                {
+                    pauseUntil = Engine.Clock + TimeSpan.FromSeconds(secs);
+                    Notify($"Paused {secs}s.");
+                }
+                else
+                {
+                    pauseUntil = null;
+                    Notify("Paused.");
+                }
+                break;
+            case "resume":
+                paused = false;
+                pauseUntil = null;
+                Notify("Resumed.");
+                Engine.Tick(true);
+                break;
+            case "stop":
+            {
+                var name = parts.Length > 1 ? parts[1] : string.Empty;
+                var flow = string.IsNullOrWhiteSpace(name) ? null : Find(name);
+                if (flow is null) Notify("Name a flow: /fl stop Name");
+                else Engine.Stop(flow, false);
+                break;
+            }
+            case "why":
+            {
+                var name = parts.Length > 1 ? parts[1] : string.Empty;
+                var flow = string.IsNullOrWhiteSpace(name) ? null : Find(name);
+                if (flow is null) Notify("Name a flow: /fl why Name");
+                else foreach (var line in Engine.Why(flow)) Notify(line);
+                break;
+            }
+            case "dry":
+            {
+                var name = parts.Length > 1 ? parts[1] : string.Empty;
+                var flow = string.IsNullOrWhiteSpace(name) ? null : Find(name);
+                if (flow is null) Notify("Name a flow: /fl dry Name");
+                else foreach (var line in Engine.Dry(flow)) Notify(line);
+                break;
+            }
+            case "":
+                ToggleMain();
+                break;
+            default:
+            {
+                var flow = Find(text);
+                if (flow is null)
+                {
+                    Notify($"No flow named {text}");
+                    ToggleMain();
+                    break;
+                }
+                Engine.RunOnce(flow);
+                Notify($"Ran {flow.Name} once. One-shot: nothing latches, and slotted cards are skipped unless the flow is on.");
+                break;
+            }
+        }
+    }
+}

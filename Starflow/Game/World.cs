@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+
+namespace Starflow;
+
+// One snapshot. No Dalamud types here, so Eval can be tested. WorldCapture fills it from the game.
+public sealed partial class World
+{
+    public DateTime Now { get; init; } = DateTime.Now;
+    public bool LoggedIn { get; init; }
+    public uint TerritoryId { get; init; }
+    public string TerritoryName { get; init; } = string.Empty;
+    public string RegionName { get; init; } = string.Empty;
+    public string WorldName { get; init; } = string.Empty;
+    public string DataCenterName { get; init; } = string.Empty;
+    public string HomeWorldName { get; init; } = string.Empty;
+    public string JobAbbr { get; init; } = string.Empty;
+    public string JobName { get; init; } = string.Empty;
+    public string CharacterName { get; init; } = string.Empty;
+    // First Last@HomeWorld, the form the Character card and its picker use.
+    public string CharacterKey => CharacterName.Length == 0 ? string.Empty : HomeWorldName.Length == 0 ? CharacterName : CharacterName + "@" + HomeWorldName;
+    public string DutyName { get; init; } = string.Empty;
+    public string Role { get; init; } = string.Empty;
+    public int Level { get; init; }
+    public int PartySize { get; init; }
+    // Chocobo companion and summoned pet, which the party list does not count.
+    public int Companions { get; init; }
+    public bool Alliance { get; init; }
+    public int Nearby { get; init; }
+    public List<string> NearbyNames { get; init; } = [];
+    public int LocalHour { get; init; }
+    public int LocalMinute { get; init; }
+    public int EorzeaHour { get; init; }
+    public int EorzeaMinute { get; init; }
+    public uint WeatherId { get; init; }
+    public string Weather { get; init; } = string.Empty;
+    public string WeatherBefore { get; init; } = string.Empty;
+    public string WeatherNext { get; init; } = string.Empty;
+    public int WeatherNextMinutes { get; init; }
+    public string Mount { get; init; } = string.Empty;
+    // The fashion accessory you have out, such as a parasol.
+    public string Accessory { get; init; } = string.Empty;
+    // Players whose target is you, nearest first.
+    public List<string> Targeters { get; init; } = [];
+    public Address Housing { get; init; } = Address.None;
+    public string OnlineStatus { get; init; } = string.Empty;
+    public string Target { get; init; } = "none";
+    public string TargetName { get; init; } = string.Empty;
+    public string TargetJob { get; init; } = string.Empty;
+    public HashSet<string> States { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> Places { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public string Group => Match.GroupBand(PartySize, Alliance || Places.Contains("Alliance"));
+
+    public string Account =>
+        WorldName.Length == 0 || HomeWorldName.Length == 0 ? string.Empty
+        : WorldName.Equals(HomeWorldName, StringComparison.OrdinalIgnoreCase) ? "home" : "visiting";
+
+    public string Line()
+    {
+        if (!LoggedIn) return "Not logged in";
+        var place = PrimaryPlace();
+        var visit = Account == "visiting" ? $" (home {HomeWorldName})" : string.Empty;
+        var house = Housing.InWard ? " · " + Housing.Line() : string.Empty;
+        var weather = Weather.Length > 0 ? " · " + Weather : string.Empty;
+        return $"{JobAbbr} {Level} · {Group} · {place} · {WorldName}{visit} · {TerritoryName}{house} · ET {EorzeaHour:00}:{EorzeaMinute:00}{weather} · {OnlineStatus}";
+    }
+
+    public string PrimaryPlace()
+    {
+        foreach (var key in new[] { "Dungeon", "Trial", "Raid", "Alliance", "PvP", "DeepDungeon", "Housing", "Town", "Inn", "GoldSaucer", "Field", "Overworld" })
+        {
+            if (Places.Contains(key)) return key;
+        }
+        return "Overworld";
+    }
+
+    public bool Has(string state) => States.Contains(state);
+}
+
+public sealed partial class World
+{
+    public Unit Me { get; init; } = Unit.None;
+    public Unit TargetUnit { get; init; } = Unit.None;
+    // Other party members, you left out.
+    public List<Unit> Party { get; init; } = [];
+    public int EnemiesOnMe { get; init; }
+    public double HurtAgoSec { get; init; } = double.MaxValue;
+    public int HurtAmount { get; init; }
+    public bool HurtByPlayer { get; init; }
+    public List<ChatLine> Chat { get; init; } = [];
+    // Emotes seen in the last couple of minutes: at you, by you, or by anyone nearby.
+    public List<EmoteLine> Emotes { get; init; } = [];
+    // Other plugins that report they are in the middle of a run (AutoRetainer, Artisan, vnavmesh, ...).
+    public List<string> BusyPlugins { get; init; } = [];
+
+    public EmoteLine? LastEmoteOnMe
+    {
+        get
+        {
+            EmoteLine? newest = null;
+            foreach (var line in Emotes)
+            {
+                if (line.OnMe && !line.ByMe && (newest is null || line.AgeSec < newest.AgeSec)) newest = line;
+            }
+            return newest;
+        }
+    }
+
+    public int PartyDown
+    {
+        get
+        {
+            var count = Me.Down ? 1 : 0;
+            foreach (var unit in Party)
+            {
+                if (unit.Down) count++;
+            }
+            return count;
+        }
+    }
+
+    public ChatLine? LastChat
+    {
+        get
+        {
+            ChatLine? newest = null;
+            foreach (var line in Chat)
+            {
+                if (!line.Mine && (newest is null || line.AgeSec < newest.AgeSec)) newest = line;
+            }
+            return newest;
+        }
+    }
+}
+
+// One emote Starflow saw. Name is the emote as the game names it; Command is its text command without the slash.
+public sealed record EmoteLine(string Name, string Command, string Who, bool OnMe, bool ByMe, double AgeSec);

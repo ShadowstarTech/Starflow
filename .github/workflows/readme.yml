@@ -1,0 +1,43 @@
+# Keeps the README auto-blocks and generated art current.
+# Commits are made as the person who pushed, so no bot shows up among contributors.
+# "[skip ci]" keeps that commit from starting another plugin build.
+name: readme
+
+on:
+  push:
+    branches: [star]
+    paths:
+      - template.json
+      - CHANGELOG.md
+      - README.md
+      - tools/**
+      - flows/**
+      - Starflow/**
+      - Starflow.Tests/**
+      - .github/workflows/readme.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: readme
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/template.py build
+      - name: Commit changes
+        run: |
+          git add -A README.md assets
+          if git diff --cached --quiet; then echo "Nothing to update."; exit 0; fi
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          git commit -m "Refresh README blocks and art [skip ci]"
+          git push
