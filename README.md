@@ -225,6 +225,7 @@ Starflow/
 ├── flows/            # Shared flows, listed in the plugin's Shared flows browser
 │   ├── away-in-the-inn.json
 │   ├── index.json
+│   ├── mouse-window-lock.json
 │   └── README.md
 ├── images/           # Plugin icon
 │   ├── icon.png
