@@ -1,27 +1,34 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Starflow;
 
-// What Publish sends: a cleaned copy of the flow with a name and a line about it. No Dalamud types, so it can be tested.
+// What Publish sends. Settings go out. Anything that is yours or names someone is left behind, and typed text only
+// goes along when you tick it. No Dalamud types, so it can be tested.
 public static class PublishForm
 {
-    // The service holds to the same limits.
     public const int NameMax = 60;
     public const int AboutMax = 200;
-    public const int AuthorMax = 40;
-    public const int CardsMax = 80;
-    private const int CodeMax = 60_000;
+    public const int CreditMax = 30;
+    private const int CardsMax = 80;
+    private const int TypedMax = 160;
+    private const int CodeMax = 40_000;
+    private const string TextNote = "Write your own text";
 
-    private const string WebhookNote = "Add your own webhook link";
+    // Text someone typed on a card. Why is set when it can't go out, even ticked.
+    public sealed record Typed(string CardId, string Kind, string Text, string Why);
 
-    // The copy that goes out: off, in no folder, with new ids, and with webhook links taken out.
-    public static FlowItem? Copy(FlowItem flow, string name, string about)
+    public sealed record Draft(FlowItem Flow, List<string> LeftOut, List<Typed> Typed);
+
+    // people: player names Starflow knows of, yours first of all. keep: ids of the cards whose text you ticked.
+    public static Draft? Make(FlowItem flow, string name, string about, IEnumerable<string> people, ICollection<string> keep)
     {
         if (!Share.TryRead(Share.One(flow), out var copies, out _)) return null;
-        var copy = copies[0];
+        var names = Names(people);
+        var draft = new Draft(copies[0], [], []);
+        var copy = draft.Flow;
         copy.Id = Guid.NewGuid().ToString("N");
         copy.Name = name.Trim();
         copy.Notes = about.Trim();
@@ -29,87 +36,200 @@ public static class PublishForm
         copy.Enabled = false;
         foreach (var card in copy.Cards)
         {
+            Clean(card, names, keep, draft);
             card.Id = Guid.NewGuid().ToString("N");
-            if (card.Type != CardType.Webhook) continue;
-            card.Value = string.Empty;
-            card.Off = true;
-            card.Note = WebhookNote;
         }
-        return copy;
+        return draft;
+    }
+
+    private static void Clean(Card card, List<string> names, ICollection<string> keep, Draft draft)
+    {
+        card.Note = string.Empty;
+        var label = card.Label;
+        void Drop(string note)
+        {
+            draft.LeftOut.Add(label);
+            card.Off = true;
+            card.Note = note;
+        }
+
+        if (Yours(card) is { } yours)
+        {
+            Drop("Pick your own " + yours);
+            card.Value = card.Option = card.Extra = string.Empty;
+            return;
+        }
+        // Who a reaction listens to. Without the name it would listen to everyone, so the card goes out off.
+        if (card.Type is CardType.Chat or CardType.Target || (card.Type == CardType.Emote && card.Option != "by-me"))
+        {
+            if (!Blank(card.Extra))
+            {
+                Drop("Add your own name to look for");
+                card.Extra = string.Empty;
+            }
+        }
+        if (TypedOn(card, names) is { Length: > 0 } text)
+        {
+            var why = Problem(text, names);
+            draft.Typed.Add(new Typed(card.Id, card.Type == CardType.Command ? "Command" : Catalog.Label(new Card { Type = card.Type }), text, why));
+            if (why.Length > 0 || !keep.Contains(card.Id))
+            {
+                card.Off = true;
+                card.Note = TextNote;
+                ClearText(card);
+            }
+        }
+        // Last look: a picked value that still holds a name, or an ID a plugin keeps for a character.
+        if (!new[] { card.Value, card.Option, card.Extra }.Any(t => Knows(t, names) || Id.IsMatch(t ?? string.Empty))) return;
+        Drop("Pick your own");
+        card.Value = card.Option = card.Extra = string.Empty;
+    }
+
+    // Cards whose value only fits you.
+    private static string? Yours(Card card) => card.Type switch
+    {
+        CardType.Character => Blank(card.Value) ? null : "character",
+        CardType.NearbyName => Blank(card.Value) ? null : "names",
+        CardType.World => Blank(card.Value) ? null : "world",
+        CardType.DataCenter => Blank(card.Value) ? null : "data center",
+        CardType.Housing => Blank(card.Value) || card.Value.Trim().Equals("any", StringComparison.OrdinalIgnoreCase) ? null : "address",
+        CardType.Glamour => Blank(card.Value) ? null : "design",
+        CardType.PenumbraMod => Blank(card.Option) && Blank(card.Value) ? null : "mod",
+        CardType.PenumbraReset => Blank(card.Option) && Blank(card.Value) ? null : "mod",
+        CardType.PenumbraCollection or CardType.Collection => Blank(card.Value) ? null : "collection",
+        CardType.Webhook => Blank(card.Value) && Blank(card.Extra) ? null : "webhook link",
+        CardType.Lifestream => Blank(card.Value) || Travel.Contains(card.Value.Trim()) ? null : "destination",
+        CardType.Setting => Blank(card.Extra) || SettingValue.IsMatch(card.Extra.Trim()) ? null : "value",
+        // Some plugins keep settings under a character's name.
+        CardType.PluginSetting => card.Extra.Contains('@') || FullName.IsMatch(card.Extra) ? "setting" : null,
+        _ => null,
+    };
+
+    // The typed text on a card, or blank when what is there is a plain setting.
+    private static string TypedOn(Card card, List<string> names)
+    {
+        bool Plain(string? text) => OneWord.IsMatch(text ?? string.Empty) && !NamePart(text, names);
+        return card.Type switch
+        {
+            CardType.Command => PlainCommand(card.Value) && !NamePart(card.Value, names) ? string.Empty : card.Value.Trim(),
+            CardType.Notice or CardType.Speak or CardType.SearchComment or CardType.Chat => OnlyTokens.IsMatch(card.Value) ? string.Empty : card.Value.Trim(),
+            CardType.PluginCall => card.Extra.Split('\n').All(Plain) ? string.Empty : card.Extra.Trim(),
+            CardType.PluginRead => card.Extra.Split('\n').Append(card.Option).All(Plain) ? string.Empty : (card.Extra + "\n" + card.Option).Trim(),
+            CardType.PluginSetting or CardType.PluginEvent => Plain(card.Option) ? string.Empty : card.Option.Trim(),
+            _ => string.Empty,
+        };
+    }
+
+    private static void ClearText(Card card)
+    {
+        if (card.Type is CardType.PluginCall or CardType.PluginRead) card.Extra = string.Empty;
+        if (card.Type is CardType.PluginRead or CardType.PluginSetting or CardType.PluginEvent) card.Option = string.Empty;
+        if (card.Type is CardType.Command or CardType.Notice or CardType.Speak or CardType.SearchComment or CardType.Chat) card.Value = string.Empty;
+    }
+
+    // Why typed text can't go out. Blank when it can.
+    private static string Problem(string text, List<string> names)
+    {
+        if (text.Length > TypedMax) return $"Too long to share. Keep it to {TypedMax} characters.";
+        if (Knows(text, names)) return "Has a player's name.";
+        if (text.Contains('@')) return "Names a player or a world.";
+        if (IsLink(text)) return "Has a link.";
+        if (text.Split('\n').Any(l => l.Trim().Split(' ', 2) is { Length: 2 } parts && NamesSomeone.Contains(parts[0]) && !parts[1].TrimStart().StartsWith('<'))) return "This command names someone.";
+        if (HouseAddress.IsMatch(text)) return "Could be a house address.";
+        return FullName.IsMatch(text) ? "Could be a player's name. Write it another way to share it." : string.Empty;
     }
 
     // Why it can't go out yet. Empty when it can.
-    public static List<string> Stops(FlowItem copy)
+    public static List<string> Stops(Draft draft, string credit, IEnumerable<string> people)
     {
         var list = new List<string>();
-        if (copy.Name.Length < 3) list.Add("Give it a name.");
-        if (copy.Notes.Length < 3) list.Add("Say what it does in a line.");
-        if (IsLink(copy.Name) || IsLink(copy.Notes)) list.Add("Leave links out of the name and description.");
-        if (!copy.Cards.Any(c => c.Section == Section.Do && !c.Off)) list.Add("It needs a Do card that is on. Webhook cards go out switched off, because the link works like a password.");
-        if (copy.Cards.Count > CardsMax) list.Add($"Keep it to {CardsMax} cards.");
-        if (copy.Cards.SelectMany(Texts).Any(t => t.Contains("/api/webhooks", StringComparison.OrdinalIgnoreCase))) list.Add("A card has a webhook link in its text. Take it out first.");
-        list.AddRange(Catalog.Missing(copy).Select(m => m + "."));
-        if (list.Count == 0 && Share.Code([copy], out _).Length > CodeMax) list.Add("It is too big to publish.");
+        var flow = draft.Flow;
+        var names = Names(people);
+        if (flow.Name.Length < 3) list.Add("Give it a name.");
+        if (flow.Notes.Length < 3) list.Add("Say what it does in a line.");
+        string[] texts = [flow.Name, flow.Notes, credit];
+        if (texts.Any(IsLink)) list.Add("Leave links out of the name, description, and credit.");
+        if (texts.Any(t => t.Contains('@') || Knows(t, names))) list.Add("Leave player names out of the name, description, and credit.");
+        else if (FullName.IsMatch(credit)) list.Add("Use a nickname for the credit, not a character's name.");
+        if (!flow.Cards.Any(c => c.Section == Section.Do)) list.Add("It needs a Do card.");
+        else if (!flow.Cards.Any(c => c.Section == Section.Do && (!c.Off || c.Note != TextNote))) list.Add("Nothing is left for it to do. Tick the text it needs.");
+        if (flow.Cards.Count > CardsMax) list.Add($"Keep it to {CardsMax} cards.");
+        list.AddRange(Catalog.Missing(flow).Select(m => m + "."));
+        if (list.Count == 0 && Share.Code([flow], out _).Length > CodeMax) list.Add("It is too big to publish.");
         return list;
     }
 
-    // Things worth a second look before other people see them. mine: the characters Starflow has seen, as Name@World.
-    public static List<string> Look(FlowItem copy, IEnumerable<string> mine)
+    // Private details in a flow that is about to join the shared list. The tests hold every shared flow to this.
+    public static List<string> Private(FlowItem flow)
     {
-        var list = new List<string>();
-        void Add(string what, Card card) => list.Add($"{what}: {card.Label}");
-        var names = mine.Select(m => m.Split('@')[0].Trim()).Where(n => n.Length > 3).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        foreach (var card in copy.Cards)
-        {
-            var value = (card.Value ?? string.Empty).Trim();
-            if (Texts(card).Any(t => names.Any(n => t.Contains(n, StringComparison.OrdinalIgnoreCase)))) Add("Has your character's name", card);
-            else if (card.Type == CardType.Character) Add("Has a character's name", card);
-            else if (card.Type is CardType.NearbyName or CardType.Chat or CardType.Emote && HasPeople(card)) Add("May name other players", card);
-            else if (card.Type == CardType.Command && (IsTell(value) || value.Contains('@'))) Add("May name another player", card);
-            else if (card.Type == CardType.Housing && value.Any(char.IsDigit)) Add("Has a house address", card);
-        }
-        return list;
+        var all = flow.Cards.Select(c => c.Id).ToList();
+        if (Make(flow, flow.Name, flow.Notes, [], all) is not { } draft) return ["can't be read"];
+        return [.. draft.LeftOut, .. draft.Typed.Where(t => t.Why.Length > 0).Select(t => $"{t.Text}: {t.Why}"),
+            .. flow.Cards.Select(c => c.Note ?? string.Empty).Append(flow.Notes ?? string.Empty).Where(n => n.Contains('@') || IsLink(n))];
     }
 
-    // Names only you have. Others can load the flow, then pick their own.
-    public static bool HasOwnPicks(FlowItem copy) => copy.Cards.Any(c =>
-        c.Type is CardType.Glamour or CardType.PenumbraMod or CardType.PenumbraCollection or CardType.Collection);
+    // The form sends you on to a thank-you page at the same address. A closed form or a sign-in page is somewhere else.
+    public static bool Accepted(int status, Uri? landed) =>
+        status is >= 200 and < 300 && landed is { Host: "docs.google.com" } && landed.AbsolutePath.EndsWith("/formResponse", StringComparison.Ordinal);
 
-    public static string Body(FlowItem copy, string author, string version) => JsonSerializer.Serialize(new Dictionary<string, string>
-    {
-        ["name"] = copy.Name,
-        ["about"] = copy.Notes,
-        ["author"] = author.Trim(),
-        ["version"] = version,
-        ["code"] = Share.Code([copy], out _),
-    });
+    // ---------- names ----------
 
-    // The service answers { ok, message }.
-    public static bool TryAnswer(string? text, out bool ok, out string message)
+    private static List<string> Names(IEnumerable<string> people) =>
+        people.Select(p => p.Split('@')[0].Trim()).Where(n => n.Length > 4 && n.Contains(' ')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    private static bool Knows(string? text, List<string> names) =>
+        !string.IsNullOrEmpty(text) && names.Any(n => text.Contains(n, StringComparison.OrdinalIgnoreCase));
+
+    // One half of a name, on its own. Too common a word to refuse, so it only makes the text need a tick.
+    private static bool NamePart(string? text, List<string> names)
     {
-        ok = false;
-        message = string.Empty;
-        try
-        {
-            using var doc = JsonDocument.Parse(text ?? string.Empty);
-            ok = doc.RootElement.GetProperty("ok").GetBoolean();
-            message = doc.RootElement.GetProperty("message").GetString() ?? string.Empty;
-            if (message.Length > 200) message = message[..200];
-            return message.Length > 0;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
+        var words = Regex.Split(text ?? string.Empty, @"[^\p{L}'\u2019\-]+");
+        return names.SelectMany(n => n.Split(' ')).Any(p => p.Length > 2 && words.Contains(p, StringComparer.OrdinalIgnoreCase));
     }
 
-    private static IEnumerable<string> Texts(Card card) => new[] { card.Value, card.Option, card.Extra, card.Note }.Select(t => t ?? string.Empty);
-
-    private static bool HasPeople(Card card) => card.Type == CardType.NearbyName || (!string.IsNullOrWhiteSpace(card.Extra) && card.Option != "by-me");
-
-    private static bool IsTell(string command) => command.Split(' ', 2)[0].ToLowerInvariant() is "/tell" or "/t";
+    private static bool PlainCommand(string? value)
+    {
+        var text = (value ?? string.Empty).Trim();
+        if (text.Length == 0) return true;
+        var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (text.Contains('\n') || parts.Length > 4 || !CommandWord.IsMatch(parts[0])) return false;
+        if (parts.Length == 1) return true;
+        if (parts[0] == "/li") return parts.Length == 2 && Travel.Contains(parts[1]);
+        return !Talks.Contains(parts[0]) && !NamesSomeone.Contains(parts[0]) && parts.Skip(1).All(p => PlainWord.IsMatch(p));
+    }
 
     private static bool IsLink(string text) =>
         text.Contains("://", StringComparison.Ordinal) || text.Contains("www.", StringComparison.OrdinalIgnoreCase)
-        || text.Contains("discord.gg", StringComparison.OrdinalIgnoreCase) || text.Contains("](", StringComparison.Ordinal);
+        || text.Contains("discord.gg", StringComparison.OrdinalIgnoreCase) || text.Contains("](", StringComparison.Ordinal)
+        || text.Contains("/api/webhooks", StringComparison.OrdinalIgnoreCase);
+
+    private static bool Blank(string? text) => string.IsNullOrWhiteSpace(text);
+
+    private static readonly HashSet<string> Travel = new(StringComparer.OrdinalIgnoreCase) { "home", "{home}", "fc", "apartment", "apt", "inn", "gc", "gcc", "auto", "house", "private", "island", "is", "w", "shared" };
+
+    private static readonly HashSet<string> Talks = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/s", "/say", "/y", "/yell", "/sh", "/shout", "/p", "/party", "/a", "/alliance", "/fc", "/freecompany", "/r", "/reply", "/e", "/echo", "/em", "/emote",
+        "/n", "/novice", "/beginner", "/b", "/pt", "/pvpteam", "/ls", "/linkshell", "/cwl", "/cwlinkshell", "/sea", "/search", "/searchcomment", "/scom", "/pcsearch",
+        "/l1", "/l2", "/l3", "/l4", "/l5", "/l6", "/l7", "/l8", "/cwl1", "/cwl2", "/cwl3", "/cwl4", "/cwl5", "/cwl6", "/cwl7", "/cwl8",
+        "/linkshell1", "/linkshell2", "/linkshell3", "/linkshell4", "/linkshell5", "/linkshell6", "/linkshell7", "/linkshell8",
+        "/cwlinkshell1", "/cwlinkshell2", "/cwlinkshell3", "/cwlinkshell4", "/cwlinkshell5", "/cwlinkshell6", "/cwlinkshell7", "/cwlinkshell8",
+    };
+
+    private static readonly HashSet<string> NamesSomeone = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/t", "/tell", "/invite", "/inv", "/pcmd", "/partycmd", "/kick", "/leader", "/friendlist", "/flist", "/blacklist", "/blist", "/mutelist", "/fcmd", "/freecompanycmd",
+        "/target", "/ta", "/targetpc", "/assist", "/as", "/follow", "/focustarget", "/ft", "/trade", "/duel", "/check", "/c", "/examine", "/lookat", "/ccheck",
+    };
+
+    private static readonly Regex SettingValue = new(@"^(-?\d+(\.\d+)?|on|off|true|false)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    // A number, a comparison, on or off, or one lower-case word.
+    private static readonly Regex OneWord = new(@"^\s*[<>=!]*\s*(True|False|On|Off|[a-z0-9_.%\-]{0,40})\s*$", RegexOptions.CultureInvariant);
+    private static readonly Regex Id = new(@"\d{12,}|[0-9a-f]{8}-[0-9a-f]{4}-", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly Regex OnlyTokens = new(@"^\s*(\{[\w:]+\}\s*)*$", RegexOptions.CultureInvariant);
+    private static readonly Regex CommandWord = new(@"^/[a-z0-9]+$", RegexOptions.CultureInvariant);
+    private static readonly Regex PlainWord = new(@"^[a-z0-9<>{}._:\-]{1,24}$", RegexOptions.CultureInvariant);
+    // Two capitalised words of 2 to 15 letters, the way the game writes a character's name.
+    private static readonly Regex FullName = new(@"\b\p{Lu}[\p{Ll}'\u2019\-]{1,14}\s+\p{Lu}[\p{L}'\u2019\-]{1,14}\b", RegexOptions.CultureInvariant);
+    private static readonly Regex HouseAddress = new(@"\b(w|ward)\s*\d{1,2}\b|\b(p|plot|room|apt|apartment)\s*\d{1,3}\b", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 }

@@ -4,7 +4,7 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
-- Publish: share a flow with other players from inside Starflow, no account needed. It shows everything that goes out, points out character names and house addresses, takes webhook links out, and is looked at before it joins Shared flows
+- Publish: share a flow with other players from inside Starflow, no account needed. Only settings go out: names, worlds, addresses, designs, mods, collections, and webhook links are left out, and typed text stays out unless you tick it. Each one is looked at before it joins Shared flows
 - Plugins window (`/fl plugins`): every installed plugin with its state, shared functions, events, commands, and saved settings, each ready to add to the open flow as a card
 - Plugin state card: on, off, installed, not installed, out of date, blocked, testing, or dev
 - Plugin status card: match what a plugin answers through a function it shares

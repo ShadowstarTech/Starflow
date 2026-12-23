@@ -11,11 +11,11 @@ public sealed partial class MainWindow
     private string publishFor = string.Empty;
     private string publishName = string.Empty;
     private string publishAbout = string.Empty;
-    private string publishAuthor = string.Empty;
+    private string publishCredit = string.Empty;
+    private readonly HashSet<string> publishKeep = [];
     private long publishAt;
-    private FlowItem? publishCopy;
+    private PublishForm.Draft? publishDraft;
     private List<string> publishStops = [];
-    private List<string> publishLook = [];
 
     private void OpenPublish(FlowItem flow)
     {
@@ -25,11 +25,21 @@ public sealed partial class MainWindow
         if (publishFor == flow.Id) return;
         publishFor = flow.Id;
         publishName = Cut(flow.Name.Trim(), PublishForm.NameMax);
-        publishAbout = Cut(flow.Notes.ReplaceLineEndings(" ").Trim(), PublishForm.AboutMax);
-        publishAt = 0;
+        // Your notes can hold anything, so they are not copied in.
+        publishAbout = string.Empty;
+        publishKeep.Clear();
+        publishDraft = null;
     }
 
     private static string Cut(string text, int max) => text.Length <= max ? text : text[..max];
+
+    // Every player name Starflow has at hand, so none of them slips out in something typed.
+    private List<string> PeopleSeen(Configuration cfg)
+    {
+        var here = plugin.Engine.Last;
+        return [.. cfg.Characters, here.CharacterName, here.TargetName, .. here.NearbyNames,
+            .. ChatWatch.Recent().Select(l => l.Sender), .. EmoteWatch.Recent().Select(e => e.Who)];
+    }
 
     private void DrawPublish(Configuration cfg, FlowItem flow)
     {
@@ -46,19 +56,34 @@ public sealed partial class MainWindow
         changed |= ImGui.InputText("##publishname", ref publishName, PublishForm.NameMax);
         ImGui.TextUnformatted("What It Does");
         ImGui.SetNextItemWidth(-1);
-        changed |= ImGui.InputTextWithHint("##publishabout", "One line, for example: Sets Busy while you're in a duty.", ref publishAbout, PublishForm.AboutMax);
-        ImGui.TextUnformatted("Credit To (Optional)");
+        changed |= ImGui.InputTextWithHint("##publishabout", "The idea behind it, in a line or two.", ref publishAbout, PublishForm.AboutMax);
+        ImGui.TextUnformatted("Credit (Optional)");
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##publishauthor", "Any name you like. It is shown with the flow.", ref publishAuthor, PublishForm.AuthorMax);
+        changed |= ImGui.InputTextWithHint("##publishcredit", "A nickname, not a character's name.", ref publishCredit, PublishForm.CreditMax);
 
         // Working out the copy reads the whole flow, so not on every frame.
         var now = Environment.TickCount64;
-        if (changed || publishCopy is null || now - publishAt > 500)
+        if (changed || publishDraft is null || now - publishAt > 500) RefreshPublish(cfg, flow, now);
+        if (publishDraft is not { } draft) { Ui.Wrapped(Amber, "This flow can't be read."); return; }
+
+        if (draft.Typed.Count > 0)
         {
-            publishAt = now;
-            publishCopy = PublishForm.Copy(flow, publishName, publishAbout);
-            publishStops = publishCopy is null ? ["This flow can't be read."] : PublishForm.Stops(publishCopy);
-            publishLook = publishCopy is null ? [] : PublishForm.Look(publishCopy, cfg.Characters);
+            ImGui.Spacing();
+            ImGui.TextUnformatted("Typed Text");
+            ImGui.TextDisabled("Left out unless you tick it. Everyone will be able to read it.");
+            foreach (var typed in draft.Typed)
+            {
+                var keep = publishKeep.Contains(typed.CardId);
+                var blocked = typed.Why.Length > 0;
+                if (blocked) { keep = false; ImGui.BeginDisabled(); }
+                if (ImGui.Checkbox($"{typed.Kind}: {Short(typed.Text.Replace('\n', ' '))}##keep{typed.CardId}", ref keep))
+                {
+                    if (keep) publishKeep.Add(typed.CardId); else publishKeep.Remove(typed.CardId);
+                    publishAt = 0;
+                }
+                if (blocked) ImGui.EndDisabled();
+                if (blocked) Ui.Wrapped(Amber, typed.Why);
+            }
         }
 
         ImGui.Spacing();
@@ -68,32 +93,43 @@ public sealed partial class MainWindow
             return;
         }
         foreach (var stop in publishStops) Ui.Wrapped(Amber, stop);
-        var ready = publishStops.Count == 0 && publishCopy is not null && !Publisher.Sending;
+        if (!Publisher.IsOpen) Ui.Wrapped(Amber, "Publishing isn't open yet.");
+        var ready = publishStops.Count == 0 && Publisher.IsOpen && !Publisher.Sending;
         if (!ready) ImGui.BeginDisabled();
-        if (ImGui.Button(Publisher.Sending ? "Sending...##publish" : "Publish##publish") && publishCopy is not null)
-            Publisher.Send(PublishForm.Body(publishCopy, publishAuthor, Plugin.AppVersion));
+        if (ImGui.Button(Publisher.Sending ? "Sending...##publish" : "Publish##publish"))
+        {
+            // Once more with what is on screen now, so nothing older goes out.
+            RefreshPublish(cfg, flow, now);
+            if (publishStops.Count == 0 && publishDraft is { } final) Publisher.Send(final.Flow, publishCredit);
+        }
         if (!ready) ImGui.EndDisabled();
         if (Publisher.Message.Length > 0) Ui.Wrapped(Amber, Publisher.Message);
 
-        if (publishCopy is null) return;
-        ImGui.Spacing();
         ImGui.Separator();
-        if (publishLook.Count > 0)
-        {
-            Ui.Wrapped(Amber, "Check these first. Everyone will be able to see them.");
-            foreach (var look in publishLook) ImGui.TextWrapped("- " + look);
-            ImGui.Spacing();
-        }
         ImGui.TextUnformatted("What Goes Out");
         foreach (var section in new[] { Section.When, Section.Do, Section.Until, Section.After })
         {
-            var cards = publishCopy.In(section);
-            if (cards.Count > 0) ImGui.TextWrapped($"{section}: " + string.Join(" · ", cards.Select(c => c.Off ? c.Described + " (off)" : c.Described)));
+            var cards = draft.Flow.In(section);
+            if (cards.Count > 0) ImGui.TextWrapped($"{section}: " + string.Join(" · ", cards.Select(c => c.Off ? c.Title + " (off)" : c.Title)));
         }
-        if (PublishForm.HasOwnPicks(publishCopy)) ImGui.TextDisabled("Uses your own designs, mods, or collections. Others will need to pick theirs.");
-        if (ImGui.SmallButton("Copy All of It")) ImGui.SetClipboardText(Share.One(publishCopy));
-        Ui.Tip("Long cards are shown short here. This copies everything that goes out, so you can read it.");
-        Ui.Wrapped(Ui.Grey, $"Sent to {Publisher.Host}: the flow, the name, the description, the credit, and Starflow's version. Your folder and flow notes stay here. "
-            + "To limit spam, your network address is kept scrambled for about a day.");
+        if (ImGui.SmallButton("Copy All of It")) ImGui.SetClipboardText(Share.One(draft.Flow));
+        Ui.Tip("Everything that goes out, so you can read it.");
+        if (draft.LeftOut.Count > 0)
+        {
+            ImGui.Spacing();
+            ImGui.TextUnformatted("Left Out");
+            ImGui.TextDisabled("These are yours. Others get the card switched off and pick their own.");
+            foreach (var left in draft.LeftOut) ImGui.TextWrapped("- " + Short(left.Replace('\n', ' ')));
+        }
+        ImGui.Spacing();
+        Ui.Wrapped(Ui.Grey, "Sent to a Google Form that Starflow's maker reads. Your folder, flow notes, and card descriptions are left out.");
+    }
+
+    private void RefreshPublish(Configuration cfg, FlowItem flow, long now)
+    {
+        publishAt = now;
+        var people = PeopleSeen(cfg);
+        publishDraft = PublishForm.Make(flow, publishName, publishAbout, people, publishKeep);
+        publishStops = publishDraft is null ? ["This flow can't be read."] : PublishForm.Stops(publishDraft, publishCredit, people);
     }
 }

@@ -28,13 +28,17 @@ public class SharedFlowsTests
         var folder = Path.Combine(dir!.FullName, "flows");
         var entries = SharedIndex.Parse(File.ReadAllText(Path.Combine(folder, "index.json")));
         Assert.NotEmpty(entries);
+        // Nothing else in there: the list, the readme, and one code file for each flow.
+        Assert.Equal(entries.Select(e => e.File).Append("README.md").Append("index.json").Order(StringComparer.Ordinal),
+            Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
         foreach (var entry in entries)
         {
             var path = Path.Combine(folder, entry.File);
             Assert.True(File.Exists(path), entry.File);
             Assert.True(Share.TryRead(File.ReadAllText(path), out var flows, out var error), entry.File + ": " + error);
             Assert.All(flows, f => Assert.Empty(Catalog.Missing(f)));
-            Assert.All(flows, f => Assert.DoesNotContain("/api/webhooks", Share.One(f)));
+            Assert.StartsWith(Share.CodePrefix, File.ReadAllText(path));
+            Assert.All(flows, f => Assert.Empty(PublishForm.Private(f)));
             foreach (var name in flows.SelectMany(f => f.Cards).SelectMany(Catalog.PluginsOf))
                 Assert.True(entry.Needs.Contains(name, StringComparer.OrdinalIgnoreCase), $"{entry.File}: index.json should list {name} under Needs");
         }

@@ -195,7 +195,7 @@ Templates and imports come in switched off. Import AndThen and StatusShift rules
 
 Flows shared by Shadowstar.tech and other players are in [flows](flows). In game, **Templates → Shared flows from GitHub...** lists them by name and description; pick one to preview it, then **Add**. Starflow reads that list from GitHub only when you open it. Read a flow through before turning it on.
 
-**Share yours:** open a flow and press **Publish**. Give it a name and one line on what it does, look over what goes out, and send it. No account needed. Someone looks at it first, then it shows in the list for everyone.
+**Share yours:** open a flow and press **Publish**. Give it a name and the idea behind it, look over what goes out, and send it. No account needed. Only settings go out: names, addresses, and other private details are left out. Someone looks at it first, then it shows in the list for everyone.
 
 ## ⌨️ Commands
 
@@ -231,10 +231,10 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows, listed in the plugin's Shared flows browser
-│   ├── away-in-the-inn.json
-│   ├── busy-hours.json
+│   ├── away-in-the-inn.txt
+│   ├── busy-hours.txt
 │   ├── index.json
-│   ├── mouse-window-lock.json
+│   ├── mouse-window-lock.txt
 │   └── README.md
 ├── images/           # Plugin icon
 │   ├── icon.png
@@ -248,12 +248,6 @@ Starflow/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
 │   └── … 10 files
-├── submit/           # Web service behind Publish
-│   ├── package.json
-│   ├── schema.sql
-│   ├── worker.js
-│   ├── worker.test.mjs
-│   └── wrangler.toml
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -294,7 +288,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Publish: share a flow with other players from inside Starflow, no account needed. It shows everything that goes out, points out character names and house addresses, takes webhook links out, and is looked at before it joins Shared flows | 10 |
+| `Unreleased` | — | Publish: share a flow with other players from inside Starflow, no account needed. Only settings go out: names, worlds, addresses, designs, mods, collections, and webhook links are left out, and typed text stays out unless you tick it. Each one is looked at before it joins Shared flows | 10 |
 | `0.0.3.0` | 2026-12-10 | Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote} | 10 |
 | `0.0.2.0` | 2026-11-20 | Switch any card off without deleting it; off cards show greyed out and struck through | 13 |
 <!-- AUTO:CHANGELOG:END -->

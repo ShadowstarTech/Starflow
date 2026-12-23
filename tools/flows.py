@@ -1,10 +1,12 @@
 """Looks after the shared flows folder.
 
   python tools/flows.py show FILE     print a published flow and what to look at before approving it
-  python tools/flows.py add FILE      add it: the flow file, index.json, and the table in flows/README.md
+  python tools/flows.py add FILE      add it: the code file, index.json, and the table in flows/README.md
   python tools/flows.py table         rebuild the table from index.json (--check only compares)
 
-FILE is what the Publish service holds for one flow: JSON with name, about, author, and code.
+FILE is one row from the Publish form as JSON: name, about, credit, and code.
+Each shared flow is one line in its own .txt file: the same SF1. code Starflow copies and imports.
+A code is short, not secret. Anyone can unpack it, so nothing private belongs in one.
 """
 from __future__ import annotations
 
@@ -46,6 +48,18 @@ def unpack(code: str) -> dict:
     return flow
 
 
+def pack(flow: dict) -> str:
+    raw = json.dumps(flow, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return "SF1." + base64.urlsafe_b64encode(gzip.compress(raw, 9, mtime=0)).decode().rstrip("=")
+
+
+def same(a: dict, b: dict) -> bool:
+    """Whether two flows do the same thing, whatever they are called."""
+    def bare(flow: dict) -> list:
+        return [{k: v for k, v in card.items() if k not in ("Id", "Note")} for card in flow["Cards"]]
+    return bare(a) == bare(b)
+
+
 def load(path: str) -> tuple[dict, dict]:
     sent = json.loads(Path(path).read_text(encoding="utf-8"))
     return sent, unpack(sent["code"])
@@ -77,6 +91,9 @@ def look(flow: dict) -> list[str]:
         kind, value = card["Type"], card.get("Value") or ""
         text = " ".join(str(card.get(k) or "") for k in ("Value", "Option", "Extra", "Note"))
         where = f"{card['Section']}: {kind}"
+        # A card Publish emptied and switched off for the next player to fill in.
+        if card.get("Off") and not (value or card.get("Option") or card.get("Extra")) and (card.get("Note") or "").startswith(("Pick your own", "Write your own text", "Add your own name")):
+            continue
         if kind == "command":
             notes.append(f"{where} sends {value!r}")
         elif kind in ("plugin-call", "plugin-control", "plugin-set", "collection"):
@@ -87,6 +104,12 @@ def look(flow: dict) -> list[str]:
             notes.append(f"{where} writes {value} = {card.get('Extra')}")
         elif kind in ("chat", "emote", "nearby-name", "character"):
             notes.append(f"{where} other people can set this off, or it names someone: {text.strip()!r}")
+        elif kind in ("notice", "speak", "search-comment") and value:
+            notes.append(f"{where} typed text: {value!r}")
+        if card.get("Note"):
+            notes.append(f"{where} note: {card['Note']!r}")
+        if re.search(r"\b[A-Z][a-z'\-]{1,14} [A-Z][A-Za-z'\-]{1,14}\b", text) and kind not in ("zone", "region", "duty", "effect", "weather", "mount", "status"):
+            notes.append(f"{where} COULD BE A PLAYER'S NAME: {text.strip()!r}")
         if re.search(r"://|www\.|/api/webhooks", text, re.I):
             notes.append(f"{where} HAS A LINK: {text.strip()!r}")
     return notes
@@ -94,14 +117,18 @@ def look(flow: dict) -> list[str]:
 
 def show(path: str) -> int:
     sent, flow = load(path)
-    print(f"{sent['name']}\n  {sent['about']}\n  by {sent.get('author') or '(no name)'}   needs: {', '.join(needs(flow)) or 'nothing'}")
+    print(f"{sent['name']}\n  {sent['about']}\n  by {sent.get('credit') or '(no name)'}   needs: {', '.join(needs(flow)) or 'nothing'}")
     print(f"  mode {flow.get('Mode')}, on stop {flow.get('OnStop')}, priority {flow.get('Priority', 0)}, ignores quiet: {flow.get('IgnoreQuiet', False)}")
     for section in SECTIONS:
         for card in (c for c in flow["Cards"] if c["Section"] == section):
             kept = {k: v for k, v in card.items() if v not in ("", None, False, 0) and k not in ("Id", "Section", "Type") and (k, v) not in (("Repeat", 1), ("Flag", True))}
             print(f"  {section:<6} {card['Type']:<20} {json.dumps(kept, ensure_ascii=False)}")
-    print("Look at:" if look(flow) else "Nothing stands out.")
-    for note in look(flow):
+    for entry in read_index():
+        if same(flow, unpack((FOLDER / entry["File"]).read_text(encoding="utf-8"))):
+            print(f"Already shared as {entry['Name']}.")
+    notes = look(flow)
+    print("Look at:" if notes else "Nothing stands out.")
+    for note in notes:
         print("  - " + note)
     return 0
 
@@ -155,13 +182,13 @@ def add(path: str) -> int:
     plain = unicodedata.normalize("NFKD", sent["name"]).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:50].strip("-") or "flow"
     taken = {p.name.lower() for p in FOLDER.iterdir()}
-    name, n = f"{slug}.json", 2
-    while name in taken or name == "index.json":
-        name, n = f"{slug}-{n}.json", n + 1
+    name, n = f"{slug}.txt", 2
+    while name in taken:
+        name, n = f"{slug}-{n}.txt", n + 1
 
     flow.update(Id=uuid.uuid4().hex, Name=sent["name"], Notes=sent["about"], Folder="", Enabled=False)
-    (FOLDER / name).write_text(json.dumps(flow, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    entries.append({"File": name, "Name": sent["name"], "Description": sent["about"], "Needs": needs(flow), "Author": sent.get("author") or "A player"})
+    (FOLDER / name).write_text(pack(flow) + "\n", encoding="utf-8", newline="\n")
+    entries.append({"File": name, "Name": sent["name"], "Description": sent["about"], "Needs": needs(flow), "Author": sent.get("credit") or "A player"})
     write_index(entries)
     print(f"Added flows/{name}")
     table()

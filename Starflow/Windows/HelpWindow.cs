@@ -91,10 +91,10 @@ public sealed class HelpWindow : Window
         }
         if (Tab("Sharing", "sharing"))
         {
-            Bullet("Publish", "On any flow: a name, one line on what it does, and Publish. No account needed. Someone looks at it first; once approved it is in Shared flows for everyone.");
+            Bullet("Publish", "On any flow: a name, the idea behind it, and Publish. No account needed. Someone looks at it first; once approved it is in Shared flows for everyone.");
             Bullet("Shared flows", "Templates, Shared flows from GitHub: pick one to see what it does, then Add. It comes in off.");
             Bullet("Copy code", "One line for a post or message. Import reads it.");
-            Para("Publish shows everything that goes out and points out character names and house addresses. Webhook links are taken out.");
+            Para("Only settings go out. Character names, worlds, house addresses, designs, mods, collections, and webhook links are left out, and text you typed stays out unless you tick it. Publish shows you all of it first.");
             ImGui.EndTabItem();
         }
         if (Tab("Plugins", "plugins"))

@@ -338,7 +338,6 @@ TREE_NOTES = {
     "images": "Plugin icon",
     "Starflow": "Plugin source",
     "Starflow.Tests": "Unit tests",
-    "submit": "Web service behind Publish",
     "tools": "README art, auto-blocks, and the shared flows list",
     "template.json": "Name, tagline, links: one place to edit",
     "repo.json": "Dalamud plugin manifest",
