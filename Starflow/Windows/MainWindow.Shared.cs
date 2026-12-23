@@ -95,9 +95,14 @@ public sealed partial class MainWindow
             }
             if (Catalog.IsReactive(flow) || flow.Cards.Any(c => c.Type == CardType.Chat))
                 Ui.Wrapped(Amber, "Reacts to chat, combat, or other players. Check who can set it off before turning it on.");
-            var missing = flow.Cards.Where(c => c.Type == CardType.PluginSet || c.Type == CardType.Collection).Select(c => c.Value)
-                .Concat(flow.Cards.Where(c => c.Type == CardType.PluginControl).Select(c => Bridges.ControlPlugin(c.Option))).Where(v => v.Length > 0).Distinct().ToList();
-            if (missing.Count > 0) ImGui.TextDisabled("Touches plugins: " + string.Join(", ", missing));
+            var touches = flow.Cards.Where(c => c.Type is CardType.PluginSet or CardType.Collection).Select(c => c.Value)
+                .Concat(flow.Cards.Where(c => c.Type == CardType.PluginControl).Select(Bridges.ControlPlugin)).Where(v => v.Length > 0).Distinct().ToList();
+            if (touches.Count > 0) ImGui.TextDisabled("Touches plugins: " + string.Join(", ", touches));
+            // The full name, because a card's own note can say something else.
+            var calls = flow.Cards.Where(c => c.Type == CardType.PluginCall && c.Value.Length > 0).Select(c => c.Value).Distinct().ToList();
+            if (calls.Count > 0) Ui.Wrapped(Amber, "Calls plugin functions: " + string.Join(", ", calls));
+            var needs = flow.Cards.SelectMany(Catalog.PluginsOf).Distinct(StringComparer.OrdinalIgnoreCase).Where(p => !Bridges.PluginLoaded(p)).ToList();
+            if (needs.Count > 0) Ui.Wrapped(Amber, "Not installed or off: " + string.Join(", ", needs));
         }
 
         if (ImGui.Button(flows.Count == 1 ? "Add##shared" : $"Add all {flows.Count}##shared"))

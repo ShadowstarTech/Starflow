@@ -76,7 +76,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td width="33%" valign="top">
       <h3>🎛️ Actions</h3>
-      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, Lifestream travel, webhooks, sounds and spoken alerts.
+      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Lifestream travel, webhooks, sounds and spoken alerts.
     </td>
   </tr>
   <tr>
@@ -104,8 +104,9 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
 ![Share](https://img.shields.io/badge/Share_codes-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Shared](https://img.shields.io/badge/Shared_flows_browser-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Character](https://img.shields.io/badge/Per--character_on%2Foff-✔-2ea043?style=flat-square&labelColor=0b0c0e)
-![Plugin control](https://img.shields.io/badge/Plugin_control_card-planned-8b929b?style=flat-square&labelColor=0b0c0e)
-![Emote](https://img.shields.io/badge/Emote_card-planned-8b929b?style=flat-square&labelColor=0b0c0e)
+![Plugin control](https://img.shields.io/badge/Plugin_control_card-✔-2ea043?style=flat-square&labelColor=0b0c0e)
+![Emote](https://img.shields.io/badge/Emote_card-✔-2ea043?style=flat-square&labelColor=0b0c0e)
+![Plugin links](https://img.shields.io/badge/Plugin_states_and_functions-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Variables](https://img.shields.io/badge/Saved_values_(GETs)-planned-8b929b?style=flat-square&labelColor=0b0c0e)
 
 </details>
@@ -149,11 +150,13 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 <summary><b>Every condition, reaction and action</b></summary>
 <br>
 
-**Conditions:** state, duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count or name, online status, target, plugin loaded.
+**Conditions:** state, duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count or name, online status, target.
+
+**Other plugins:** a plugin that is on, off, installed, not installed, or out of date; what a plugin answers when asked (busy, enabled, a count, a name); a value in its saved settings; an event it announced.
 
 **Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
 
-**Actions:** commands and macros, chat notices, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a chat sound only you hear (`<se.1>` to `<se.16>`), log out, close game.
+**Actions:** commands and macros, chat notices, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a chat sound only you hear (`<se.1>` to `<se.16>`), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
 
 Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. Text conditions take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
 
@@ -166,6 +169,8 @@ Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {wor
 **Revert** runs after After and puts back what slotted cards replaced: game settings, online status, Glamourer, and Penumbra mods. An After card that writes the same thing wins. **Keep** leaves it, for the flow or one card. Higher priority wins a slot; the first owner's original is what comes back.
 
 Each card has a small on/off box. Untick it to keep the card but skip it: it shows greyed out and struck through, and the flow runs as if it were not there. Right-click a card to switch it too. A card can also take a short description; the card shows that in place of its label, and hovering shows both.
+
+**Other plugins:** the **Plugins** button (or `/fl plugins`) lists every installed plugin with the functions, events, commands, and saved settings it offers, and adds any of them to the open flow. Each plugin decides what it shares. Saved settings are read only. A setting can be changed when the plugin shares a function for it or has a slash command. When a plugin also shares a way to read the value, Revert puts the old one back.
 
 Collections use `/xlenablecollection` and `/xldisablecollection`. Dalamud may refuse to toggle a plugin that sits in more than one collection.
 
@@ -239,14 +244,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   ├── CardTests.cs
-│   ├── EvalTests.cs
-│   ├── ExpandTests.cs
-│   ├── ImportTests.cs
-│   ├── MatchTests.cs
-│   ├── ReactionTests.cs
-│   ├── SharedFlowsTests.cs
-│   └── Starflow.Tests.csproj
+│   └── … 9 files
 ├── tools/            # template.py: README art and auto-blocks
 │   └── template.py
 ├── CHANGELOG.md      # Release history (feeds the README)
@@ -259,7 +257,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 71%" src="https://img.shields.io/badge/roadmap-10%2F14%20done-d29922?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▱▱▱ 71%</code>
+<img alt="Roadmap 73%" src="https://img.shields.io/badge/roadmap-11%2F15%20done-d29922?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▱▱▱ 73%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -273,6 +271,7 @@ Starflow/
 - [x] Plugin control card (YesAlready, Pandora's Box)
 - [x] Emote card: emotes used on you, or by you
 - [x] "Say out loud" alerts
+- [x] Plugin states, shared functions, saved settings and events
 - [ ] Toast and full-screen banner alerts
 - [ ] Party invite, friend online, tell and commendation reactions
 - [ ] Saved values (GETs) that carry across logouts
@@ -284,9 +283,9 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
+| `Unreleased` | — | Plugins window (`/fl plugins`): every installed plugin with its state, shared functions, events, commands, and saved settings, each ready to add to the open flow as a card | 8 |
 | `0.0.3.0` | 2026-12-10 | Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote} | 10 |
 | `0.0.2.0` | 2026-11-20 | Switch any card off without deleting it; off cards show greyed out and struck through | 13 |
-| `0.0.1.0` | 2026-11-09 | First testing release as Starflow (renamed from Flow; settings carry over) | 5 |
 <!-- AUTO:CHANGELOG:END -->
 
 <sub>Full history in [CHANGELOG.md](CHANGELOG.md).</sub>
@@ -308,7 +307,7 @@ Not by default. When a flow ends, Revert puts back what its slotted cards change
 <details>
 <summary><b>Which plugins does it need?</b></summary>
 <br>
-None to run. Glamourer, Penumbra and Lifestream cards light up when those plugins are loaded. Any other plugin can be driven through its own slash commands on a Command card.
+None to run. Glamourer, Penumbra and Lifestream cards light up when those plugins are loaded. Any other plugin can be driven through the functions it shares, or its own slash commands on a Command card.
 </details>
 
 <details>

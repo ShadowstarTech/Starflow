@@ -86,17 +86,31 @@ public static class CardType
     public const string Emote = "emote";
     public const string PluginControl = "plugin-control";
     public const string Speak = "speak";
+    public const string PluginRead = "plugin-read";
+    public const string PluginSetting = "plugin-setting";
+    public const string PluginEvent = "plugin-event";
+    public const string PluginCall = "plugin-call";
 
     public static bool IsCondition(string type) => type is
         State or Job or Role or Zone or Region or World or DataCenter or Account or Place or Housing or Duty
         or Party or Group or Nearby or NearbyName or Level or Time or Weekday or Schedule or Weather or Mount
-        or Status or Target or Plugin or Vitals or Effect or Enmity or Hurt or PartyDown or Chat or Character or Emote;
+        or Status or Target or Plugin or Vitals or Effect or Enmity or Hurt or PartyDown or Chat or Character or Emote
+        or PluginRead or PluginSetting or PluginEvent;
 
     // Cards that read moment-to-moment play or other people. Their flows cannot send combat actions.
     public static bool IsReactive(string type) => type is Vitals or Effect or Enmity or Hurt or PartyDown or Chat or Emote;
 
     public static bool IsSlotted(string type) => type is
-        Setting or Online or Glamour or GlamourRevert or PenumbraMod or PluginControl;
+        Setting or Online or Glamour or GlamourRevert or PenumbraMod or PluginControl or PluginCall;
+
+    // Whether this card, as filled in, has something to put back. A pause, an opened window, or a function with no
+    // way to read the old value back has nothing.
+    public static bool IsSlotted(Card card) => card.Type switch
+    {
+        PluginControl => card.Option is "yesalready" or "yesalready-feature" or "pandora-feature",
+        PluginCall => !string.IsNullOrWhiteSpace(card.Option),
+        _ => IsSlotted(card.Type),
+    };
 }
 
 [Serializable]

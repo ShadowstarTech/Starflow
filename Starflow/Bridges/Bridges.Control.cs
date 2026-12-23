@@ -11,17 +11,21 @@ internal static partial class Bridges
     public const string YesAlreadyFeature = "yesalready-feature";
     public const string YesAlreadyPause = "yesalready-pause";
 
-    public static readonly string[] ControlKeys = [YesAlreadyPlugin, YesAlreadyFeature, YesAlreadyPause, PandoraFeature];
-    public static readonly string[] ControlNames = ["YesAlready: on or off", "YesAlready: one feature", "YesAlready: pause for a while", "Pandora's Box: one feature"];
+    public const string OpenMain = "open-main";
+    public const string OpenConfig = "open-config";
 
-    public static string ControlPlugin(string key) => key.StartsWith("pandora", StringComparison.Ordinal) ? "PandorasBox" : "YesAlready";
+    public static readonly string[] ControlKeys = [YesAlreadyPlugin, YesAlreadyFeature, YesAlreadyPause, PandoraFeature, OpenMain, OpenConfig];
+    public static readonly string[] ControlNames = ["YesAlready: on or off", "YesAlready: one feature", "YesAlready: pause for a while", "Pandora's Box: one feature", "Open a plugin's window", "Open a plugin's settings"];
+
+    public static string ControlPlugin(Card card) => card.Option is OpenMain or OpenConfig ? (card.Value ?? string.Empty).Trim()
+        : card.Option.StartsWith("pandora", StringComparison.Ordinal) ? "PandorasBox" : "YesAlready";
 
     // Runs the card. Original is "1" or "0" for what was there before, empty when nothing is put back.
     public static bool Control(Card card, out string original, out string detail)
     {
         original = string.Empty;
         var name = (card.Value ?? string.Empty).Trim();
-        var plugin = ControlPlugin(card.Option);
+        var plugin = ControlPlugin(card);
         if (!PluginLoaded(plugin))
         {
             detail = $"{plugin} is not loaded.";
@@ -30,6 +34,7 @@ internal static partial class Bridges
 
         switch (card.Option)
         {
+            case OpenMain or OpenConfig: return OpenWindow(plugin, card.Option == OpenConfig, out detail);
             case YesAlreadyPlugin:
             {
                 if (!TryFunc<bool>("YesAlready.IsPluginEnabled", out var was)) { detail = "YesAlready did not answer."; return false; }

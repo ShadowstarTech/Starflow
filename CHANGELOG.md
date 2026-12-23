@@ -4,6 +4,15 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Plugins window (`/fl plugins`): every installed plugin with its state, shared functions, events, commands, and saved settings, each ready to add to the open flow as a card
+- Plugin state card: on, off, installed, not installed, out of date, blocked, testing, or dev
+- Plugin status card: match what a plugin answers through a function it shares
+- Plugin setting card: match a value in a plugin's saved settings (read only; passwords, tokens, and webhook links are left out)
+- Plugin event card: a plugin announced something in the last few seconds
+- Plugin function card: call a function a plugin shares, with a field for each value; puts the old value back on stop when the plugin shares a way to read it
+- Plugin control card can open a plugin's window or its settings
+- Import preview names the plugin functions a flow calls, and the plugins it needs that are missing or off
+
 ## [0.0.3.0] - 2026-12-10
 
 - Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote}

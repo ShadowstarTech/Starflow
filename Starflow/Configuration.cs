@@ -43,6 +43,10 @@ public sealed class Configuration : IPluginConfiguration
     // Card types added most recently, newest first. The + add list shows these on top.
     public List<string> RecentCards { get; set; } = [];
 
+    // Shared functions the player said are safe to ask again and again. Kept here and not on the card, so an
+    // imported flow cannot bring its own yes.
+    public List<string> TrustedReads { get; set; } = [];
+
     public void Save() => Plugin.PluginInterface.SavePluginConfig(this);
 
     // Loads the saved settings. On the first run after the rename, brings over flows saved under the

@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Starflow;
+
+public sealed record PluginHeard(double AgeSec, string Text);
+
+// Listens to the plugin events that flows use, and nothing else. Remembers the last time each one fired.
+public sealed class EventWatch(IpcBook book) : IDisposable
+{
+    private readonly Dictionary<string, (IDisposable Stop, string Signature)> ears = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (long At, string Text)> last = new(StringComparer.Ordinal);
+    private readonly object gate = new();
+
+    // Called now and then with every event name flows ask for.
+    public void Sync(IEnumerable<string> names)
+    {
+        var want = names.Select(n => n.Trim()).Where(n => n.Length > 0).ToHashSet(StringComparer.Ordinal);
+        foreach (var name in ears.Keys.ToList())
+        {
+            // Stop when no flow asks, or when others now listen with another shape: a wrong shape would trip the sender.
+            var others = book.Find(name, true);
+            if (want.Contains(name) && (others is null || others.Signature == ears[name].Signature)) continue;
+            ears[name].Stop.Dispose();
+            ears.Remove(name);
+        }
+        foreach (var name in want)
+        {
+            if (ears.ContainsKey(name) || book.Find(name, true) is not { Listenable: true } entry) continue;
+            try
+            {
+                if (book.Listen(entry, text => Hear(name, text)) is { } stop) ears[name] = (stop, entry.Signature);
+            }
+            catch (Exception) { /* tried again on the next pass */ }
+        }
+    }
+
+    public bool Listening(string? name) => ears.ContainsKey((name ?? string.Empty).Trim());
+
+    public PluginHeard? Last(string? name)
+    {
+        lock (gate)
+        {
+            return last.TryGetValue((name ?? string.Empty).Trim(), out var hit)
+                ? new PluginHeard((Environment.TickCount64 - hit.At) / 1000.0, hit.Text)
+                : null;
+        }
+    }
+
+    // Plugins may announce from any thread.
+    private void Hear(string name, string text)
+    {
+        lock (gate) last[name] = (Environment.TickCount64, text.Length > 1000 ? text[..1000] : text);
+    }
+
+    public void Dispose()
+    {
+        foreach (var ear in ears.Values) ear.Stop.Dispose();
+        ears.Clear();
+    }
+}

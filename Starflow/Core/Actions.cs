@@ -34,6 +34,7 @@ internal static class Actions
                 CardType.Lifestream => Fail(Bridges.Lifestream(Tokens.Fill(card.Value, world), out var e3), card.Label, e3),
                 CardType.PluginControl => Control(card),
                 CardType.Speak => Speak(card, world),
+                CardType.PluginCall => Call(card, world),
                 _ => new ActResult(false, "Unknown card " + card.Type),
             };
         }
@@ -72,6 +73,9 @@ internal static class Actions
         if (key == "yesalready" || key.StartsWith("yesalready:", StringComparison.Ordinal) || key.StartsWith("pandora:", StringComparison.Ordinal))
             return Bridges.RestoreControl(key, original, out error);
 
+        if (key.StartsWith("call:", StringComparison.Ordinal))
+            return Bridges.CallBack(key["call:".Length..].Split('\n')[0], original, out error);
+
         if (key.StartsWith("penumbra:", StringComparison.Ordinal))
         {
             var dir = key["penumbra:".Length..];
@@ -101,6 +105,13 @@ internal static class Actions
         var ok = Bridges.Control(card, out var original, out var detail);
         var key = ok && original.Length > 0 ? Engine.ControlSlot(card) : null;
         return new ActResult(ok, detail, key, key is null ? null : original);
+    }
+
+    // A function another plugin shares. With a read-back set, the old value is read first and put back on stop.
+    private static ActResult Call(Card card, World world)
+    {
+        var ok = Bridges.Call(card, text => Tokens.Fill(text, world), out var original, out var detail);
+        return new ActResult(ok, detail, original is null ? null : Engine.CallSlot(card), original);
     }
 
     // Spoken through Windows speech, only for you. Falls back to a chat sound where speech is missing.

@@ -9,8 +9,16 @@ public static class Eval
     // Set by the plugin. Kept as a hook so Eval does not load Dalamud.
     public static Func<string, bool> PluginLoaded { get; set; } = _ => false;
 
+    public static Func<string, PluginInfo?> PluginFind { get; set; } = _ => null;
+    // What the plugin answers, or null when it doesn't: not loaded, no such function or setting, or an error.
+    public static Func<Card, string?> PluginAnswer { get; set; } = _ => null;
+    public static Func<string, PluginHeard?> PluginEvent { get; set; } = _ => null;
+
     public static bool CardMatches(Card card, World world)
     {
+        // No answer is not a "no". Without this, "not busy" would be true for a plugin that isn't even running.
+        if (card.Type is CardType.PluginRead or CardType.PluginSetting)
+            return PluginAnswer(card) is { } answer && PluginValue.Matches(answer, card.Option) != card.Not;
         var raw = card.Not ? !Positive(card, world) : Positive(card, world);
         return raw;
     }
@@ -97,7 +105,9 @@ public static class Eval
             CardType.Mount => Mount(world, value),
             CardType.Status => Status(world, value),
             CardType.Target => Target(world, value) && (string.IsNullOrWhiteSpace(card.Extra) || Match.AnyTerm(world.TargetName, card.Extra.Trim())),
-            CardType.Plugin => PluginLoaded(value),
+            CardType.Plugin => string.IsNullOrWhiteSpace(card.Option) ? PluginLoaded(value) : value.Length > 0 && PluginStates.Matches(PluginFind(value), card.Option),
+            CardType.PluginEvent => PluginEvent(value) is { } heard && heard.AgeSec <= (card.Number > 0 ? card.Number : 5)
+                && (string.IsNullOrWhiteSpace(card.Option) || PluginValue.Matches(heard.Text, card.Option)),
             CardType.Vitals => Vitals(world, card, value),
             CardType.Effect => Effect(world, card, value),
             CardType.Enmity => Match.Number(world.EnemiesOnMe, value.Length == 0 ? ">=1" : value),

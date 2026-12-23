@@ -41,6 +41,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ConfigWindow configWindow;
     private readonly AskWindow askWindow;
     private readonly HelpWindow helpWindow;
+    private readonly PluginsWindow pluginsWindow;
     private bool paused;
     private TimeSpan? pauseUntil;
     private int askSeen;
@@ -52,15 +53,20 @@ public sealed class Plugin : IDalamudPlugin
         if (Configuration.PollSec <= 0) Configuration.PollSec = 0.4f;
         Engine = new Engine(Configuration);
         Eval.PluginLoaded = Bridges.PluginLoaded;
+        Eval.PluginFind = Bridges.FindPlugin;
+        Eval.PluginAnswer = Bridges.CardAnswer;
+        Eval.PluginEvent = Bridges.Events.Last;
 
         mainWindow = new MainWindow(this);
         configWindow = new ConfigWindow(this);
         askWindow = new AskWindow(this);
         helpWindow = new HelpWindow(this);
+        pluginsWindow = new PluginsWindow(this, mainWindow);
         WindowSystem.AddWindow(mainWindow);
         WindowSystem.AddWindow(configWindow);
         WindowSystem.AddWindow(askWindow);
         WindowSystem.AddWindow(helpWindow);
+        WindowSystem.AddWindow(pluginsWindow);
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = "Starflow. /fl help" });
         foreach (var alias in CommandAliases)
@@ -94,6 +100,7 @@ public sealed class Plugin : IDalamudPlugin
         ChatWatch.Stop();
         EmoteWatch.Stop();
         Speech.Stop();
+        Bridges.Events.Dispose();
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMain;
@@ -109,6 +116,7 @@ public sealed class Plugin : IDalamudPlugin
     public void ToggleConfig() => configWindow.Toggle();
     public void ToggleMain() => mainWindow.Toggle();
     public void ToggleHelp() => helpWindow.Toggle();
+    public void TogglePlugins() => pluginsWindow.Toggle();
     public void OpenHelp(string tab) => helpWindow.Show(tab);
     public void OpenAsk() => askWindow.IsOpen = true;
     public void OpenFlow(string id) { mainWindow.OpenFlow(id); }
@@ -141,6 +149,7 @@ public sealed class Plugin : IDalamudPlugin
 
         RememberCharacter();
         if (paused) return;
+        Bridges.SyncEvents(Configuration.Flows);
         Engine.Tick(false);
         // Open only for a new ask. An ask that survives a zone line does not reopen the window.
         if (Engine.AskSerial != askSeen)
@@ -230,10 +239,11 @@ public sealed class Plugin : IDalamudPlugin
                 Notify("/fl stop Name — After, then revert");
                 Notify("/fl why Name — conditions");
                 Notify("/fl dry Name — Do list");
-                Notify("/fl now | zone | pause | resume | prompts | config");
+                Notify("/fl now | zone | plugins | pause | resume | prompts | config");
                 helpWindow.IsOpen = true;
                 break;
             case "config": ToggleConfig(); break;
+            case "plugins": TogglePlugins(); break;
             case "zone" or "where":
             {
                 Engine.Tick(true);

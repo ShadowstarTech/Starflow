@@ -12,42 +12,7 @@ internal static partial class Bridges
     private const string Source = "Starflow";
     private const int Key = 0x464C4F31;
 
-    public static bool PluginLoaded(string name)
-    {
-        var text = (name ?? string.Empty).Trim();
-        if (text.Length == 0) return false;
-        try
-        {
-            foreach (var plugin in Plugin.PluginInterface.InstalledPlugins)
-            {
-                if (!plugin.IsLoaded) continue;
-                if (plugin.InternalName.Equals(text, StringComparison.OrdinalIgnoreCase)
-                    || plugin.Name.Equals(text, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.Verbose(ex, "Plugin list failed");
-        }
-        return false;
-    }
-
-    public static IReadOnlyList<string> PluginNames()
-    {
-        try
-        {
-            return Plugin.PluginInterface.InstalledPlugins
-                .Select(p => p.InternalName)
-                .Where(n => !string.IsNullOrWhiteSpace(n))
-                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
-        catch
-        {
-            return [];
-        }
-    }
+    public static bool PluginLoaded(string name) => FindPlugin(name) is { Loaded: true };
 
     public static bool SetCollection(string profile, bool enable, out string error)
     {

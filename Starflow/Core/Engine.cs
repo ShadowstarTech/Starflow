@@ -258,7 +258,7 @@ internal sealed class Engine
         foreach (var line in DryStage(flow, Section.Do)) yield return "  " + line;
         yield return "Stage 2 · On stop (After)";
         foreach (var line in DryStage(flow, Section.After)) yield return "  " + line;
-        var slotted = flow.Active(Section.Do).Where(c => CardType.IsSlotted(c.Type) && !c.Keep).ToList();
+        var slotted = flow.Active(Section.Do).Where(c => CardType.IsSlotted(c) && !c.Keep).ToList();
         yield return "Stage 3 · Revert";
         if (flow.OnStop == StopMode.Keep) yield return "  Stop is Keep. Nothing is put back.";
         else if (slotted.Count == 0) yield return "  No slotted cards in Do. Nothing to put back.";
@@ -295,7 +295,7 @@ internal sealed class Engine
                 _ => card.Described,
             };
             var repeat = times > 1 ? $"  ×{times}, {gap} ms apart" : string.Empty;
-            var slot = section != Section.Do || !CardType.IsSlotted(card.Type) ? string.Empty
+            var slot = section != Section.Do || !CardType.IsSlotted(card) ? string.Empty
                 : card.Keep || flow.OnStop == StopMode.Keep ? "  [slot, keep]" : "  [slot, reverts]";
             yield return $"{Stamp(at)}  {key}  {text}{repeat}{slot}";
             if (card.Type == CardType.Command && times > 1) at += gap * (times - 1);
@@ -417,7 +417,7 @@ internal sealed class Engine
 
     private void Apply(FlowItem flow, Run run, Card card)
     {
-        if (run.OneShot && CardType.IsSlotted(card.Type))
+        if (run.OneShot && CardType.IsSlotted(card))
         {
             errors[card.Id] = "Skipped in a one-shot run. Slotted cards need the flow on, so they can be put back.";
             return;
@@ -533,6 +533,13 @@ internal sealed class Engine
         };
     }
 
+    // Slot key for a Plugin function card: the function and every value but the last, which is the one being set.
+    public static string CallSlot(Card card)
+    {
+        var args = (card.Extra ?? string.Empty).Split('\n');
+        return "call:" + string.Join('\n', [card.Value.Trim(), .. args[..^1]]);
+    }
+
     public static string? SlotKey(Card card) => card.Type switch
     {
         CardType.Setting => $"setting:{(string.IsNullOrWhiteSpace(card.Option) ? "System" : card.Option.Trim())}:{card.Value.Trim()}",
@@ -540,6 +547,7 @@ internal sealed class Engine
         CardType.Glamour or CardType.GlamourRevert => "glamour",
         CardType.PenumbraMod when !string.IsNullOrWhiteSpace(card.Option) => "penumbra:" + card.Option.Trim(),
         CardType.PluginControl => ControlSlot(card),
+        CardType.PluginCall when CardType.IsSlotted(card) => CallSlot(card),
         _ => null,
     };
 

@@ -89,6 +89,22 @@ public sealed class HelpWindow : Window
             Ui.Wrapped(Ui.Amber, "A chat card lets other people trigger your flows. Anyone who can type in those channels can make your character emote, speak, change looks, or travel through whatever that flow does. Keep the senders and channels narrow, prefer Prompt mode, and only use it with people you trust. How you use it is up to you.");
             ImGui.EndTabItem();
         }
+        if (Tab("Plugins", "plugins"))
+        {
+            Para("Flows can read and drive your other plugins. The Plugins button lists every installed plugin with what it shares, and adds it to the open flow as a card.");
+            Bullet("Plugin state", "The plugin is on, off, installed, not installed, out of date, or a testing or dev version.");
+            Bullet("Plugin status", "What a plugin answers when asked: busy, enabled, a count, a name. Works with functions the plugin shares.");
+            Bullet("Plugin setting", "A setting in the plugin's saved settings. It follows the last save, so a change can show a little late.");
+            Bullet("Plugin event", "A plugin announced something in the last few seconds.");
+            Bullet("Plugin function", "Do: set or start something in a plugin through a function it shares. When the plugin also shares a way to read the value, the old one is put back on stop.");
+            Bullet("Plugin control", "Do: YesAlready and Pandora's Box switches, or open a plugin's window.");
+            Bullet("Command", "Do: any slash command. This is the way in for a plugin that shares no functions.");
+            ImGui.Separator();
+            Para("Compare with on, off, >=4, 1-4, =exact, !=this, a word, or /regex/. Blank means on.");
+            Para("A plugin that is off or doesn't answer counts as no match, with or without Not. Use Plugin state to react to a plugin being off.");
+            Para("Each plugin decides what it shares. Starflow does not write other plugins' settings files or reach into their private code.");
+            ImGui.EndTabItem();
+        }
         if (Tab("Game options", "options"))
         {
             Para("Every System and UI option a person would set, with what it does. Game bookkeeping such as session and login records is left out. Game setting cards can write the ones marked writable. Hover a name to copy it with a click.");
@@ -171,13 +187,14 @@ public sealed class HelpWindow : Window
             Code("/fl dry Name", "every stage, without sending");
             Code("/fl now", "which flows are on");
             Code("/fl zone", "where you are: place, job, world, housing, weather");
+            Code("/fl plugins", "what your other plugins are doing and sharing");
             Code("/fl pause [seconds]", "pause, or pause for a while");
             Code("/fl resume", "resume");
             Code("/fl prompts", "open Prompts");
             Code("/fl config", "settings");
             Code("/fl help", "this window");
             ImGui.Separator();
-            Para("Anything the game or a plugin does with a slash command can be a Command card. Browse... on that card lists every game command, emote, and plugin command. A plugin toggle with no command and no IPC is out of reach; Starflow leaves other plugins' config files alone.");
+            Para("Anything the game or a plugin does with a slash command can be a Command card. Browse... on that card lists every game command, emote, and plugin command. Functions a plugin shares are in the Plugins window. A plugin toggle with neither is out of reach; Starflow does not write other plugins' config files.");
             ImGui.EndTabItem();
         }
         ImGui.EndTabBar();

@@ -64,9 +64,6 @@ public sealed partial class MainWindow
             case CardType.Emote:
                 EditEmote(cfg, card, here);
                 return true;
-            case CardType.PluginControl:
-                EditControl(cfg, card);
-                return true;
             case CardType.Speak:
                 EditSpeak(cfg, card, here);
                 return true;
@@ -119,29 +116,6 @@ public sealed partial class MainWindow
         }
         Int(cfg, "Stays true (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
         ImGui.TextDisabled("Tokens {emoter} and {emote} hold the last emote used on you.");
-    }
-
-    private void EditControl(Configuration cfg, Card card)
-    {
-        Choice(cfg, "Control", Bridges.ControlKeys, Bridges.ControlNames, v => card.Option = v, card.Option);
-        var plugin = Bridges.ControlPlugin(card.Option);
-        if (!Eval.PluginLoaded(plugin)) Ui.Wrapped(Amber, $"{plugin} is not loaded. This card does nothing until it is.");
-        switch (card.Option)
-        {
-            case Bridges.YesAlreadyPause:
-                Int(cfg, "Seconds", card.Number <= 0 ? 10 : card.Number, v => card.Number = Math.Clamp(v, 1, 600));
-                ImGui.TextDisabled("YesAlready turns itself back on after this. Nothing is put back on stop.");
-                return;
-            case Bridges.YesAlreadyFeature:
-                Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as YesAlready lists it");
-                break;
-            case Bridges.PandoraFeature:
-                Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as Pandora's Box lists it");
-                break;
-        }
-        Flag(cfg, card, "Turn on##control", "Turns it on.", "Turns it off.");
-        ImGui.TextDisabled("Reads the switch first and puts it back when the flow stops, unless the card is set to keep.");
-        ImGui.TextDisabled("Uses the plugin's published IPC. Starflow leaves other plugins' config files alone.");
     }
 
     private void EditSpeak(Configuration cfg, Card card, World here)

@@ -72,7 +72,10 @@ public static class Catalog
                 new(CardType.NearbyName, "Nearby name", "A player name within 30 yalms", "People"),
                 new(CardType.Status, "Online status", "The status shown on your name", "You"),
                 new(CardType.Target, "Target", "None, any, player, NPC, or a name", "You"),
-                new(CardType.Plugin, "Plugin loaded", "Plugin name or internal name", "Plugins"),
+                new(CardType.Plugin, "Plugin state", "On, off, installed, not installed, out of date", "Plugins"),
+                new(CardType.PluginRead, "Plugin status", "What a plugin says about itself: busy, enabled, a number", "Plugins"),
+                new(CardType.PluginSetting, "Plugin setting", "A setting saved by a plugin is on, off, or a value", "Plugins"),
+                new(CardType.PluginEvent, "Plugin event", "A plugin just announced something", "Plugins"),
                 new(CardType.Vitals, "HP, MP, GP, CP", "Yours, your target's, or the party's, as a number or percent", "Reactions"),
                 new(CardType.Effect, "Effect", "A buff or debuff on you, your target, or the party", "Reactions"),
                 new(CardType.Enmity, "Enmity", "Enemies targeting you", "Reactions"),
@@ -95,7 +98,8 @@ public static class Catalog
             new(CardType.SearchComment, "Search comment", "Your search info comment", "Status"),
             new(CardType.Collection, "Plugin collection", "Enable or disable a collection", "Plugins"),
             new(CardType.PluginSet, "Plugin on or off", "One plugin, saved or temporary", "Plugins"),
-            new(CardType.PluginControl, "Plugin control", "YesAlready and Pandora's Box switches, put back on stop", "Plugins"),
+            new(CardType.PluginControl, "Plugin control", "YesAlready and Pandora's Box switches, or open a plugin's window", "Plugins"),
+            new(CardType.PluginCall, "Plugin function", "Set or start something in a plugin, through what it shares", "Plugins"),
             new(CardType.Glamour, "Glamourer design", "Apply a design to you", "Looks"),
             new(CardType.GlamourRevert, "Glamourer revert", "Revert your appearance", "Looks"),
             new(CardType.PenumbraMod, "Penumbra mod", "Enabled, priority, and options", "Looks"),
@@ -172,6 +176,7 @@ public static class Catalog
             case CardType.Chat: card.Option = "tell"; card.Number = 5; card.Permanent = false; break;
             case CardType.Emote: card.Option = "on-me"; card.Number = 5; break;
             case CardType.Speak: card.Value = "{chatsender} sent you a tell"; card.Number = 100; break;
+            case CardType.PluginEvent: card.Number = 5; break;
             case CardType.PluginControl: card.Option = "yesalready"; card.Flag = false; card.Number = 10; break;
             case CardType.Lifestream: card.Value = "home"; break;
             case CardType.Setting:
@@ -209,7 +214,13 @@ public static class Catalog
             CardType.Chat when Blank(card.Option) => "channel",
             CardType.Speak when Blank(card.Value) => "text to say",
             CardType.PluginControl when card.Option is "pandora-feature" or "yesalready-feature" && Blank(card.Value) => "feature name",
+            CardType.PluginControl when card.Option is "open-main" or "open-config" && Blank(card.Value) => "plugin name",
             CardType.PluginControl when Blank(card.Option) => "what to control",
+            CardType.Plugin when Blank(card.Value) => "plugin name",
+            CardType.PluginRead or CardType.PluginCall when Blank(card.Value) => "plugin function",
+            CardType.PluginEvent when Blank(card.Value) => "plugin event",
+            CardType.PluginSetting when Blank(card.Value) => "plugin name",
+            CardType.PluginSetting when Blank(card.Extra) => "setting",
             CardType.Setting when Blank(card.Value) => "option",
             CardType.Setting when OptionGuide.Blocked(card.Value) => "option Starflow is allowed to write",
             CardType.Housing when !AddressSpec.TryParse(card.Value, out _, out var d, out _, out _, out _, out _)
@@ -234,6 +245,8 @@ public static class Catalog
                 if (gap is not null) list.Add($"{Key(section, i)} needs a {gap}");
                 if (reactive && cards[i].Type == CardType.Command && IsCombatCommand(cards[i].Value))
                     list.Add($"{Key(section, i)} uses an action or macro, which a flow that reacts to combat or chat holds off on");
+                if (reactive && cards[i].Type == CardType.PluginCall && IsCombatPlugin(cards[i].Value))
+                    list.Add($"{Key(section, i)} calls a combat plugin, which a flow that reacts to combat or chat holds off on");
             }
         }
         return list;
@@ -268,7 +281,10 @@ public static class Catalog
             CardType.Mount => $"{not}mount {Blank(card.Value, "any")}",
             CardType.Status => $"{not}status {Blank(card.Value, "name")}",
             CardType.Target => $"{not}target {Blank(card.Value, "any")}",
-            CardType.Plugin => $"{not}plugin {Blank(card.Value, "name")}",
+            CardType.Plugin => $"{not}plugin {Blank(card.Value, "name")} {PluginStates.Short(card.Option)}",
+            CardType.PluginRead => $"{not}{ShareLabel(card.Value, "plugin status")}{Args(card.Extra)} {Blank(card.Option, "on")}",
+            CardType.PluginSetting => $"{not}{Blank(card.Value, "plugin")} {Blank(Blank(card.Extra, "setting").Split('/')[^1], "setting")} {Blank(card.Option, "on")}",
+            CardType.PluginEvent => $"{not}{ShareLabel(card.Value, "plugin event")}" + (Blank(card.Option) ? string.Empty : $" {card.Option.Trim()}") + $" {(card.Number > 0 ? card.Number : 5)}s",
             CardType.Vitals => $"{not}{Who(card.Extra)}{Blank(card.Option, "hp").ToUpperInvariant()} {Blank(card.Value, "<50%")}",
             CardType.Effect => $"{not}{Who(card.Extra)}effect {Blank(card.Value, "name")}",
             CardType.Enmity => $"{not}enmity {Blank(card.Value, ">=1")}",
@@ -282,6 +298,7 @@ public static class Catalog
             CardType.Sound => $"Sound <se.{card.Number}>",
             CardType.Speak => $"Say \"{Blank(card.Value, "text")}\"",
             CardType.PluginControl => ControlLabel(card),
+            CardType.PluginCall => $"{ShareLabel(card.Value, "Plugin function")}{Args(card.Extra)}",
             CardType.Notice => string.IsNullOrWhiteSpace(card.Value) ? "Chat notice" : $"Say {card.Value}",
             CardType.Setting => $"{Blank(card.Value, "option")} = {Blank(card.Extra, "?")}",
             CardType.Online => $"Status {Blank(card.Value, "online")}",
@@ -299,8 +316,15 @@ public static class Catalog
             CardType.Lifestream => $"Travel {Blank(card.Value, "home")}",
             _ => card.Type,
         };
-        return card.Keep && CardType.IsSlotted(card.Type) ? text + " (keep)" : text;
+        return card.Keep && CardType.IsSlotted(card) ? text + " (keep)" : text;
     }
+
+    // AutoRetainer.PluginState.IsBusy -> AutoRetainer IsBusy
+    private static string ShareLabel(string? name, string fallback) =>
+        string.IsNullOrWhiteSpace(name) ? fallback : IpcNames.Short(name) is var s && s == name.Trim() ? s : $"{IpcNames.Prefix(name)} {s}";
+
+    private static string Args(string? extra) =>
+        string.IsNullOrWhiteSpace(extra) ? string.Empty : $"({string.Join(", ", extra.Split('\n'))})";
 
     private static string ControlLabel(Card card)
     {
@@ -312,6 +336,8 @@ public static class Catalog
             "yesalready-feature" => $"YesAlready {name} {state}",
             "yesalready-pause" => $"YesAlready pause {(card.Number <= 0 ? 10 : card.Number)} s",
             "pandora-feature" => $"Pandora {name} {state}",
+            "open-main" => $"Open {(string.IsNullOrWhiteSpace(card.Value) ? "a plugin" : name)}",
+            "open-config" => $"Open {(string.IsNullOrWhiteSpace(card.Value) ? "a plugin's" : name)} settings",
             _ => "Plugin control",
         };
     }
@@ -413,6 +439,27 @@ public static class Catalog
         return flow;
     }
 
+    // Plugins a card needs to be there. A Plugin state card needs none: asking about a plugin that is missing is its job.
+    public static IEnumerable<string> PluginsOf(Card card)
+    {
+        var name = card.Type switch
+        {
+            CardType.PluginSet or CardType.PluginSetting => card.Value,
+            CardType.PluginRead or CardType.PluginEvent or CardType.PluginCall => IpcNames.Prefix(card.Value),
+            CardType.PluginControl => card.Option switch
+            {
+                "open-main" or "open-config" => card.Value,
+                "pandora-feature" => "PandorasBox",
+                _ => "YesAlready",
+            },
+            CardType.Glamour or CardType.GlamourRevert => "Glamourer",
+            CardType.PenumbraMod or CardType.PenumbraCollection or CardType.PenumbraReset => "Penumbra",
+            CardType.Lifestream => "Lifestream",
+            _ => string.Empty,
+        };
+        if (!string.IsNullOrWhiteSpace(name)) yield return name.Trim();
+    }
+
     private static string CommandLabel(Card card)
     {
         var cmd = string.IsNullOrWhiteSpace(card.Value) ? "/command" : card.Value.Trim();
@@ -460,6 +507,13 @@ public static class Catalog
         return Array.IndexOf(CombatCommands, head) >= 0;
     }
 
+    // Plugins that fight for you. A flow that reacts to play cannot call them, and a flow that reacts to them counts as reactive.
+    public static readonly string[] CombatPlugins = ["RotationSolver", "WrathCombo", "XIVSlothCombo", "BossMod"];
+
+    public static bool IsCombatPlugin(string? function) =>
+        Array.Exists(CombatPlugins, p => IpcNames.Prefix(function).StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
     public static bool IsReactive(FlowItem flow) =>
-        flow.Cards.Exists(c => !c.Off && c.Section is Section.When or Section.Until && CardType.IsReactive(c.Type));
+        flow.Cards.Exists(c => !c.Off && c.Section is Section.When or Section.Until && 
+            (CardType.IsReactive(c.Type) || (c.Type is CardType.PluginRead or CardType.PluginEvent && IsCombatPlugin(c.Value))));
 }

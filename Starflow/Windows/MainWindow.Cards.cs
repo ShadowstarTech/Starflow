@@ -83,11 +83,11 @@ public sealed partial class MainWindow
             if (now.Length > 0) Ui.Wrapped(Teal, "Right now: " + now);
         }
 
-        if (CardType.IsSlotted(card.Type) && card.Section == Section.Do)
+        if (CardType.IsSlotted(card) && card.Section == Section.Do)
             ImGui.TextDisabled(card.Keep || flow.OnStop == StopMode.Keep
                 ? "Left as it is when the flow stops."
                 : "Put back when the flow stops, after After runs.");
-        if (CardType.IsSlotted(card.Type) && card.Section == Section.After)
+        if (CardType.IsSlotted(card) && card.Section == Section.After)
             ImGui.TextDisabled("Written on the way out. Revert will not undo it.");
 
         ImGui.Spacing();
@@ -108,7 +108,7 @@ public sealed partial class MainWindow
             if (ImGui.Checkbox("Not", ref not)) { card.Not = not; cfg.Save(); }
             Tip("Match when this is false.");
         }
-        if (CardType.IsSlotted(card.Type) && card.Section == Section.Do)
+        if (CardType.IsSlotted(card) && card.Section == Section.Do)
         {
             ImGui.SameLine();
             var keep = card.Keep;
@@ -175,7 +175,7 @@ public sealed partial class MainWindow
             CardType.NearbyName => w.NearbyNames.Count == 0 ? "nobody within 30 yalms" : $"{w.NearbyNames.Count} nearby",
             CardType.Status => w.OnlineStatus,
             CardType.Target => w.Target == "none" ? "no target" : $"{w.Target}: {w.TargetName}" + (w.TargetJob.Length > 0 ? $" ({w.TargetJob})" : string.Empty),
-            CardType.Plugin => Eval.PluginLoaded(card.Value ?? string.Empty) ? "loaded" : "not loaded",
+            CardType.Plugin or CardType.PluginRead or CardType.PluginSetting or CardType.PluginEvent => NowPlugin(card),
             _ => NowReaction(card, w),
         };
     }
@@ -236,11 +236,6 @@ public sealed partial class MainWindow
                 }
                 ImGui.TextDisabled("@World is the home world. Leave it off to match the name on any world.");
                 ImGui.TextDisabled("For a flow that belongs to one character, Duplicate it and keep the copies in a folder per character.");
-                break;
-            case CardType.Plugin:
-                Text(cfg, "Plugin", v => card.Value = v, card.Value, "InternalName");
-                Pick(cfg, "Installed", Bridges.PluginNames().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Value = v);
-                ImGui.TextDisabled("True while that plugin is loaded.");
                 break;
             case CardType.Weekday:
             {
@@ -320,15 +315,6 @@ public sealed partial class MainWindow
                 Flag(cfg, card, "Enable", "Enables the collection.", "Disables the collection.");
                 ImGui.TextDisabled("Edge action. Add the opposite card to After to undo it.");
                 break;
-            case CardType.PluginSet:
-                Text(cfg, "Plugin", v => card.Value = v, card.Value, "Plugin name");
-                Pick(cfg, "Installed", Bridges.PluginNames().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Value = v);
-                Flag(cfg, card, "Enable##plugin", "Enables the plugin.", "Disables the plugin.");
-                var keep = card.Permanent;
-                if (ImGui.Checkbox("Remember", ref keep)) { card.Permanent = keep; cfg.Save(); }
-                ImGui.TextDisabled(keep ? "Saved in the plugin's collection." : "Temporary. Resets when the game restarts.");
-                ImGui.TextWrapped("Dalamud may refuse a plugin that sits in more than one collection. Toggle the collection instead.");
-                break;
             case CardType.Setting: EditSetting(cfg, card); break;
             case CardType.Glamour:
                 Text(cfg, "Design", v => card.Value = v, card.Value, "Design name or id");
@@ -354,7 +340,9 @@ public sealed partial class MainWindow
                 ImGui.TextDisabled("The game may show its own dialog too.");
                 break;
             case CardType.Webhook: EditWebhook(cfg, card, here); break;
-            default: EditReaction(cfg, card, here); break;
+            default:
+                if (!EditPluginCard(cfg, card, here)) EditReaction(cfg, card, here);
+                break;
         }
     }
 }
