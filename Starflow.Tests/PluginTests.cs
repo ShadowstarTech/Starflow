@@ -67,6 +67,19 @@ public class PluginValueTests
     }
 }
 
+public class OwnCommandTests
+{
+    [Theory]
+    [InlineData("/fl", true)]
+    [InlineData(" /ST stop Busy", true)]
+    [InlineData("/flow now", true)]
+    [InlineData("/starflow", false)]
+    [InlineData("/stretch", false)]
+    [InlineData("/flowers", false)]
+    [InlineData("", false)]
+    public void KnowsItsOwnCommands(string command, bool own) => Assert.Equal(own, OwnCommands.Is(command));
+}
+
 public class IpcNameTests
 {
     [Theory]

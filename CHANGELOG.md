@@ -11,6 +11,7 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 - Plugin event card: a plugin announced something in the last few seconds
 - Plugin function card: call a function a plugin shares, with a field for each value; puts the old value back on stop when the plugin shares a way to read it
 - Plugin control card can open a plugin's window or its settings
+- Commands are `/fl`, `/st` and `/flow`, and all three work the same; `/starflow` is gone, so change it in any macro that used it
 - Import preview names the plugin functions a flow calls, and the plugins it needs that are missing or off
 
 ## [0.0.3.0] - 2026-12-10

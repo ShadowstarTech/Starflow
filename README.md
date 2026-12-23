@@ -130,7 +130,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
 
 3. Open `/xlplugins`, search for **Starflow**, and install.
 
-Open it with `/starflow` or `/flow`. `/fl` is the short form.
+Open it with `/fl`, `/st` or `/flow`. All three work the same.
 
 > [!NOTE]
 > Starflow is in testing. Releases are marked pre-release on GitHub and show in the plugin installer as testing builds.
@@ -199,13 +199,14 @@ Flows shared by Shadowstar.tech and other players are in [flows](flows). In game
 
 | Command | What it does |
 |:--|:--|
-| `/starflow`, `/flow`, `/fl` | Open the window |
+| `/fl`, `/st`, `/flow` | Open the window. All three take everything below |
 | `/fl Name` | Run a flow's Do once (skips slotted cards unless the flow is on) |
 | `/fl stop Name` | Run After and revert |
 | `/fl why Name` | Print each condition and whether it's true |
 | `/fl dry Name` | Print the Do stack without sending it |
 | `/fl now` | Print which flows are on |
 | `/fl zone` | Print where you are: place, job, world, housing, weather |
+| `/fl plugins` | What your other plugins are doing and sharing |
 | `/fl pause [seconds]` · `/fl resume` | Hold every flow, then let them go |
 | `/fl prompts` | Flows and cards waiting for a yes |
 | `/fl config` · `/fl help` | Settings · Help |
@@ -283,7 +284,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Plugins window (`/fl plugins`): every installed plugin with its state, shared functions, events, commands, and saved settings, each ready to add to the open flow as a card | 8 |
+| `Unreleased` | — | Plugins window (`/fl plugins`): every installed plugin with its state, shared functions, events, commands, and saved settings, each ready to add to the open flow as a card | 9 |
 | `0.0.3.0` | 2026-12-10 | Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote} | 10 |
 | `0.0.2.0` | 2026-11-20 | Switch any card off without deleting it; off cards show greyed out and struck through | 13 |
 <!-- AUTO:CHANGELOG:END -->

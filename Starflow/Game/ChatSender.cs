@@ -26,9 +26,9 @@ internal static class ChatSender
         }
         command = command.Trim();
         if (!command.StartsWith('/')) command = "/" + command;
-        if (IsSelf(command))
+        if (OwnCommands.Is(command))
         {
-            error = "A card does not send /starflow, /flow, or /fl.";
+            error = $"A card does not send Starflow's own commands ({string.Join(", ", OwnCommands.Names)}).";
             return false;
         }
 
@@ -110,13 +110,5 @@ internal static class ChatSender
         var body = (text ?? string.Empty).Replace('\n', ' ').Trim();
         if (body.Length > CommentMax) body = body[..CommentMax];
         return "/searchcomment " + body;
-    }
-
-    private static bool IsSelf(string command)
-    {
-        var head = command.Trim().Split(' ', 2)[0];
-        return head.Equals("/fl", StringComparison.OrdinalIgnoreCase)
-            || head.Equals("/flow", StringComparison.OrdinalIgnoreCase)
-            || head.Equals("/starflow", StringComparison.OrdinalIgnoreCase);
     }
 }

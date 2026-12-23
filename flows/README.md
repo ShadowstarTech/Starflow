@@ -4,7 +4,7 @@ Flows to bring into Starflow. Some are mine, some come from other players.
 
 ## Use one
 
-**In game:** open `/starflow`, click **Templates**, then **Shared flows from GitHub...**. Pick one to see what it does, then click **Add**. Flows come in off; tick **On** once you've read it through.
+**In game:** open `/fl`, click **Templates**, then **Shared flows from GitHub...**. Pick one to see what it does, then click **Add**. Flows come in off; tick **On** once you've read it through.
 
 **By hand:** open a `.json` file here, click **Copy raw file**, then in Starflow click **Import** and paste.
 

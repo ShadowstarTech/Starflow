@@ -29,8 +29,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
 
     public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
-    private const string CommandName = "/starflow";
-    private static readonly string[] CommandAliases = ["/flow", "/fl"];
+    private readonly List<string> commandsAdded = [];
 
     internal static Plugin Instance { get; private set; } = null!;
     public Configuration Configuration { get; }
@@ -68,12 +67,11 @@ public sealed class Plugin : IDalamudPlugin
         WindowSystem.AddWindow(helpWindow);
         WindowSystem.AddWindow(pluginsWindow);
 
-        CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand) { HelpMessage = "Starflow. /fl help" });
-        foreach (var alias in CommandAliases)
+        foreach (var name in OwnCommands.Names)
         {
-            var help = alias == "/flow" ? "Starflow. /flow help" : "Short for /starflow.";
-            try { CommandManager.AddHandler(alias, new CommandInfo(OnCommand) { HelpMessage = help }); }
-            catch (Exception ex) { Log.Verbose(ex, "Could not register {Alias}", alias); }
+            // Another plugin may already have the name. Only the ones Starflow got are taken away on unload.
+            if (CommandManager.AddHandler(name, new CommandInfo(OnCommand) { HelpMessage = $"Open Starflow. {name} help lists the rest." })) commandsAdded.Add(name);
+            else Log.Warning("{Name} is taken by another plugin", name);
         }
 
         PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
@@ -105,11 +103,7 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMain;
         WindowSystem.RemoveAllWindows();
-        try { CommandManager.RemoveHandler(CommandName); } catch { /* gone */ }
-        foreach (var alias in CommandAliases)
-        {
-            try { CommandManager.RemoveHandler(alias); } catch { /* gone */ }
-        }
+        foreach (var name in commandsAdded) CommandManager.RemoveHandler(name);
     }
 
     public bool IsPaused => paused;
@@ -234,7 +228,7 @@ public sealed class Plugin : IDalamudPlugin
         switch (key)
         {
             case "help":
-                Notify("/flow — window");
+                Notify("/fl, /st, or /flow — window. All three work the same.");
                 Notify("/fl Name — run Do once (one-shot, skips slotted cards)");
                 Notify("/fl stop Name — After, then revert");
                 Notify("/fl why Name — conditions");

@@ -31,7 +31,7 @@ internal static class GameData
         {
             foreach (var (name, info) in Plugin.CommandManager.Commands)
             {
-                if (name is "/starflow" or "/flow" or "/fl") continue;
+                if (OwnCommands.Is(name)) continue;
                 list.Add(new CommandRow(name, info.HelpMessage ?? string.Empty, "Plugin"));
             }
         }

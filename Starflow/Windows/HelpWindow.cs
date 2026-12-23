@@ -180,7 +180,7 @@ public sealed class HelpWindow : Window
         }
         if (ImGui.BeginTabItem("Commands"))
         {
-            Code("/starflow", "open this window (/flow and /fl work too)");
+            Code("/fl, /st, or /flow", "open Starflow. All three take everything below");
             Code("/fl Name", "run that flow's Do once (one-shot)");
             Code("/fl stop Name", "run After, then revert");
             Code("/fl why Name", "why it is on or off");
