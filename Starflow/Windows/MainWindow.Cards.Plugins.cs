@@ -123,7 +123,7 @@ public sealed partial class MainWindow
             ImGui.TextDisabled(Bridges.Events.Listening(card.Value) ? "Listening." : "Not listening yet. It starts within a few seconds when the plugin is on.");
         }
         Text(cfg, "Saying", v => card.Option = v, card.Option, "blank for anything, a word, or /regex/");
-        Int(cfg, "Stays true (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
+        Int(cfg, "Stays True (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
         ImGui.TextDisabled("An event is listed when another plugin already listens to it. That is how Starflow learns its shape.");
     }
 
@@ -154,7 +154,7 @@ public sealed partial class MainWindow
         if (Bridges.Shared.Getter(entry) is { } getter)
         {
             var back = card.Option.Length > 0;
-            if (ImGui.Checkbox("Put the old value back on stop", ref back)) { card.Option = back ? getter.Name : string.Empty; cfg.Save(); }
+            if (ImGui.Checkbox("Put the Old Value Back on Stop", ref back)) { card.Option = back ? getter.Name : string.Empty; cfg.Save(); }
             ImGui.TextDisabled($"Reads {getter.Short} first.");
         }
         else
@@ -216,7 +216,7 @@ public sealed partial class MainWindow
     {
         Ui.Wrapped(Amber, "The name doesn't say that this only reads. Starflow asks again and again while a flow is on, so a function that does something would do it over and over.");
         var trusted = cfg.TrustedReads.Contains(entry.Name);
-        if (!ImGui.Checkbox("I know this only reads", ref trusted)) return;
+        if (!ImGui.Checkbox("I Know This Only Reads", ref trusted)) return;
         if (trusted) cfg.TrustedReads.Add(entry.Name); else cfg.TrustedReads.Remove(entry.Name);
         Bridges.Forget();
         cfg.Save();

@@ -22,11 +22,11 @@ public sealed partial class MainWindow
 
     private void DrawShared(Configuration cfg)
     {
-        ImGui.TextUnformatted("Shared flows");
+        ImGui.TextUnformatted("Shared Flows");
         ImGui.SameLine();
         if (ImGui.SmallButton(SharedFlows.Loading ? "Loading..." : "Refresh")) SharedFlows.Refresh(true);
         ImGui.SameLine();
-        if (ImGui.SmallButton("Open folder")) Util.OpenLink(SharedIndex.Page);
+        if (ImGui.SmallButton("Open Folder")) Util.OpenLink(SharedIndex.Page);
         ImGui.SameLine();
         if (ImGui.SmallButton("Close")) side = Side.Card;
         ImGui.TextDisabled("From the flows folder on GitHub, made by me and other players. They come in off. To add yours, open a flow and press Publish.");

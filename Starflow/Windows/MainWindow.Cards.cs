@@ -96,7 +96,7 @@ public sealed partial class MainWindow
             ImGui.TextDisabled("Written on the way out. Revert will not undo it.");
 
         ImGui.Spacing();
-        if (ImGui.CollapsingHeader("Why this flow is, or is not, running", ImGuiTreeNodeFlags.DefaultOpen)) Why(flow, false);
+        if (ImGui.CollapsingHeader("Why This Flow Is, or Is Not, Running", ImGuiTreeNodeFlags.DefaultOpen)) Why(flow, false);
     }
 
     // Bottom half: everything you can change on the card.
@@ -117,7 +117,7 @@ public sealed partial class MainWindow
         {
             ImGui.SameLine();
             var keep = card.Keep;
-            if (ImGui.Checkbox("Keep this one", ref keep)) { card.Keep = keep; cfg.Save(); }
+            if (ImGui.Checkbox("Keep This One", ref keep)) { card.Keep = keep; cfg.Save(); }
             Tip("Leave this value as it is when the flow stops, instead of putting the old one back.");
         }
 
@@ -142,7 +142,7 @@ public sealed partial class MainWindow
 
     private void Why(FlowItem flow, bool title = true)
     {
-        if (title) ImGui.TextColored(Teal, "Why this flow is, or is not, running");
+        if (title) ImGui.TextColored(Teal, "Why This Flow Is, or Is Not, Running");
         foreach (var line in plugin.Engine.Why(flow))
         {
             if (line.StartsWith("Why:", StringComparison.Ordinal)) ImGui.TextWrapped(line[4..].Trim());
@@ -152,46 +152,8 @@ public sealed partial class MainWindow
         }
     }
 
-    private static string NowText(Card card, World w)
-    {
-        if (!w.LoggedIn) return "not logged in";
-        return card.Type switch
-        {
-            CardType.State => w.States.Count == 0 ? "nothing special" : string.Join(", ", w.States.OrderBy(s => s)),
-            CardType.Place => string.Join(", ", w.Places.OrderBy(s => s)) is { Length: > 0 } p ? p : "Overworld",
-            CardType.Duty => w.Has("InDuty") ? $"in a duty: {(w.DutyName.Length > 0 ? w.DutyName : w.TerritoryName)}"
-                : w.Has("InQueue") || w.Has("DutyReady") ? "in the queue" : "not in a duty",
-            CardType.Zone => $"{w.TerritoryName} (#{w.TerritoryId})",
-            CardType.Region => w.RegionName,
-            CardType.World => w.Account == "visiting" ? $"{w.WorldName} (home {w.HomeWorldName})" : w.WorldName,
-            CardType.DataCenter => w.DataCenterName,
-            CardType.Character => w.CharacterKey,
-            CardType.Account => w.Account == "visiting" ? $"visiting {w.WorldName}, home {w.HomeWorldName}" : $"home, {w.WorldName}",
-            CardType.Housing => w.Housing.Line(),
-            CardType.Group or CardType.Party => $"{w.PartySize} in party ({w.Group})" + (w.Companions > 0 ? $", plus {w.Companions} companion or pet" : string.Empty),
-            CardType.Job => $"{w.JobName} ({w.JobAbbr}), level {w.Level}",
-            CardType.Role => w.Role,
-            CardType.Level => w.Level.ToString(),
-            CardType.Time => $"local {w.LocalHour:00}:{w.LocalMinute:00} · Eorzea {w.EorzeaHour:00}:{w.EorzeaMinute:00}",
-            CardType.Weekday or CardType.Schedule => $"{w.Now:dddd HH:mm}",
-            CardType.Weather => Weather(w),
-            CardType.Mount => w.Has("Mounted") ? (w.Mount.Length > 0 ? w.Mount : "mounted") : "not mounted",
-            CardType.Nearby => $"{w.Nearby} players within 30 yalms",
-            CardType.NearbyName => w.NearbyNames.Count == 0 ? "nobody within 30 yalms" : $"{w.NearbyNames.Count} nearby",
-            CardType.Status => w.OnlineStatus,
-            CardType.Target => w.Target == "none" ? "no target" : $"{w.Target}: {w.TargetName}" + (w.TargetJob.Length > 0 ? $" ({w.TargetJob})" : string.Empty),
-            CardType.Plugin or CardType.PluginRead or CardType.PluginSetting or CardType.PluginEvent => NowPlugin(card),
-            _ => NowReaction(card, w),
-        };
-    }
-
-    private static string Weather(World w)
-    {
-        if (w.Weather.Length == 0) return "unknown here";
-        var before = w.WeatherBefore.Length > 0 ? $"was {w.WeatherBefore} · " : string.Empty;
-        var next = w.WeatherNext.Length > 0 ? $" · next {w.WeatherNext} in {w.WeatherNextMinutes} min" : string.Empty;
-        return $"{before}now {w.Weather}{next}";
-    }
+    private static string NowText(Card card, World w) =>
+        !w.LoggedIn ? "not logged in" : CardTable.Find(card.Type)?.Now is { } now ? now(w, card) : NowPlugin(card);
 
     private void Edit(Configuration cfg, FlowItem flow, Card card)
     {
@@ -202,7 +164,7 @@ public sealed partial class MainWindow
             case CardType.Place: Combo(cfg, "Place", Catalog.Places, v => card.Value = v, card.Value); break;
             case CardType.Duty:
                 Combo(cfg, "Kind", Catalog.Duties, v => card.Value = v, card.Value);
-                MatchText(cfg, "Or name", v => card.Value = v, card.Value, "duty name, or /regex/");
+                MatchText(cfg, "Or Name", v => card.Value = v, card.Value, "duty name, or /regex/");
                 if (here.Has("InDuty")) Fill(cfg, card, here.DutyName.Length > 0 ? here.DutyName : here.TerritoryName);
                 ImGui.TextDisabled("A name only matches while you are in that duty.");
                 break;
@@ -230,7 +192,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.Region: MatchText(cfg, "Region", v => card.Value = v, card.Value, "La Noscea | /regex/"); Fill(cfg, card, here.RegionName); break;
             case CardType.World: MatchText(cfg, "World", v => card.Value = v, card.Value, "World name"); Fill(cfg, card, here.WorldName); break;
-            case CardType.DataCenter: MatchText(cfg, "Data center", v => card.Value = v, card.Value, "Name"); Fill(cfg, card, here.DataCenterName); break;
+            case CardType.DataCenter: MatchText(cfg, "Data Center", v => card.Value = v, card.Value, "Name"); Fill(cfg, card, here.DataCenterName); break;
             case CardType.Character:
                 MatchText(cfg, "Character", v => card.Value = v, card.Value, "First Last | First Last@World");
                 if (here.CharacterKey.Length > 0) Fill(cfg, card, here.CharacterKey);
@@ -257,7 +219,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.NearbyName:
                 MatchText(cfg, "Names", v => card.Value = v, card.Value, "Name | Other name | /regex/");
-                if (here.NearbyNames.Count > 0) Pick(cfg, "Nearby now", here.NearbyNames.Distinct().OrderBy(n => n).ToList(), v => card.Value = v);
+                if (here.NearbyNames.Count > 0) Pick(cfg, "Nearby Now", here.NearbyNames.Distinct().OrderBy(n => n).ToList(), v => card.Value = v);
                 break;
             case CardType.Time:
                 Text(cfg, "Range", v => card.Value = v, card.Value, "18:00-06:00 or et 17-22");
@@ -266,7 +228,7 @@ public sealed partial class MainWindow
             case CardType.Weather:
                 MatchText(cfg, "Weather", v => card.Value = v, card.Value, "Clear Skies | Rain | 7 | /regex/");
                 Fill(cfg, card, here.Weather);
-                Pick(cfg, "All weathers", GameData.Weathers(), v => card.Value = v);
+                Pick(cfg, "All Weathers", GameData.Weathers(), v => card.Value = v);
                 break;
             case CardType.Mount:
                 MatchText(cfg, "Mount", v => card.Value = v, card.Value, "any, none, flying, a name, or /regex/");
@@ -304,7 +266,7 @@ public sealed partial class MainWindow
                 if (!string.IsNullOrWhiteSpace(card.Value) && !cfg.CommentTemplates.Contains(card.Value.Trim()))
                 {
                     if (cfg.CommentTemplates.Count > 0) ImGui.SameLine();
-                    if (ImGui.SmallButton("Save as template")) { cfg.CommentTemplates.Add(card.Value.Trim()); cfg.Save(); }
+                    if (ImGui.SmallButton("Save as Template")) { cfg.CommentTemplates.Add(card.Value.Trim()); cfg.Save(); }
                 }
                 TokenHint(card.Value, here);
                 var filled = Tokens.Fill(card.Value, here);
@@ -341,7 +303,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.Logout:
             case CardType.CloseGame:
-                Flag(cfg, card, "Prompt first", "Starflow puts it in Prompts and waits for a yes.", "Sends straight away.");
+                Flag(cfg, card, "Prompt First", "Starflow puts it in Prompts and waits for a yes.", "Sends straight away.");
                 ImGui.TextDisabled("The game may show its own dialog too.");
                 break;
             case CardType.Webhook: EditWebhook(cfg, card, here); break;

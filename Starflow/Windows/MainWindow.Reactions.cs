@@ -38,7 +38,7 @@ public sealed partial class MainWindow
                 MatchText(cfg, "Effect", v => card.Value = v, card.Value, "Weakness | Brink of Death | /regex/");
                 var seen = here.Me.Effects.Concat(here.TargetUnit.Effects).Concat(here.Party.SelectMany(p => p.Effects))
                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
-                Pick(cfg, "Effects now", seen, v => card.Value = AddWord(card.Value, v));
+                Pick(cfg, "Effects Now", seen, v => card.Value = AddWord(card.Value, v));
                 ImGui.TextDisabled("Names as the game shows them. Any of the | words matches.");
                 return true;
             case CardType.Enmity:
@@ -48,7 +48,7 @@ public sealed partial class MainWindow
             case CardType.Hurt:
                 Choice(cfg, "From", HurtKeys, HurtNames, v => card.Option = v, card.Option);
                 Int(cfg, "Within (s)", card.Number <= 0 ? 3 : card.Number, v => card.Number = Math.Clamp(v, 1, 60));
-                Text(cfg, "At least", v => card.Value = v, card.Value, "blank, 5000, or 10% of max HP");
+                Text(cfg, "At Least", v => card.Value = v, card.Value, "blank, 5000, or 10% of max HP");
                 ImGui.TextDisabled("True for a few seconds after a hit. The combat log names the source; without it, only PvP counts as a player.");
                 return true;
             case CardType.PartyDown:
@@ -91,11 +91,11 @@ public sealed partial class MainWindow
         if (string.IsNullOrWhiteSpace(card.Extra) && !picked.SetEquals(["echo"]))
             Ui.Wrapped(Red, "No sender set: anyone in those channels can trigger it.");
         var senders = here.Chat.Where(c => !c.Mine && c.Sender.Length > 0).Select(c => c.Sender).Distinct().OrderBy(n => n).ToList();
-        Pick(cfg, "Recent senders", senders, v => card.Extra = AddWord(card.Extra, v));
+        Pick(cfg, "Recent Senders", senders, v => card.Extra = AddWord(card.Extra, v));
         MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any message, a word, or /regex/");
-        Int(cfg, "Stays true (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
+        Int(cfg, "Stays True (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
         var mine = card.Permanent;
-        if (ImGui.Checkbox("Count my own messages", ref mine)) { card.Permanent = mine; cfg.Save(); }
+        if (ImGui.Checkbox("Count My Own Messages", ref mine)) { card.Permanent = mine; cfg.Save(); }
         ImGui.TextDisabled("Tokens {chatsender}, {chatmessage}, and {chatchannel} hold the latest line from someone else.");
     }
 
@@ -105,7 +105,7 @@ public sealed partial class MainWindow
             Ui.Wrapped(Amber, "Emote watching is off: the game's emote function was not found, usually after a patch. A Chat card on the Emote channel still works.");
         Choice(cfg, "When", EmoteWhoKeys, EmoteWhoNames, v => card.Option = v, card.Option);
         MatchText(cfg, "Emotes", v => card.Value = v, card.Value, "blank for any, Dance | hug | /wave");
-        Pick(cfg, "All emotes", EmoteWatch.Names(), v => card.Value = AddWord(card.Value, v));
+        Pick(cfg, "All Emotes", EmoteWatch.Names(), v => card.Value = AddWord(card.Value, v));
         if (card.Option != "by-me")
         {
             MatchText(cfg, "From", v => card.Extra = v, card.Extra, "blank for anyone, Name | Other Name");
@@ -114,7 +114,7 @@ public sealed partial class MainWindow
             if (string.IsNullOrWhiteSpace(card.Extra))
                 Ui.Wrapped(Amber, "Anyone nearby can set this off with an emote. Keep Do and After harmless, or use Prompt mode.");
         }
-        Int(cfg, "Stays true (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
+        Int(cfg, "Stays True (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
         ImGui.TextDisabled("Tokens {emoter} and {emote} hold the last emote used on you.");
     }
 
@@ -145,41 +145,6 @@ public sealed partial class MainWindow
         if (here.HomeWorldName.Length > 0 && Ui.Current(here.HomeWorldName, "home world " + here.HomeWorldName, "lshome")) { card.Value = here.HomeWorldName; cfg.Save(); }
         ImGui.TextDisabled("Sent to Lifestream as /li <destination>. Lifestream decides the route and refuses while you are busy.");
         TokenHint(card.Value ?? string.Empty, here);
-    }
-
-    private static string NowReaction(Card card, World w) => card.Type switch
-    {
-        CardType.Vitals => Vital(card, w),
-        CardType.Effect => (card.Extra switch
-        {
-            "target" => w.TargetUnit.Effects,
-            "party" or "party-others" => w.Party.SelectMany(p => p.Effects).Concat(card.Extra == "party" ? w.Me.Effects : []).Distinct().ToList(),
-            _ => w.Me.Effects,
-        }) is { Count: > 0 } list ? string.Join(", ", list) : "no effects",
-        CardType.Enmity => w.EnemiesOnMe == 0 ? "no enemy is targeting you" : $"{w.EnemiesOnMe} targeting you",
-        CardType.Hurt => w.HurtAgoSec > 600 ? "no damage seen yet"
-            : $"last hit {w.HurtAgoSec:0} s ago" + (w.HurtAmount > 0 ? $", {w.HurtAmount} HP" : string.Empty) + (w.HurtByPlayer ? ", by a player" : ", by an NPC"),
-        CardType.PartyDown => $"{w.PartyDown} down",
-        CardType.Emote => w.Emotes.Count == 0 ? (EmoteWatch.Available ? "no emotes seen yet" : "emote watching is off")
-            : w.Emotes.OrderBy(e => e.AgeSec).First() is var e ? $"last: {(e.ByMe ? "you" : e.Who)} {e.Name}{(e.OnMe && !e.ByMe ? " on you" : string.Empty)} ({e.AgeSec:0} s ago)" : string.Empty,
-        CardType.Chat => w.LastChat is { } line ? $"last: [{line.Channel}] {line.Sender}: {Short(line.Text)} ({line.AgeSec:0} s ago)" : "no chat yet",
-        _ => string.Empty,
-    };
-
-    private static string Vital(Card card, World w)
-    {
-        var stat = card.Option.Length == 0 ? "hp" : card.Option;
-        string One(Unit u)
-        {
-            var (now, max) = u.Stat(stat);
-            return max <= 0 ? "-" : $"{now}/{max} ({now * 100 / max}%)";
-        }
-        return card.Extra switch
-        {
-            "target" => w.TargetUnit.Present ? $"{w.TargetUnit.Name} {One(w.TargetUnit)}" : "no target",
-            "party-any" or "party-all" => w.Party.Count == 0 ? $"solo · you {One(w.Me)}" : $"you {One(w.Me)} · " + string.Join(" · ", w.Party.Select(p => $"{p.Name} {One(p)}")),
-            _ => One(w.Me),
-        };
     }
 
     private static string Short(string text) => text.Length <= 60 ? text : text[..57] + "...";

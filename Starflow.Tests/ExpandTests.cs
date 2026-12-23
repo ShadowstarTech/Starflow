@@ -53,11 +53,11 @@ public class ExpandTests
         Assert.Contains(Catalog.For(Section.Do), d => d.Type == CardType.PluginControl);
         Assert.Contains("PluginBusy", Catalog.States);
         Assert.True(CardType.IsReactive(CardType.Emote));
-        Assert.True(CardType.IsSlotted(CardType.PluginControl));
+        Assert.True(CardType.IsSlotted(Catalog.Make(Section.Do, CardType.PluginControl)));
 
         var control = Catalog.Make(Section.Do, CardType.PluginControl);
         Assert.Null(Catalog.Missing(control));
-        Assert.Equal("YesAlready off", Catalog.Label(control));
+        Assert.Equal("YesAlready Off", Catalog.Label(control));
         control.Option = "pandora-feature";
         Assert.Equal("feature name", Catalog.Missing(control));
 

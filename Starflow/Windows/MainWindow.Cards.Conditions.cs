@@ -85,7 +85,7 @@ public sealed partial class MainWindow
         }
         Text(cfg, "Count", v => card.Value = v, card.Value ?? string.Empty, ">=4  <8  =1  1-4");
         var pets = card.Option == "pets";
-        if (ImGui.Checkbox("Count my chocobo and pet", ref pets)) { card.Option = pets ? "pets" : string.Empty; cfg.Save(); }
+        if (ImGui.Checkbox("Count My Chocobo and Pet", ref pets)) { card.Option = pets ? "pets" : string.Empty; cfg.Save(); }
         ImGui.TextDisabled("The party list leaves out your chocobo companion and summoned pet. Tick to add them.");
     }
 
@@ -138,8 +138,8 @@ public sealed partial class MainWindow
         }
         if (kind == "once")
         {
-            changed |= ImGui.InputText("From date", ref from, 10);
-            changed |= ImGui.InputText("To date", ref to, 10);
+            changed |= ImGui.InputText("From Date", ref from, 10);
+            changed |= ImGui.InputText("To Date", ref to, 10);
         }
         if (kind != "always")
         {

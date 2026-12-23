@@ -22,7 +22,7 @@ public sealed class PluginsWindow : Window
     private int show;
     private string picked = string.Empty;
 
-    public PluginsWindow(Plugin plugin, MainWindow main) : base("Starflow plugins###FlowPlugins")
+    public PluginsWindow(Plugin plugin, MainWindow main) : base("Starflow Plugins###FlowPlugins")
     {
         this.plugin = plugin;
         this.main = main;
@@ -145,7 +145,7 @@ public sealed class PluginsWindow : Window
             }
             ImGui.EndTabItem();
         }
-        if (ImGui.BeginTabItem("Saved settings###settings"))
+        if (ImGui.BeginTabItem("Saved Settings###settings"))
         {
             DrawSettings(info, canAdd);
             ImGui.EndTabItem();

@@ -53,25 +53,22 @@ public static class PublishForm
             card.Note = note;
         }
 
-        if (Yours(card) is { } yours)
+        if (CardTable.Find(card.Type)?.Yours?.Invoke(card) is { } yours)
         {
             Drop("Pick your own " + yours);
             card.Value = card.Option = card.Extra = string.Empty;
             return;
         }
-        // Who a reaction listens to. Without the name it would listen to everyone, so the card goes out off.
-        if (card.Type is CardType.Chat or CardType.Target || (card.Type == CardType.Emote && card.Option != "by-me"))
+        // Who a card listens to. Without the name it would listen to everyone, so the card goes out off.
+        if (Holds(card, TypedText.Names) && !Blank(card.Extra))
         {
-            if (!Blank(card.Extra))
-            {
-                Drop("Add your own name to look for");
-                card.Extra = string.Empty;
-            }
+            if (card.Type != CardType.Emote || card.Option != "by-me") Drop("Add your own name to look for");
+            card.Extra = string.Empty;
         }
         if (TypedOn(card, names) is { Length: > 0 } text)
         {
             var why = Problem(text, names);
-            draft.Typed.Add(new Typed(card.Id, card.Type == CardType.Command ? "Command" : Catalog.Label(new Card { Type = card.Type }), text, why));
+            draft.Typed.Add(new Typed(card.Id, CardTable.Find(card.Type)?.Label ?? card.Type, text, why));
             if (why.Length > 0 || !keep.Contains(card.Id))
             {
                 card.Off = true;
@@ -85,47 +82,36 @@ public static class PublishForm
         card.Value = card.Option = card.Extra = string.Empty;
     }
 
-    // Cards whose value only fits you.
-    private static string? Yours(Card card) => card.Type switch
-    {
-        CardType.Character => Blank(card.Value) ? null : "character",
-        CardType.NearbyName => Blank(card.Value) ? null : "names",
-        CardType.World => Blank(card.Value) ? null : "world",
-        CardType.DataCenter => Blank(card.Value) ? null : "data center",
-        CardType.Housing => Blank(card.Value) || card.Value.Trim().Equals("any", StringComparison.OrdinalIgnoreCase) ? null : "address",
-        CardType.Glamour => Blank(card.Value) ? null : "design",
-        CardType.PenumbraMod => Blank(card.Option) && Blank(card.Value) ? null : "mod",
-        CardType.PenumbraReset => Blank(card.Option) && Blank(card.Value) ? null : "mod",
-        CardType.PenumbraCollection or CardType.Collection => Blank(card.Value) ? null : "collection",
-        CardType.Webhook => Blank(card.Value) && Blank(card.Extra) ? null : "webhook link",
-        CardType.Lifestream => Blank(card.Value) || Travel.Contains(card.Value.Trim()) ? null : "destination",
-        CardType.Setting => Blank(card.Extra) || SettingValue.IsMatch(card.Extra.Trim()) ? null : "value",
-        // Some plugins keep settings under a character's name.
-        CardType.PluginSetting => card.Extra.Contains('@') || FullName.IsMatch(card.Extra) ? "setting" : null,
-        _ => null,
-    };
+    private static bool Holds(Card card, TypedText where) => CardTable.Find(card.Type)?.Typed.HasFlag(where) == true;
 
     // The typed text on a card, or blank when what is there is a plain setting.
     private static string TypedOn(Card card, List<string> names)
     {
         bool Plain(string? text) => OneWord.IsMatch(text ?? string.Empty) && !NamePart(text, names);
-        return card.Type switch
+        var parts = new List<string>();
+        if (Holds(card, TypedText.Value))
         {
-            CardType.Command => PlainCommand(card.Value) && !NamePart(card.Value, names) ? string.Empty : card.Value.Trim(),
-            CardType.Notice or CardType.Speak or CardType.SearchComment or CardType.Chat => OnlyTokens.IsMatch(card.Value) ? string.Empty : card.Value.Trim(),
-            CardType.PluginCall => card.Extra.Split('\n').All(Plain) ? string.Empty : card.Extra.Trim(),
-            CardType.PluginRead => card.Extra.Split('\n').Append(card.Option).All(Plain) ? string.Empty : (card.Extra + "\n" + card.Option).Trim(),
-            CardType.PluginSetting or CardType.PluginEvent => Plain(card.Option) ? string.Empty : card.Option.Trim(),
-            _ => string.Empty,
-        };
+            var plain = card.Type == CardType.Command ? PlainCommand(card.Value) && !NamePart(card.Value, names) : OnlyTokens.IsMatch(card.Value);
+            if (!plain) parts.Add(card.Value);
+        }
+        if (Holds(card, TypedText.Extra) && !card.Extra.Split('\n').All(Plain)) parts.Add(card.Extra);
+        if (Holds(card, TypedText.Option) && !Plain(card.Option)) parts.Add(card.Option);
+        return string.Join('\n', parts).Trim();
     }
 
     private static void ClearText(Card card)
     {
-        if (card.Type is CardType.PluginCall or CardType.PluginRead) card.Extra = string.Empty;
-        if (card.Type is CardType.PluginRead or CardType.PluginSetting or CardType.PluginEvent) card.Option = string.Empty;
-        if (card.Type is CardType.Command or CardType.Notice or CardType.Speak or CardType.SearchComment or CardType.Chat) card.Value = string.Empty;
+        if (Holds(card, TypedText.Value)) card.Value = string.Empty;
+        if (Holds(card, TypedText.Extra)) card.Extra = string.Empty;
+        if (Holds(card, TypedText.Option)) card.Option = string.Empty;
     }
+
+    // What the card table asks about a value.
+    internal static bool IsPlainTravel(string value) => Travel.Contains(value.Trim());
+
+    internal static bool IsSettingValue(string value) => SettingValue.IsMatch(value.Trim());
+
+    internal static bool LooksLikeName(string value) => FullName.IsMatch(value);
 
     // Why typed text can't go out. Blank when it can.
     private static string Problem(string text, List<string> names)

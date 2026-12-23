@@ -1,0 +1,52 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Starflow;
+
+// Every card type Starflow has.
+public static class CardTable
+{
+    public static readonly IReadOnlyList<CardInfo> All =
+    [
+        .. YouCards.All, .. WhereCards.All, .. PeopleCards.All, .. TimeCards.All, .. HappenedCards.All, .. ReactionCards.All, .. PluginWhenCards.All,
+        .. BasicCards.All, .. AlertCards.All, .. StatusCards.All, .. LookCards.All, .. PluginDoCards.All, .. TravelCards.All,
+    ];
+
+    private static readonly Dictionary<string, CardInfo> ByType = All.ToDictionary(c => c.Type, StringComparer.Ordinal);
+
+    public static CardInfo? Find(string? type) => type is not null && ByType.TryGetValue(type, out var info) ? info : null;
+
+    // ---------- words the rows share ----------
+
+    internal static string Or(string? value, string fallback) => string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+
+    internal static bool Blank(string? value) => string.IsNullOrWhiteSpace(value);
+
+    internal static string? NeedsValue(Card card, string what) => Blank(card.Value) ? what : null;
+
+    internal static int Seconds(Card card, int usual = 5) => card.Number > 0 ? card.Number : usual;
+
+    internal static string From(string? who) => Blank(who) ? string.Empty : $" from {who!.Trim()}";
+
+    internal static string Clip(string text) => text.Length <= 60 ? text : text[..57] + "...";
+
+    // AutoRetainer.PluginState.IsBusy -> AutoRetainer IsBusy
+    internal static string Share(string? name, string fallback) =>
+        Blank(name) ? fallback : IpcNames.Short(name) is var s && s == name!.Trim() ? s : $"{IpcNames.Prefix(name)} {s}";
+
+    internal static string Args(string? extra) => Blank(extra) ? string.Empty : $"({string.Join(", ", extra!.Split('\n'))})";
+
+    // InDuty -> In Duty. PvP stays PvP.
+    public static string Spaced(string? key)
+    {
+        var text = key ?? string.Empty;
+        var words = new System.Text.StringBuilder(text.Length + 4);
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (i > 0 && char.IsUpper(text[i]) && char.IsLower(text[i - 1]) && text != "PvP") words.Append(' ');
+            words.Append(text[i]);
+        }
+        return words.ToString();
+    }
+}

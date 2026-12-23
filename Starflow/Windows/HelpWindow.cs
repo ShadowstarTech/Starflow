@@ -28,7 +28,7 @@ public sealed class HelpWindow : Window
         return open;
     }
 
-    public HelpWindow(Plugin plugin) : base("Starflow help###FlowHelp")
+    public HelpWindow(Plugin plugin) : base("Starflow Help###FlowHelp")
     {
         this.plugin = plugin;
         SizeConstraints = new WindowSizeConstraints
@@ -92,8 +92,8 @@ public sealed class HelpWindow : Window
         if (Tab("Sharing", "sharing"))
         {
             Bullet("Publish", "On any flow: a name, the idea behind it, and Publish. No account needed. Someone looks at it first; once approved it is in Shared flows for everyone.");
-            Bullet("Shared flows", "Templates, Shared flows from GitHub: pick one to see what it does, then Add. It comes in off.");
-            Bullet("Copy code", "One line for a post or message. Import reads it.");
+            Bullet("Shared Flows", "Templates, Shared flows from GitHub: pick one to see what it does, then Add. It comes in off.");
+            Bullet("Copy Code", "One line for a post or message. Import reads it.");
             Para("Only settings go out. Character names, worlds, house addresses, designs, mods, collections, and webhook links are left out, and text you typed stays out unless you tick it. Publish shows you all of it first.");
             ImGui.EndTabItem();
         }
@@ -127,7 +127,7 @@ public sealed class HelpWindow : Window
             {
                 ImGui.TableSetupScrollFreeze(0, 1);
                 ImGui.TableSetupColumn("Option", ImGuiTableColumnFlags.WidthFixed, 220);
-                ImGui.TableSetupColumn("What it does", ImGuiTableColumnFlags.WidthStretch, 1);
+                ImGui.TableSetupColumn("What It Does", ImGuiTableColumnFlags.WidthStretch, 1);
                 ImGui.TableSetupColumn("Now", ImGuiTableColumnFlags.WidthFixed, 70);
                 ImGui.TableHeadersRow();
                 var rows = OptionGuide.All(Actions.OptionNames(section))

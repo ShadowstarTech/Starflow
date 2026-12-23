@@ -64,7 +64,7 @@ public sealed partial class MainWindow
         ImGui.Separator();
     }
 
-    private void AddRow(Configuration cfg, FlowItem flow, Section section, CardDesc desc, bool showGroup, string idSuffix = "")
+    private void AddRow(Configuration cfg, FlowItem flow, Section section, CardInfo desc, bool showGroup, string idSuffix = "")
     {
         if (ImGui.Selectable($"{desc.Label}##{desc.Type}{idSuffix}"))
         {

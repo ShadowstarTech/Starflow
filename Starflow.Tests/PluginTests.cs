@@ -248,7 +248,7 @@ public class PluginCardTests
     [Fact]
     public void LabelsAndGapsReadWell()
     {
-        Assert.Equal("plugin Foo off", new Card { Type = CardType.Plugin, Value = "Foo", Option = "off" }.Label);
+        Assert.Equal("Plugin Foo off", new Card { Type = CardType.Plugin, Value = "Foo", Option = "off" }.Label);
         Assert.Equal("AutoRetainer IsBusy on", new Card { Type = CardType.PluginRead, Value = "AutoRetainer.PluginState.IsBusy" }.Label);
         Assert.Equal("Foo Enabled off", new Card { Type = CardType.PluginSetting, Value = "Foo", Extra = "General/Enabled", Option = "off" }.Label);
         Assert.Equal("Foo SetMode(me, Fast)", new Card { Type = CardType.PluginCall, Value = "Foo.SetMode", Extra = "me\nFast" }.Label);

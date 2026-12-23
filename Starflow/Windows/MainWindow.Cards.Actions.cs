@@ -13,11 +13,11 @@ public sealed partial class MainWindow
     private void EditCommand(Configuration cfg, FlowItem flow, Card card, World here)
     {
         Text(cfg, "Command", v => card.Value = v, card.Value, "/echo {zone}");
-        if (ImGui.Button("Browse commands...")) ImGui.OpenPopup("commands");
+        if (ImGui.Button("Browse Commands...")) ImGui.OpenPopup("commands");
         Tip("Every game command, emote, and plugin command. Job change, mounts, minions, and emotes are all here.");
         CommandBrowser(cfg, card);
         Int(cfg, "Repeat", card.Repeat, v => card.Repeat = Math.Clamp(v, 1, 30));
-        Int(cfg, "Gap ms", card.WaitMs, v => card.WaitMs = Math.Max(0, v));
+        Int(cfg, "Gap (ms)", card.WaitMs, v => card.WaitMs = Math.Max(0, v));
         if (Catalog.IsReactive(flow) && Catalog.IsCombatCommand(card.Value))
             Ui.Wrapped(Red, "This flow reacts to HP, effects, enmity, damage, or chat, so it holds off on actions and macros. It stays off until this card changes.");
         TokenHint(card.Value, here);
@@ -63,14 +63,14 @@ public sealed partial class MainWindow
     {
         Text(cfg, "URL", v => card.Value = v, card.Value, "https://discord.com/api/webhooks/...");
         if (card.Value.Length > 0 && !WebhookText.ValidUrl(card.Value, out var urlError)) ImGui.TextColored(Red, urlError);
-        Text(cfg, "Content type", v => card.Option = v, card.Option ?? string.Empty, "application/json");
+        Text(cfg, "Content Type", v => card.Option = v, card.Option ?? string.Empty, "application/json");
         ImGui.TextUnformatted("Body");
         var body = card.Extra ?? string.Empty;
         if (ImGui.InputTextMultiline("##body", ref body, 8000, new Vector2(-1, 140))) { card.Extra = body; cfg.Save(); }
-        if (ImGui.SmallButton("Discord template")) { card.Extra = WebhookText.DiscordTemplate; card.Option = "application/json"; cfg.Save(); }
+        if (ImGui.SmallButton("Discord Template")) { card.Extra = WebhookText.DiscordTemplate; card.Option = "application/json"; cfg.Save(); }
         Tip("Discord wants {\"content\": \"...\"}. Anything else that takes a POST works too; write the body it expects.");
-        Ui.Next(Ui.ButtonWidth("Send test"));
-        if (ImGui.SmallButton("Send test") && WebhookText.ValidUrl(card.Value, out _))
+        Ui.Next(Ui.ButtonWidth("Send Test"));
+        if (ImGui.SmallButton("Send Test") && WebhookText.ValidUrl(card.Value, out _))
         {
             var sent = Webhook.Send(card, here);
             pickMessage = sent.Ok ? "Sent. A failure would show in chat." : sent.Detail;
@@ -117,8 +117,8 @@ public sealed partial class MainWindow
             }
             ImGui.EndCombo();
         }
-        Ui.Next(Ui.ButtonWidth("Look up options"));
-        if (ImGui.SmallButton("Look up options")) plugin.OpenHelp("options");
+        Ui.Next(Ui.ButtonWidth("Look Up Options"));
+        if (ImGui.SmallButton("Look Up Options")) plugin.OpenHelp("options");
         Tip("Every option with what it does, in the help window.");
         Text(cfg, "Name", v => card.Value = v, card.Value, "Config option");
         Text(cfg, "Value", v => card.Extra = v, card.Extra, "0");
@@ -128,14 +128,14 @@ public sealed partial class MainWindow
         else if (card.Value.Length > 0)
         {
             ImGui.TextDisabled("Now: " + Actions.ReadOption(card.Option, card.Value));
-            if (ImGui.SmallButton("Can Starflow write this?"))
+            if (ImGui.SmallButton("Can Starflow Write This?"))
             {
                 var access = Actions.Probe(card.Option, card.Value, out var detail);
                 probeMessage = $"{access}: {detail}";
             }
             Tip("Writes the value that is already there and reads it back. Nothing changes.");
-            Ui.Next(Ui.ButtonWidth("Check every option"));
-            if (ImGui.SmallButton("Check every option") && ImGui.GetIO().KeyShift) probeMessage = Actions.ProbeAll();
+            Ui.Next(Ui.ButtonWidth("Check Every Option"));
+            if (ImGui.SmallButton("Check Every Option") && ImGui.GetIO().KeyShift) probeMessage = Actions.ProbeAll();
             Tip("Hold Shift and click. Writes every option's own value back and saves a report. Nothing changes, but graphics options may flicker once.");
             if (probeMessage.Length > 0) ImGui.TextWrapped(probeMessage);
         }
@@ -182,7 +182,7 @@ public sealed partial class MainWindow
         if (ImGui.Checkbox("Permanent", ref permanent)) { card.Permanent = permanent; cfg.Save(); }
         ImGui.TextDisabled(permanent ? "Writes your collection. Revert writes the old values back." : "Temporary. Revert removes Starflow's temporary setting.");
 
-        if (ImGui.Button("Read current") && card.Option.Length > 0)
+        if (ImGui.Button("Read Current") && card.Option.Length > 0)
         {
             if (Bridges.TryReadMod(card.Option, card.Value, out var now, out var error))
             {

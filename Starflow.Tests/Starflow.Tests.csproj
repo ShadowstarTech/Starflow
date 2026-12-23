@@ -17,6 +17,7 @@
     <Compile Include="..\Starflow\Game\Address.cs" Link="Source\Address.cs" />
     <Compile Include="..\Starflow\Core\Tokens.cs" Link="Source\Tokens.cs" />
     <Compile Include="..\Starflow\Bridges\ModOptions.cs" Link="Source\ModOptions.cs" />
+    <Compile Include="..\Starflow\Cards\*.cs" LinkBase="Source\Cards" />
     <Compile Include="..\Starflow\Bridges\Shared\*.cs" LinkBase="Source\Shared" />
     <Compile Include="..\Starflow\Sharing\Importers.cs" Link="Source\Importers.cs" />
     <Compile Include="..\Starflow\Sharing\Share.cs" Link="Source\Share.cs" />

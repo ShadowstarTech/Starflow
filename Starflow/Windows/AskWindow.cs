@@ -9,7 +9,7 @@ public sealed class AskWindow : Window
 {
     private readonly Plugin plugin;
 
-    public AskWindow(Plugin plugin) : base("Starflow prompts###FlowAsk")
+    public AskWindow(Plugin plugin) : base("Starflow Prompts###FlowAsk")
     {
         this.plugin = plugin;
         SizeConstraints = new WindowSizeConstraints

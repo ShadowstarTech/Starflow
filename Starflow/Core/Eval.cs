@@ -13,14 +13,14 @@ public static class Eval
     // What the plugin answers, or null when it doesn't: not loaded, no such function or setting, or an error.
     public static Func<Card, string?> PluginAnswer { get; set; } = _ => null;
     public static Func<string, PluginHeard?> PluginEvent { get; set; } = _ => null;
+    public static Func<bool> EmotesWatched { get; set; } = () => false;
 
     public static bool CardMatches(Card card, World world)
     {
         // No answer is not a "no". Without this, "not busy" would be true for a plugin that isn't even running.
-        if (card.Type is CardType.PluginRead or CardType.PluginSetting)
-            return PluginAnswer(card) is { } answer && PluginValue.Matches(answer, card.Option) != card.Not;
-        var raw = card.Not ? !Positive(card, world) : Positive(card, world);
-        return raw;
+        if (card.Type is CardType.PluginRead or CardType.PluginSetting && PluginAnswer(card) is null) return false;
+        if (CardTable.Find(card.Type)?.Match is not { } match) return false;
+        return match(world, card, (card.Value ?? string.Empty).Trim()) != card.Not;
     }
 
     public static bool SectionMatches(FlowItem flow, Section section, World world)
@@ -77,54 +77,15 @@ public static class Eval
         }
     }
 
-    private static bool Positive(Card card, World world)
-    {
-        var value = (card.Value ?? string.Empty).Trim();
-        return card.Type switch
-        {
-            CardType.State => world.Has(value),
-            CardType.Job => Job(world, value),
-            CardType.Role => Words(value).Any(r => r.Equals(world.Role, StringComparison.OrdinalIgnoreCase)),
-            CardType.Zone => Zone(world, value),
-            CardType.Region => Match.AnyTerm(world.RegionName, value),
-            CardType.World => Match.AnyTerm(world.WorldName, value) || Match.AnyTerm(world.HomeWorldName, value),
-            CardType.DataCenter => Match.AnyTerm(world.DataCenterName, value),
-            CardType.Account => value.Equals(world.Account, StringComparison.OrdinalIgnoreCase),
-            CardType.Place => world.Places.Contains(value) || world.Has(value),
-            CardType.Housing => AddressSpec.Matches(value, world.Housing),
-            CardType.Duty => Duty(world, value),
-            CardType.Party => Match.Number(world.PartySize + (card.Option == "pets" ? world.Companions : 0), value),
-            CardType.Group => Match.Group(world.Group, value),
-            CardType.Nearby => Match.Nearby(world.Nearby, value),
-            CardType.NearbyName => Match.AnyName(world.NearbyNames, value),
-            CardType.Level => Match.Number(world.Level, value),
-            CardType.Time => Time(world, value),
-            CardType.Weekday => Match.Weekday(world.Now, value),
-            CardType.Schedule => Match.Schedule(world.Now, value),
-            CardType.Weather => Weather(world, value),
-            CardType.Mount => Mount(world, value),
-            CardType.Status => Status(world, value),
-            CardType.Target => Target(world, value) && (string.IsNullOrWhiteSpace(card.Extra) || Match.AnyTerm(world.TargetName, card.Extra.Trim())),
-            CardType.Plugin => string.IsNullOrWhiteSpace(card.Option) ? PluginLoaded(value) : value.Length > 0 && PluginStates.Matches(PluginFind(value), card.Option),
-            CardType.PluginEvent => PluginEvent(value) is { } heard && heard.AgeSec <= (card.Number > 0 ? card.Number : 5)
-                && (string.IsNullOrWhiteSpace(card.Option) || PluginValue.Matches(heard.Text, card.Option)),
-            CardType.Vitals => Vitals(world, card, value),
-            CardType.Effect => Effect(world, card, value),
-            CardType.Enmity => Match.Number(world.EnemiesOnMe, value.Length == 0 ? ">=1" : value),
-            CardType.Hurt => Hurt(world, card, value),
-            CardType.PartyDown => Match.Number(world.PartyDown, value.Length == 0 ? ">=1" : value),
-            CardType.Chat => Chat(world, card, value),
-            CardType.Emote => Emote(world, card, value),
-            CardType.Character => Character(world, value),
-            _ => false,
-        };
-    }
+    // ---------- what the card table asks ----------
 
-    private static string[] Words(string value) =>
+    internal static bool AnyWord(string have, string value) => Words(value).Any(w => w.Equals(have, StringComparison.OrdinalIgnoreCase));
+
+    internal static string[] Words(string value) =>
         value.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
     // WHM|SCH, or full names. A regular expression is tried on both.
-    private static bool Job(World world, string value)
+    internal static bool Job(World world, string value)
     {
         if (Match.IsRegex(value, out _)) return Match.AnyTerm(world.JobAbbr, value) || Match.AnyTerm(world.JobName, value);
         foreach (var word in Words(value))
@@ -136,7 +97,7 @@ public static class Eval
     }
 
     // First Last, or First Last@World for one home world. Several with a | b, or a /regex/ on First Last@World.
-    private static bool Character(World world, string value)
+    internal static bool Character(World world, string value)
     {
         if (world.CharacterName.Length == 0) return false;
         if (Match.IsRegex(value, out _)) return Match.AnyTerm(world.CharacterKey, value);
@@ -150,14 +111,14 @@ public static class Eval
         return false;
     }
 
-    private static bool Zone(World world, string value)
+    internal static bool Zone(World world, string value)
     {
         if (value.StartsWith('#'))
             return uint.TryParse(value.AsSpan(1), out var id) && id == world.TerritoryId;
         return Match.AnyTerm(world.TerritoryName, value) || value == world.TerritoryId.ToString();
     }
 
-    private static bool Duty(World world, string value)
+    internal static bool Duty(World world, string value)
     {
         var text = value.ToLowerInvariant();
         var inDuty = world.Has("InDuty");
@@ -178,14 +139,14 @@ public static class Eval
         };
     }
 
-    private static bool Time(World world, string value)
+    internal static bool Time(World world, string value)
     {
         if (value.StartsWith("et ", StringComparison.OrdinalIgnoreCase))
             return Match.Clock(world.EorzeaHour, world.EorzeaMinute, value);
         return Match.Clock(world.LocalHour, world.LocalMinute, value);
     }
 
-    private static bool Weather(World world, string value)
+    internal static bool Weather(World world, string value)
     {
         if (value.Length == 0) return false;
         if (Match.IsRegex(value, out _)) return Match.AnyTerm(world.Weather, value);
@@ -197,7 +158,7 @@ public static class Eval
         return false;
     }
 
-    private static bool Mount(World world, string value)
+    internal static bool Mount(World world, string value)
     {
         var mounted = world.Has("Mounted");
         return value.ToLowerInvariant() switch
@@ -209,7 +170,7 @@ public static class Eval
         };
     }
 
-    private static bool Status(World world, string value)
+    internal static bool Status(World world, string value)
     {
         if (value.Length == 0) return false;
         if (Match.IsRegex(value, out _)) return Match.AnyTerm(world.OnlineStatus, value);
@@ -233,7 +194,7 @@ public static class Eval
         return Match.Number(now, text);
     }
 
-    private static bool Vitals(World world, Card card, string value)
+    internal static bool Vitals(World world, Card card, string value)
     {
         var stat = card.Option.Length == 0 ? "hp" : card.Option;
         return (card.Extra.Length == 0 ? "me" : card.Extra) switch
@@ -256,7 +217,7 @@ public static class Eval
         return false;
     }
 
-    private static bool Effect(World world, Card card, string value) => (card.Extra.Length == 0 ? "me" : card.Extra) switch
+    internal static bool Effect(World world, Card card, string value) => (card.Extra.Length == 0 ? "me" : card.Extra) switch
     {
         "target" => HasEffect(world.TargetUnit, value),
         "party" => HasEffect(world.Me, value) || world.Party.Any(u => HasEffect(u, value)),
@@ -265,7 +226,7 @@ public static class Eval
     };
 
     // Seconds in Number, minimum in Value (blank, 5000, or 10% of max HP), source in Option.
-    private static bool Hurt(World world, Card card, string value)
+    internal static bool Hurt(World world, Card card, string value)
     {
         var window = card.Number > 0 ? card.Number : 3;
         if (world.HurtAgoSec > window) return false;
@@ -278,7 +239,7 @@ public static class Eval
     }
 
     // Seconds in Number, channels in Option, sender in Extra, message in Value. Permanent counts your own lines.
-    private static bool Chat(World world, Card card, string value)
+    internal static bool Chat(World world, Card card, string value)
     {
         var window = card.Number > 0 ? card.Number : 5;
         var channels = Words(card.Option);
@@ -297,7 +258,7 @@ public static class Eval
     }
 
     // Seconds in Number, who in Option (on-me, by-me, near), sender in Extra, emote names in Value (blank or any for any).
-    private static bool Emote(World world, Card card, string value)
+    internal static bool Emote(World world, Card card, string value)
     {
         var window = card.Number > 0 ? card.Number : 5;
         var who = (card.Option ?? string.Empty).Trim();
@@ -336,7 +297,7 @@ public static class Eval
         return Words(spec).Any(w => w.Split('@')[0].Trim().Equals(name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static bool Target(World world, string value)
+    internal static bool Target(World world, string value)
     {
         var text = value.ToLowerInvariant();
         if (text is "any") return world.Target != "none";

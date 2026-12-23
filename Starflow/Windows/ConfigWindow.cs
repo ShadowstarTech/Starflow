@@ -9,7 +9,7 @@ public sealed class ConfigWindow : Window
 {
     private readonly Plugin plugin;
 
-    public ConfigWindow(Plugin plugin) : base("Starflow settings###FlowConfig")
+    public ConfigWindow(Plugin plugin) : base("Starflow Settings###FlowConfig")
     {
         this.plugin = plugin;
         SizeConstraints = new WindowSizeConstraints
@@ -26,31 +26,31 @@ public sealed class ConfigWindow : Window
         var enabled = cfg.Enabled;
         if (ImGui.Checkbox("Enabled", ref enabled)) { cfg.Enabled = enabled; changed = true; }
         var notify = cfg.NotifyInChat;
-        if (ImGui.Checkbox("Chat notices", ref notify)) { cfg.NotifyInChat = notify; changed = true; }
+        if (ImGui.Checkbox("Chat Notices", ref notify)) { cfg.NotifyInChat = notify; changed = true; }
         var open = cfg.OpenUiOnLoad;
-        if (ImGui.Checkbox("Open the window when the plugin loads", ref open)) { cfg.OpenUiOnLoad = open; changed = true; }
+        if (ImGui.Checkbox("Open the Window When the Plugin Loads", ref open)) { cfg.OpenUiOnLoad = open; changed = true; }
         var wrap = cfg.WrapColumns;
-        if (ImGui.Checkbox("Wrap column contents to fit", ref wrap)) { cfg.WrapColumns = wrap; changed = true; }
+        if (ImGui.Checkbox("Wrap Column Contents to Fit", ref wrap)) { cfg.WrapColumns = wrap; changed = true; }
         ImGui.TextDisabled(wrap ? "Narrow columns wrap and squeeze their contents." : "Narrow columns keep one line and scroll sideways.");
-        changed |= Flag("Remember on/off per character", cfg.PerCharacterOnOff, v => cfg.PerCharacterOnOff = v);
+        changed |= Flag("Remember On and Off per Character", cfg.PerCharacterOnOff, v => cfg.PerCharacterOnOff = v);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Remembers which flows are on for each character. Switching characters switches flows to how you left them on that character.");
         if (cfg.PerCharacterOnOff) ImGui.TextDisabled($"Remembered for {cfg.CharacterOnOff.Count} character{(cfg.CharacterOnOff.Count == 1 ? string.Empty : "s")}. A new character starts from how flows are now.");
         ImGui.Separator();
         ImGui.TextDisabled("Hold a flow while any of these are true. It will not start, stop, or send its queue.");
         ImGui.TextDisabled("A flow set to ignore quiet options runs anyway. Duty flows usually should.");
         changed |= Flag("Cutscene", cfg.QuietInCutscene, v => cfg.QuietInCutscene = v);
-        changed |= Flag("Between areas", cfg.QuietBetweenAreas, v => cfg.QuietBetweenAreas = v);
+        changed |= Flag("Between Areas", cfg.QuietBetweenAreas, v => cfg.QuietBetweenAreas = v);
         changed |= Flag("Occupied", cfg.QuietWhenOccupied, v => cfg.QuietWhenOccupied = v);
         changed |= Flag("Dead", cfg.QuietWhenDead, v => cfg.QuietWhenDead = v);
         changed |= Flag("Combat", cfg.QuietInCombat, v => cfg.QuietInCombat = v);
         changed |= Flag("Duty", cfg.QuietInDuty, v => cfg.QuietInDuty = v);
-        changed |= Flag("You have a target", cfg.QuietWhenTargeting, v => cfg.QuietWhenTargeting = v);
-        changed |= Flag("A player is targeting you", cfg.QuietWhenTargeted, v => cfg.QuietWhenTargeted = v);
+        changed |= Flag("You Have a Target", cfg.QuietWhenTargeting, v => cfg.QuietWhenTargeting = v);
+        changed |= Flag("A Player Is Targeting You", cfg.QuietWhenTargeted, v => cfg.QuietWhenTargeted = v);
         changed |= Flag("Emoting", cfg.QuietWhenEmoting, v => cfg.QuietWhenEmoting = v);
-        changed |= Flag("Another plugin is busy", cfg.QuietWhenPluginBusy, v => cfg.QuietWhenPluginBusy = v);
+        changed |= Flag("Another Plugin Is Busy", cfg.QuietWhenPluginBusy, v => cfg.QuietWhenPluginBusy = v);
         ImGui.Separator();
         ImGui.TextDisabled("When a flow in Prompt mode waits for a yes:");
-        changed |= Flag("Show a toast", cfg.PromptToast, v => cfg.PromptToast = v);
+        changed |= Flag("Show a Toast", cfg.PromptToast, v => cfg.PromptToast = v);
         var sound = cfg.PromptSound;
         ImGui.SetNextItemWidth(160);
         if (ImGui.SliderInt("Sound", ref sound, 0, 16, sound == 0 ? "none" : "<se.%d>"))
@@ -66,7 +66,7 @@ public sealed class ConfigWindow : Window
         ImGui.Separator();
         ImGui.TextDisabled("Logging out drops the queue. A half-sent macro does not resume.");
         var poll = cfg.PollSec;
-        if (ImGui.SliderFloat("Check every", ref poll, 0.15f, 5f, "%.2f s"))
+        if (ImGui.SliderFloat("Check Every", ref poll, 0.15f, 5f, "%.2f s"))
         {
             cfg.PollSec = poll;
             changed = true;

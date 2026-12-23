@@ -1,0 +1,71 @@
+using System.Linq;
+using static Starflow.CardTable;
+
+namespace Starflow;
+
+// When: things about your own character.
+internal static class YouCards
+{
+    private const string Group = "You";
+
+    public static readonly CardInfo[] All =
+    [
+        CardInfo.When(CardType.State, "State", "In combat, in duty, mounted, crafting, party leader", Group) with
+        {
+            Start = c => c.Value = "InDuty",
+            Match = (w, _, v) => w.Has(v),
+            Chip = c => Spaced(Or(c.Value, "State")),
+            Now = (w, _) => w.States.Count == 0 ? "nothing special" : string.Join(", ", w.States.OrderBy(s => s).Select(Spaced)),
+        },
+        CardInfo.When(CardType.Job, "Job", "One or more jobs", Group) with
+        {
+            Match = (w, _, v) => Eval.Job(w, v),
+            Chip = c => $"Job {Or(c.Value, "abbr")}",
+            Now = (w, _) => $"{w.JobName} ({w.JobAbbr}), level {w.Level}",
+        },
+        CardInfo.When(CardType.Role, "Role", "One or more roles", Group) with
+        {
+            Start = c => c.Value = "DPS",
+            Match = (w, _, v) => Eval.AnyWord(w.Role, v),
+            Chip = c => $"Role {Or(c.Value, "role")}",
+            Now = (w, _) => w.Role,
+        },
+        CardInfo.When(CardType.Level, "Level", "Compare the level", Group) with
+        {
+            Start = c => c.Value = ">=1",
+            Match = (w, _, v) => Match.Number(w.Level, v),
+            Chip = c => $"Level {Or(c.Value, ">=1")}",
+            Now = (w, _) => w.Level.ToString(),
+        },
+        CardInfo.When(CardType.Character, "Character", "The character you're logged in as", Group) with
+        {
+            Match = (w, _, v) => Eval.Character(w, v),
+            Chip = c => $"Character {Or(c.Value, "name")}",
+            Now = (w, _) => w.CharacterKey,
+            Yours = c => Blank(c.Value) ? null : "character",
+        },
+        CardInfo.When(CardType.Mount, "Mount", "Any mount, or a mount name", Group) with
+        {
+            Start = c => c.Value = "any",
+            BlankOk = true,
+            Match = (w, _, v) => Eval.Mount(w, v),
+            Chip = c => $"Mount {Or(c.Value, "any")}",
+            Now = (w, _) => w.Has("Mounted") ? (w.Mount.Length > 0 ? w.Mount : "mounted") : "not mounted",
+        },
+        CardInfo.When(CardType.Status, "Online Status", "The status shown on your name", Group) with
+        {
+            Start = c => c.Value = "Busy",
+            Match = (w, _, v) => Eval.Status(w, v),
+            Chip = c => $"Status {Or(c.Value, "name")}",
+            Now = (w, _) => w.OnlineStatus,
+        },
+        CardInfo.When(CardType.Target, "Target", "None, any, player, NPC, or a name", Group) with
+        {
+            Start = c => c.Value = "any",
+            Match = (w, c, v) => Eval.Target(w, v) && (Blank(c.Extra) || Match.AnyTerm(w.TargetName, c.Extra.Trim())),
+            Chip = c => $"Target {Or(c.Value, "any")}",
+            Now = (w, _) => w.Target == "none" ? "no target" : $"{w.Target}: {w.TargetName}" + (w.TargetJob.Length > 0 ? $" ({w.TargetJob})" : string.Empty),
+            Typed = TypedText.Names,
+        },
+    ];
+}
