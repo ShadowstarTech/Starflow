@@ -44,6 +44,8 @@ public sealed class Configuration : IPluginConfiguration
     public List<string> Folders { get; set; } = [];
     // Flows you deleted, newest first.
     public List<DeletedFlow> Deleted { get; set; } = [];
+    // What Set Value cards and the Moodles savestate remembered. Kept here and not on flows, so sharing a flow leaves them out.
+    public List<SavedValue> Saved { get; set; } = [];
     // Card types added most recently, newest first. The + Add list shows these on top.
     public List<string> RecentCards { get; set; } = [];
 

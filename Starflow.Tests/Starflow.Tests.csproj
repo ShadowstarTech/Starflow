@@ -28,6 +28,8 @@
     <Compile Include="..\Starflow\Core\Vitals.cs" Link="Source\Vitals.cs" />
     <Compile Include="..\Starflow\Core\ActivityLog.cs" Link="Source\ActivityLog.cs" />
     <Compile Include="..\Starflow\Core\Moments.cs" Link="Source\Moments.cs" />
+    <Compile Include="..\Starflow\Core\SavedValues.cs" Link="Source\SavedValues.cs" />
+    <Compile Include="..\Starflow\Core\Moodles.cs" Link="Source\Moodles.cs" />
     <Compile Include="..\Starflow\Core\Answers.cs" Link="Source\Answers.cs" />
     <Compile Include="..\Starflow\Core\Trash.cs" Link="Source\Trash.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />

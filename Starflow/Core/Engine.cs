@@ -24,6 +24,10 @@ internal sealed class Engine
     private readonly List<Run> runs = [];
     // Things to look at again a few seconds after a card ran, such as whether a plugin really switched off.
     private readonly List<(TimeSpan Due, FlowItem Flow, Card Card, Func<string?> Look)> later = [];
+    // Savestates being watched, by card.
+    private readonly Dictionary<string, MoodleKeep> keeps = new(StringComparer.Ordinal);
+    private bool unsaved;
+    private TimeSpan nextSave;
     private TimeSpan nextPoll;
     private TimeSpan lastPump;
 
@@ -51,6 +55,8 @@ internal sealed class Engine
     // Logout, character select, or plugin unload. The queue is dropped on purpose: a half-fired macro does not resume.
     public void Reset()
     {
+        SaveValues(true);
+        keeps.Clear();
         if (active.Count == 0 && runs.Count == 0 && slots.Count == 0 && pending.Count == 0 && confirms.Count == 0)
         {
             Last = new World();
@@ -176,6 +182,66 @@ internal sealed class Engine
 
             Start(flow, true);
         }
+        Upkeep(quiet);
+    }
+
+    // Cards that keep working while their flow is on: values that follow the game, and the Moodles savestate.
+    private void Upkeep(bool quiet)
+    {
+        var watched = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var flow in config.Flows.Where(f => active.Contains(f.Id)))
+        {
+            foreach (var card in flow.Active(Section.Do))
+            {
+                if (card.Type == CardType.SaveValue && card.Permanent) unsaved |= Actions.Follow(card, Last, flow.Name);
+                else if (card.Type == CardType.MoodleKeep && watched.Add(card.Id)) KeepMoodles(flow, card, !quiet || flow.IgnoreQuiet);
+            }
+        }
+        foreach (var id in keeps.Keys.Where(k => !watched.Contains(k)).ToList()) keeps.Remove(id);
+        SaveValues(false);
+    }
+
+    private void KeepMoodles(FlowItem flow, Card card, bool mayAct)
+    {
+        if (!keeps.TryGetValue(card.Id, out var keep)) keeps[card.Id] = keep = new MoodleKeep();
+        var group = Moodles.Group(card.Extra);
+        var on = Last.Moodles is { } mine ? group.Where(g => mine.Any(m => m.Id == g.Id)).ToList() : null;
+        var saved = SavedValues.Find(config.Saved, card.Value, Last.CharacterKey);
+        // Another card may have set a plain value under the same name. Only a savestate's own ids count.
+        var ids = saved is { Data.Length: > 0 } ? saved.Data.Split(',').Where(id => group.Any(g => g.Id == id)).ToList() : null;
+        switch (keep.Step(on?.ConvertAll(g => g.Id), ids, GameWatch.Moments.LastArrival, DateTime.UtcNow, mayAct))
+        {
+            case MoodleKeep.Next.Save:
+                // A dash stands for none on, so it is not mistaken for nothing saved.
+                unsaved |= SavedValues.Set(config.Saved, card.Value, string.Join(", ", on!.Select(g => g.Name)), Last.CharacterKey, flow.Name, DateTime.UtcNow,
+                    on!.Count == 0 ? "-" : string.Join(',', on.Select(g => g.Id)));
+                break;
+            case MoodleKeep.Next.Restore:
+                if (Bridges.SwapMoodles(group.ConvertAll(g => g.Id), ids!, out var error))
+                {
+                    errors.Remove(card.Id);
+                    Log.Add(flow, Did.PutBack, "Moodles: " + (saved!.Value.Length > 0 ? saved.Value : "none on"));
+                }
+                else
+                {
+                    errors[card.Id] = error;
+                    Log.Add(flow, Did.Failed, $"{card.Title}: {error}");
+                }
+                break;
+            case MoodleKeep.Next.GaveUp:
+                errors[card.Id] = "Moodles did not keep what was put back. What was remembered is still saved.";
+                Log.Add(flow, Did.Failed, $"{card.Title}: {errors[card.Id]}");
+                break;
+        }
+    }
+
+    // Values can change on every check, so they are written every 10 seconds, and at logout and unload.
+    private void SaveValues(bool now)
+    {
+        if (!unsaved || (!now && Clock < nextSave)) return;
+        unsaved = false;
+        nextSave = Clock + TimeSpan.FromSeconds(10);
+        config.Save();
     }
 
     public void Accept(string id)
@@ -303,6 +369,7 @@ internal sealed class Engine
             {
                 CardType.Command or CardType.Notice => Tokens.Fill(card.Value, world),
                 CardType.SearchComment => ChatSender.Comment(Tokens.Fill(card.Value, world)),
+                CardType.SaveValue when SavedValues.How(card) == SaveHow.Text => $"{card.Label}, now \"{Tokens.Fill(card.Value, world)}\"",
                 _ => card.Described,
             };
             var repeat = times > 1 ? $"  ×{times}, {gap} ms apart" : string.Empty;
@@ -453,7 +520,8 @@ internal sealed class Engine
             return;
         }
 
-        var result = Actions.Run(card, Last);
+        var result = Actions.Run(card, Last, by: flow.Name);
+        if (card.Type == CardType.SaveValue && result.Ok) unsaved = true;
         if (result.NeedsConfirm)
         {
             confirms.Add(new Confirm(flow.Id, flow.Name, card));
@@ -581,6 +649,7 @@ internal sealed class Engine
             "penumbra" => "Penumbra mod " + key["penumbra:".Length..],
             "yesalready" => bits.Length > 1 ? "YesAlready " + bits[1] : "YesAlready",
             "pandora" => "Pandora's Box " + bits[^1],
+            "moodle" => "Moodles",
             "call" => key["call:".Length..].Split('\n')[0],
             _ => key,
         };
@@ -593,6 +662,7 @@ internal sealed class Engine
         CardType.Glamour or CardType.GlamourRevert => "glamour",
         CardType.PenumbraMod when !string.IsNullOrWhiteSpace(card.Option) => "penumbra:" + card.Option.Trim(),
         CardType.PluginControl => ControlSlot(card),
+        CardType.Moodle => Moodles.Slot(card, card.Extra, card.Value),
         CardType.PluginCall when CardType.IsSlotted(card) => CallSlot(card),
         _ => null,
     };

@@ -14,7 +14,7 @@ public static class Catalog
         "Casting", "Fishing", "PvP", "Housing", "WeaponDrawn", "InParty", "HasTarget",
         "Emoting", "Performing", "Trade", "RolePlaying", "Sitting", "Talking", "DeepDungeon",
         "Town", "Overworld", "Inn", "GoldSaucer", "Accessory", "Targeted", "PluginBusy",
-        "PartyLeader", "Background",
+        "PartyLeader", "Background", "LoggedIn",
     ]);
 
     public static readonly string[] Places = Alpha(

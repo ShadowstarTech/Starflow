@@ -57,6 +57,8 @@ public sealed class Moments
     private string lastCharacter = string.Empty;
     private uint lastZone;
     private string lastWorld = string.Empty;
+    // When the last loading screen ended, or null before the first one Starflow saw.
+    public DateTime? LastArrival { get; private set; }
     // Set at the title screen, so loading the plugin in the middle of play does not look like a login.
     public bool LoggedOut { get; set; }
 
@@ -65,6 +67,7 @@ public sealed class Moments
     {
         if (character.Length == 0 || moving) return;
         var known = lastCharacter.Length > 0;
+        if (LoggedOut || (known && (lastCharacter, lastWorld, lastZone) != (character, world, zone))) LastArrival = now;
         if (LoggedOut || (known && lastCharacter != character)) Add(Arrived, "login", character.Split('@')[0], now);
         else if (known)
         {

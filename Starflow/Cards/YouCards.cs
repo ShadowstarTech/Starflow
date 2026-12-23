@@ -44,6 +44,26 @@ internal static class YouCards
             Now = (w, _) => w.CharacterKey,
             Yours = c => Blank(c.Value) ? null : "character",
         },
+        CardInfo.When(CardType.Saved, "Saved Value", "Something a Set Value card remembered", Group) with
+        {
+            BlankOk = true,
+            // A value can carry what another flow reacted to, so the same limit on combat actions applies.
+            Reactive = true,
+            Match = (w, c, v) => w.SavedText(c.Option) is { Length: > 0 } saved && (v.Length == 0 || PluginValue.Matches(saved, Tokens.Fill(v, w))),
+            Gap = c => SavedValues.Clean(c.Option).Length == 0 ? "name" : null,
+            Chip = c => $"Saved {Or(SavedValues.Clean(c.Option), "value")} {Or(c.Value, "is set")}",
+            Now = (w, c) => w.SavedText(c.Option) is { Length: > 0 } saved ? Clip(saved) : "nothing saved",
+            Typed = TypedText.Value | TypedText.Option,
+        },
+        CardInfo.When(CardType.MoodleOn, "Moodle On", "A Moodle you have on, from the Moodles plugin", Group) with
+        {
+            BlankOk = true,
+            Match = (w, c, v) => w.Moodles is { } on && Moodles.On(on, c.Extra, Tokens.Fill(v, w)),
+            Chip = c => $"Moodle {Or(c.Value, "any")}",
+            Now = (w, _) => w.Moodles is not { } on ? "Moodles is not answering" : on.Count == 0 ? "none on" : Clip(string.Join(", ", on.Select(m => m.Title))),
+            Needs = _ => "Moodles",
+            Yours = c => Blank(c.Value) && Blank(c.Extra) || PublishForm.IsOnlyTokens(c.Value) ? null : "Moodle",
+        },
         CardInfo.When(CardType.Mount, "Mount", "Any mount, or a mount name", Group) with
         {
             Start = c => c.Value = "any",

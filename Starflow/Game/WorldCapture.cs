@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Enums;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
 using Lumina.Excel.Sheets;
 using GameCharacter = FFXIVClientStructs.FFXIV.Client.Game.Character.Character;
@@ -67,6 +68,7 @@ public sealed partial class World
             if (on) states.Add(name);
         }
 
+        Add("LoggedIn", logged);
         Add("InCombat", Flag(ConditionFlag.InCombat));
         Add("InDuty", Duty());
         Add("DutyReady", Flag(ConditionFlag.WaitingForDuty) || Flag(ConditionFlag.WaitingForDutyFinder));
@@ -177,7 +179,23 @@ public sealed partial class World
             MissedTells = GameWatch.Moments.MissedTells,
             MissedFrom = [.. GameWatch.Moments.MissedFrom],
             Commends = commends,
+            SearchComment = logged ? ReadSearchComment() : string.Empty,
+            PartyFinderComment = logged ? ReadPartyFinderComment() : string.Empty,
+            Saved = Plugin.Instance.Configuration.Saved,
+            MoodleSource = logged ? Bridges.MyMoodles : null,
         };
+    }
+
+    private static unsafe string ReadSearchComment()
+    {
+        var detail = InfoProxyDetail.Instance();
+        return detail is null ? string.Empty : detail->SearchComment.ToString();
+    }
+
+    private static unsafe string ReadPartyFinderComment()
+    {
+        var finder = AgentLookingForGroup.Instance();
+        return finder is null ? string.Empty : finder->StoredRecruitmentInfo.CommentString;
     }
 
     // Rows in the game's OnlineStatus sheet.

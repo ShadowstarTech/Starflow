@@ -99,6 +99,11 @@ public static class CardType
     public const string Banner = "banner";
     public const string Flash = "flash";
     public const string Answer = "answer";
+    public const string SaveValue = "save-value";
+    public const string Saved = "saved-value";
+    public const string Moodle = "moodle";
+    public const string MoodleKeep = "moodle-keep";
+    public const string MoodleOn = "moodle-on";
     public const string PluginRead = "plugin-read";
     public const string PluginSetting = "plugin-setting";
     public const string PluginEvent = "plugin-event";

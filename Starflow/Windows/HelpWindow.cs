@@ -162,7 +162,7 @@ public sealed class HelpWindow : Window
         }
         if (Tab("Tokens", "tokens"))
         {
-            Para("Commands, chat notices, search comments, and webhooks fill these when they run. Unknown tokens stay as written.");
+            Para("Commands, chat notices, search comments, and webhooks fill these when they run. Unknown tokens stay as written. Saved values are {v:name}, with the name you gave them.");
             var world = plugin.Engine.Last;
             if (ImGui.BeginTable("tokens", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.Resizable))
             {
@@ -196,6 +196,9 @@ public sealed class HelpWindow : Window
             Code("/fl now", "which flows are on");
             Code("/fl zone", "where you are: place, job, world, housing, weather");
             Code("/fl plugins", "what your other plugins are doing and sharing");
+            Code("/fl values", "what your flows have saved");
+            Code("/fl log", "what each flow did, and why");
+            Code("/fl check", "whether every part of Starflow works right now");
             Code("/fl pause [seconds]", "pause, or pause for a while");
             Code("/fl resume", "resume");
             Code("/fl prompts", "open Prompts");

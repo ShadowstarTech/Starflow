@@ -111,6 +111,8 @@ public static class PublishForm
 
     internal static bool IsSettingValue(string value) => SettingValue.IsMatch(value.Trim());
 
+    internal static bool IsOnlyTokens(string value) => value.Contains('{') && OnlyTokens.IsMatch(value);
+
     internal static bool LooksLikeName(string value) => FullName.IsMatch(value);
 
     // Why typed text can't go out. Blank when it can.

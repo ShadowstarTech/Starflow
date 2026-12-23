@@ -46,6 +46,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly PluginsWindow pluginsWindow;
     private readonly ActivityWindow activityWindow;
     private readonly MissedWindow missedWindow;
+    private readonly ValuesWindow valuesWindow;
     private bool paused;
     private TimeSpan? pauseUntil;
     private int askSeen;
@@ -70,6 +71,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginsWindow = new PluginsWindow(this, mainWindow);
         activityWindow = new ActivityWindow(this);
         missedWindow = new MissedWindow(this);
+        valuesWindow = new ValuesWindow(this);
         WindowSystem.AddWindow(mainWindow);
         WindowSystem.AddWindow(configWindow);
         WindowSystem.AddWindow(askWindow);
@@ -77,6 +79,7 @@ public sealed class Plugin : IDalamudPlugin
         WindowSystem.AddWindow(pluginsWindow);
         WindowSystem.AddWindow(activityWindow);
         WindowSystem.AddWindow(missedWindow);
+        WindowSystem.AddWindow(valuesWindow);
 
         foreach (var name in OwnCommands.Names)
         {
@@ -131,6 +134,7 @@ public sealed class Plugin : IDalamudPlugin
     public void OpenHelp(string tab) => helpWindow.Show(tab);
     public void OpenActivity(FlowItem? flow) => activityWindow.Show(flow);
     public void OpenCheck() => activityWindow.ShowCheck();
+    public void OpenValues() => valuesWindow.IsOpen = true;
     public void CameBack() => missedWindow.Back();
     public void OpenAsk() => askWindow.IsOpen = true;
     public void OpenFlow(string id) { mainWindow.OpenFlow(id); }
@@ -255,11 +259,12 @@ public sealed class Plugin : IDalamudPlugin
                 Notify("/fl stop Name — After, then revert");
                 Notify("/fl why Name — conditions");
                 Notify("/fl dry Name — Do list");
-                Notify("/fl now | zone | plugins | log | check | pause | resume | prompts | config");
+                Notify("/fl now | zone | plugins | values | log | check | pause | resume | prompts | config");
                 helpWindow.IsOpen = true;
                 break;
             case "config": ToggleConfig(); break;
             case "plugins": TogglePlugins(); break;
+            case "values": OpenValues(); break;
             case "log" or "activity": OpenActivity(null); break;
             case "check": OpenCheck(); break;
             case "zone" or "where":

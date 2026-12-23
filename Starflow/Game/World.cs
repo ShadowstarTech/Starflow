@@ -50,6 +50,28 @@ public sealed partial class World
     public HashSet<string> States { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Places { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
+    // Your search comment and Party Finder comment, as far as the game has loaded them.
+    public string SearchComment { get; init; } = string.Empty;
+    public string PartyFinderComment { get; init; } = string.Empty;
+
+    // What Set Value cards have remembered.
+    public IReadOnlyList<SavedValue> Saved { get; init; } = [];
+    public string SavedText(string? name) => SavedValues.Find(Saved, name, CharacterKey)?.Value ?? string.Empty;
+
+    // Moodles on you, or null when that plugin is not answering. Only asked when a card or token wants to know.
+    public Func<IReadOnlyList<MoodleInfo>?>? MoodleSource { get; init; }
+    private bool moodlesRead;
+    private IReadOnlyList<MoodleInfo>? moodles;
+    public IReadOnlyList<MoodleInfo>? Moodles
+    {
+        get
+        {
+            if (moodlesRead) return moodles;
+            moodlesRead = true;
+            return moodles = MoodleSource?.Invoke();
+        }
+    }
+
     public string Group => Match.GroupBand(PartySize, Alliance || Places.Contains("Alliance"));
 
     public string Account =>

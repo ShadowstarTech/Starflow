@@ -254,7 +254,7 @@ public sealed partial class MainWindow
                 TokenHint(card.Value, here);
                 var filled = Tokens.Fill(card.Value, here);
                 if (filled.Length > ChatSender.CommentMax) ImGui.TextColored(Amber, $"Cut to {ChatSender.CommentMax} characters.");
-                Ui.Wrapped(Amber, "This is your character's search info comment, the one other players see in /search and on your profile. Starflow does not read the comment you have now, so it does not save or put it back. Add a second comment card to After if you want a different one on the way out.");
+                Ui.Wrapped(Amber, "This is your character's search info comment, the one other players see in /search and on your profile. It is not put back by itself. To get the old one back, start Do with a Set Value card that saves {comment}, and add a Search Comment card with that value to After.");
                 break;
             case CardType.Online:
                 Combo(cfg, "Status", Catalog.StatusTokens, v => card.Value = v, card.Value);
@@ -291,7 +291,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.Webhook: EditWebhook(cfg, card, here); break;
             default:
-                if (!EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here)) EditReaction(cfg, card, here);
+                if (!EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here) && !EditSavedCard(cfg, card, here)) EditReaction(cfg, card, here);
                 break;
         }
     }

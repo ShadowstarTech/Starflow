@@ -63,6 +63,9 @@ public static class Tokens
         new("friend", "Who last logged in or out", w => w.Last(Moments.Friend)?.Who ?? string.Empty),
         new("partner", "Who last joined or left your party", w => w.Last(Moments.Party)?.Who ?? string.Empty),
         new("dutypop", "The duty that last popped or started", w => w.Last(Moments.Duty)?.Who ?? string.Empty),
+        new("comment", "Your search comment, once the game has loaded it", w => w.SearchComment),
+        new("pfcomment", "The comment on your last Party Finder listing", w => w.PartyFinderComment),
+        new("moodles", "Moodles you have on", w => w.Moodles is { } on ? string.Join(", ", System.Linq.Enumerable.Select(on, m => m.Title)) : string.Empty),
         new("commends", "Commendations just received", w => Eval.CommendsWithin(w, 600).ToString()),
         new("allcommends", "All your commendations", w => w.Commends.ToString()),
     ];
@@ -96,7 +99,7 @@ public static class Tokens
             }
             sb.Append(text, i, open - i);
             var key = text[(open + 1)..close];
-            var value = key.Length is > 0 and <= 16 && !key.Contains('{') ? lookup(key.Trim().ToLowerInvariant()) : null;
+            var value = key.Length > 0 && key.Length <= (Saved(key) ? 48 : 16) && !key.Contains('{') ? lookup(key.Trim().ToLowerInvariant()) : null;
             if (value is null)
             {
                 // Not a token. Keep the brace and look again from the next character, so a JSON
@@ -111,6 +114,8 @@ public static class Tokens
         return sb.ToString();
     }
 
+    private static bool Saved(string key) => key.TrimStart().StartsWith(SavedValues.Prefix, StringComparison.OrdinalIgnoreCase);
+
     // "{chatmessage}" or "{x} rest" as a command would let a token pick the command. Only arguments may be tokens.
     public static bool HeadIsToken(string command)
     {
@@ -120,6 +125,8 @@ public static class Tokens
 
     private static string? Lookup(string key, World w)
     {
+        // A saved value that is not there yet is blank, not an unknown token.
+        if (Saved(key)) return w.SavedText(key[SavedValues.Prefix.Length..]);
         if (key == "homeworld") key = "home";
         foreach (var token in All)
         {

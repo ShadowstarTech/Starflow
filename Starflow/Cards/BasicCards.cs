@@ -22,6 +22,29 @@ internal static class BasicCards
             Start = c => c.WaitMs = 500,
             Chip = c => c.WaitMs <= 0 ? "Wait" : $"Wait {c.WaitMs} ms",
         },
+        CardInfo.Do(CardType.SaveValue, "Set Value", "Remember something for later: text, a count, what a plugin says", Group) with
+        {
+            Start = c => c.Flag = false,
+            Gap = c => SavedValues.Clean(c.Option).Length == 0 ? "name" : SavedValues.How(c) switch
+            {
+                SaveHow.Text when Blank(c.Value) => "value",
+                SaveHow.Ask when Blank(c.Value) => "plugin function",
+                SaveHow.Setting when Blank(c.Value) => "plugin name",
+                SaveHow.Setting when Blank(c.Extra) => "setting",
+                _ => null,
+            },
+            Chip = c => SavedValues.How(c) switch
+            {
+                SaveHow.Add => $"Add {Or(c.Value, "1")} to {Named(c)}",
+                SaveHow.Ask => $"Save {Named(c)} from {Share(c.Value, "a plugin")}",
+                SaveHow.Setting => $"Save {Named(c)} from {Or(c.Value, "a plugin")}",
+                SaveHow.Clear => $"Clear {Named(c)}",
+                _ => $"Save {Named(c)} = {Or(c.Value, "value")}",
+            },
+            Needs = c => SavedValues.How(c) switch { SaveHow.Ask => IpcNames.Prefix(c.Value), SaveHow.Setting => c.Value, _ => null },
+            Yours = c => SavedValues.How(c) == SaveHow.Setting && (c.Extra.Contains('@') || PublishForm.LooksLikeName(c.Extra)) ? "setting" : null,
+            Typed = TypedText.Value | TypedText.Option | TypedText.Extra,
+        },
         CardInfo.Do(CardType.Answer, "Answer or Refuse", "Accept or decline a party invite, ready check, refuse duels", Group) with
         {
             Start = c => c.Option = Answers.Decline,
@@ -37,4 +60,6 @@ internal static class BasicCards
             Yours = c => Blank(c.Extra) || PublishForm.IsSettingValue(c.Extra) ? null : "value",
         },
     ];
+
+    private static string Named(Card c) => Or(SavedValues.Clean(c.Option), "a value");
 }

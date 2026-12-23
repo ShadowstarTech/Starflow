@@ -9,7 +9,8 @@ internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKe
 
 internal static class Actions
 {
-    public static ActResult Run(Card card, World world, bool confirmed = false)
+    // By is the flow's name, for the list of saved values.
+    public static ActResult Run(Card card, World world, bool confirmed = false, string by = "")
     {
         try
         {
@@ -23,6 +24,10 @@ internal static class Actions
                 CardType.Flash => Flash(world),
                 CardType.Sound => PlaySound(card),
                 CardType.Answer => Answers.Command(card, world, out var e4) is { } answer ? Cmd(answer) : new ActResult(false, e4),
+                CardType.SaveValue => Remember(card, world, by),
+                CardType.Moodle => Moodle(card, world),
+                CardType.MoodleKeep => world.Moodles is null ? new ActResult(false, "Moodles is not answering. Is it on?")
+                    : new ActResult(true, $"Watching {Moodles.Group(card.Extra).Count} Moodles"),
                 CardType.SearchComment => Cmd(ChatSender.Comment(Tokens.Fill(card.Value, world))),
                 CardType.Setting => SetOption(card),
                 CardType.Online => SetStatus(card, world),
@@ -78,6 +83,8 @@ internal static class Actions
         if (key == "yesalready" || key.StartsWith("yesalready:", StringComparison.Ordinal) || key.StartsWith("pandora:", StringComparison.Ordinal))
             return Bridges.RestoreControl(key, original, out error);
 
+        if (key.StartsWith("moodle:", StringComparison.Ordinal)) return Bridges.PutBackMoodles(key, original, out error);
+
         if (key.StartsWith("call:", StringComparison.Ordinal))
             return Bridges.CallBack(key["call:".Length..].Split('\n')[0], original, out error);
 
@@ -103,6 +110,55 @@ internal static class Actions
     {
         var ok = ChatSender.TrySend(command, out var error);
         return new ActResult(ok, ok ? command : error);
+    }
+
+    private static ActResult Moodle(Card card, World world)
+    {
+        var ok = Bridges.RunMoodle(card, Tokens.Fill(card.Value, world).Trim(), out var slot, out var original, out var detail);
+        return new ActResult(ok, detail, ok ? slot : null, original);
+    }
+
+    // Keeps a value for later. The engine writes it to disk.
+    private static ActResult Remember(Card card, World world, string by)
+    {
+        var saved = Plugin.Instance.Configuration.Saved;
+        var who = card.Flag ? string.Empty : world.CharacterKey;
+        var name = SavedValues.Clean(card.Option);
+        if (name.Length == 0) return new ActResult(false, "It has no name.");
+        var how = SavedValues.How(card);
+        if (how == SaveHow.Clear) return new ActResult(true, SavedValues.Clear(saved, name, who) ? $"Cleared {name}" : $"{name} was already clear");
+        if (ValueOf(card, world, how, out var error) is not { } value) return new ActResult(false, error);
+        SavedValues.Set(saved, name, value, who, by, DateTime.UtcNow);
+        return new ActResult(true, $"{name} = {CardTable.Clip(value)}");
+    }
+
+    // While its flow is on. A blank is skipped, so logging out or a plugin reloading does not wipe the last real value.
+    public static bool Follow(Card card, World world, string by)
+    {
+        var how = SavedValues.How(card);
+        if (!SavedValues.CanFollow(how) || ValueOf(card, world, how, out _) is not { } value || string.IsNullOrWhiteSpace(value)) return false;
+        return SavedValues.Set(Plugin.Instance.Configuration.Saved, card.Option, value, card.Flag ? string.Empty : world.CharacterKey, by, DateTime.UtcNow);
+    }
+
+    private static string? ValueOf(Card card, World world, SaveHow how, out string error)
+    {
+        error = string.Empty;
+        switch (how)
+        {
+            case SaveHow.Add:
+                if (SavedValues.Add(world.SavedText(card.Option), Tokens.Fill(card.Value, world), out var sum)) return sum;
+                error = $"{card.Value} is not a number.";
+                return null;
+            case SaveHow.Ask:
+                var answer = Bridges.Ask(card.Value, card.Extra);
+                error = answer.Error;
+                return answer.Ok ? answer.Text : null;
+            case SaveHow.Setting:
+                error = Bridges.Settings.Loading(card.Value) ? $"Still reading {card.Value}'s settings." : $"{card.Value} has no saved setting {card.Extra}.";
+                return Bridges.Settings.Read(card.Value, card.Extra);
+            default:
+                return Tokens.Fill(card.Value, world);
+        }
     }
 
     private static ActResult Control(Card card)

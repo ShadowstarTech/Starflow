@@ -2,7 +2,7 @@ using static Starflow.CardTable;
 
 namespace Starflow;
 
-// Do: outfits and mods, through Glamourer and Penumbra.
+// Do: outfits, mods, and Moodles, through Glamourer, Penumbra, and Moodles.
 internal static class LookCards
 {
     private const string Group = "Looks";
@@ -44,6 +44,29 @@ internal static class LookCards
             Chip = c => Blank(c.Option) ? "Penumbra Reset All Temp" : $"Penumbra Reset {Or(c.Value, c.Option)}",
             Needs = _ => "Penumbra",
             Yours = c => Blank(c.Option) && Blank(c.Value) ? null : "mod",
+        },
+        CardInfo.Do(CardType.Moodle, "Moodle", "Put on, take off, or use a preset, from the Moodles plugin", Group) with
+        {
+            Start = c => { c.Option = Moodles.PutOn; c.Flag = false; },
+            Gap = c => c.Option == Moodles.ClearAll ? null : NeedsValue(c, c.Option == Moodles.Preset ? "preset" : "Moodle"),
+            Chip = c => c.Option switch
+            {
+                Moodles.TakeOff => $"Moodle Off {Or(c.Value, "name")}",
+                Moodles.Preset => $"Moodle Preset {Or(c.Value, "name")}",
+                Moodles.ClearAll => "Moodles All Off",
+                _ => $"Moodle {Or(c.Value, "name")}",
+            },
+            Needs = _ => "Moodles",
+            Slotted = c => c.Option is Moodles.PutOn or Moodles.TakeOff,
+            Yours = c => Blank(c.Value) && Blank(c.Extra) || PublishForm.IsOnlyTokens(c.Value) ? null : "Moodle",
+        },
+        CardInfo.Do(CardType.MoodleKeep, "Moodles Savestate", "Remembers which Moodle you had on, and puts it back after a login or zone change", Group) with
+        {
+            Start = c => c.Value = "moodles",
+            Gap = c => Moodles.Group(c.Extra).Count == 0 ? "Moodle" : SavedValues.Clean(c.Value).Length == 0 ? "name to save as" : null,
+            Chip = c => $"Keep Moodles {Or(SavedValues.Clean(c.Value), "name")}",
+            Needs = _ => "Moodles",
+            Yours = c => Moodles.Group(c.Extra).Count == 0 ? null : "Moodles",
         },
     ];
 
