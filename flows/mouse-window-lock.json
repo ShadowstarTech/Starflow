@@ -1,9 +1,7 @@
-// Desc: "Lock the mouse in your game window when your weapon is drawn."
-// Code: "SF1.H4sIAAAAAAACCsVRyVLDMAz9FcbnHuI6S9Mb08JQoLRQoAeGg5IorYfEzjgK0GH4d-RulC_gJj3Leou-xKQQQxFDECbZIAkGEsJAqrRMg1CVSYQxoIpB9MQd1MiTI1tnQGdT27V4dmvzN_9kCVt-4_LSVgU6rhdIpM2qZezCQFYh05DrsCfmTlunaSOGQU9MbeG3nndkeXJmFmQb7h_wHR0xslyjubba-JmqYuDJkK4OiNkwcsWUC8y36yYrYx3edxpJDEuoWuYbgStY3cvXzmomQ5UrhSAjGab9IMOshHgAeaLytIyRN_I20tYzeHoGHjeNV9kSkH9_hqrz_RKhsWbs4MMPzZr9J2_5kxzsyruuznwirG4JmqbttnzABoE1So6sgtUhG07yqHuOrgaD5heZmDVycsf-BrE5NrOyPNb-IJ79u7c33U9kHKtIyVyqUPF9i7SAIB8kUR4WkQr_mB7bE8u7M56Y3l5-1uCtrjWd2l5sWsL6xLz8b_ev3z-aRFQd3wIAAA"
 {
   "Id": "6a047b87081a40139f9043f75e6ae36a",
   "Name": "Combat Mouse Lock",
-  "Notes": "",
+  "Notes": "Lock the mouse in your game window when your weapon is drawn.",
   "Folder": "Settings",
   "Enabled": true,
   "Priority": 0,

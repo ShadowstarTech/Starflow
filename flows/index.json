@@ -1,5 +1,5 @@
 [
-  { "File": "away-in-the-inn.json", "Name": "Away in the inn", "Description": "Away status while you're in an inn room, back to online when you leave.", "Needs": [], "Author": "Shadowstar" }
-  { "File": "mouse-window-lock.json", "Name": "Combat Mouse Lock", "Description": "Lock your mouse to the game window while weapon drawn.", "Needs": [], "Author": "Shadowstar" }
+  { "File": "away-in-the-inn.json", "Name": "Away in the inn", "Description": "Away status while you're in an inn room, back to online when you leave.", "Needs": [], "Author": "Shadowstar" },
+  { "File": "mouse-window-lock.json", "Name": "Combat Mouse Lock", "Description": "Lock your mouse to the game window while weapon drawn.", "Needs": [], "Author": "Shadowstar" },
   { "File": "busy-hours.json", "Name": "Busy Hours", "Description": "Sets yourself busy for a specific schedule.", "Needs": [], "Author": "Shadowstar" }
 ]
