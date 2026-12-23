@@ -9,12 +9,12 @@ namespace Starflow;
 // The form takes answers from anyone, so there is no key here to keep.
 public static class Publisher
 {
-    // Blank until the form is made. The entry numbers are the form's questions.
-    private static readonly string Form = string.Empty;
-    private static readonly string NameEntry = string.Empty;
-    private static readonly string AboutEntry = string.Empty;
-    private static readonly string CreditEntry = string.Empty;
-    private static readonly string CodeEntry = string.Empty;
+    // The form's public ID, and the numbers of its questions. A blank Form turns Publish off.
+    private static readonly string Form = "1FAIpQLSdy_xpVs_DIC_xNVohgLCyfYYzUT4pkkFUOEgjEw-mrsHw5Cg";
+    private static readonly string NameEntry = "entry.202967157";
+    private static readonly string AboutEntry = "entry.1421148416";
+    private static readonly string CreditEntry = "entry.688935844";
+    private static readonly string CodeEntry = "entry.2140812012";
 
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(15) };
 
