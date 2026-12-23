@@ -228,7 +228,7 @@ public sealed class Plugin : IDalamudPlugin
         switch (key)
         {
             case "help":
-                Notify("/fl, /st, or /flow — window. All three work the same.");
+                Notify("/starflow, /flow, or /fl — window. All three work the same.");
                 Notify("/fl Name — run Do once (one-shot, skips slotted cards)");
                 Notify("/fl stop Name — After, then revert");
                 Notify("/fl why Name — conditions");

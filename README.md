@@ -130,7 +130,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
 
 3. Open `/xlplugins`, search for **Starflow**, and install.
 
-Open it with `/fl`, `/st` or `/flow`. All three work the same.
+Open it with `/starflow`, `/flow` or `/fl`. All three work the same.
 
 > [!NOTE]
 > Starflow is in testing. Releases are marked pre-release on GitHub and show in the plugin installer as testing builds.
@@ -199,7 +199,7 @@ Flows shared by Shadowstar.tech and other players are in [flows](flows). In game
 
 | Command | What it does |
 |:--|:--|
-| `/fl`, `/st`, `/flow` | Open the window. All three take everything below |
+| `/starflow`, `/flow`, `/fl` | Open the window. All three take everything below |
 | `/fl Name` | Run a flow's Do once (skips slotted cards unless the flow is on) |
 | `/fl stop Name` | Run After and revert |
 | `/fl why Name` | Print each condition and whether it's true |

@@ -71,9 +71,10 @@ public class OwnCommandTests
 {
     [Theory]
     [InlineData("/fl", true)]
-    [InlineData(" /ST stop Busy", true)]
+    [InlineData(" /FL stop Busy", true)]
     [InlineData("/flow now", true)]
-    [InlineData("/starflow", false)]
+    [InlineData("/starflow", true)]
+    [InlineData("/sf", false)]
     [InlineData("/stretch", false)]
     [InlineData("/flowers", false)]
     [InlineData("", false)]

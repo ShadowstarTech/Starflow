@@ -108,7 +108,7 @@ jobs:
           body: |
             Testing build.
 
-            Open `/fl`, `/st` or `/flow` after install.
+            Open `/starflow`, `/flow` or `/fl` after install.
           prerelease: true
           files: artifacts/Starflow.zip
 
