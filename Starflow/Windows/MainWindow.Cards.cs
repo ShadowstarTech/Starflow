@@ -22,15 +22,20 @@ public sealed partial class MainWindow
 
     private void DrawInspector(Configuration cfg)
     {
-        if (showShared)
+        if (side == Side.Shared)
         {
             DrawShared(cfg);
             return;
         }
         var flow = cfg.Flows.Find(f => f.Id == selectedId);
-        if (showImport || flow is null)
+        if (side == Side.Import || flow is null)
         {
             DrawImport(cfg);
+            return;
+        }
+        if (side == Side.Publish)
+        {
+            DrawPublish(cfg, flow);
             return;
         }
 

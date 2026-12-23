@@ -80,6 +80,7 @@ public sealed partial class MainWindow
         var card = Catalog.Make(section, type);
         flow.Cards.Add(card);
         selectedCard = card.Id;
+        side = Side.Card;
         cfg.RecentCards.Remove(type);
         cfg.RecentCards.Insert(0, type);
         if (cfg.RecentCards.Count > 12) cfg.RecentCards.RemoveRange(12, cfg.RecentCards.Count - 12);

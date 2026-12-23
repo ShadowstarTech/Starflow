@@ -329,8 +329,7 @@ public sealed partial class MainWindow
         if (OpenedFlow is not { } flow) return;
         flow.Cards.Add(card);
         selectedCard = card.Id;
-        showImport = false;
-        showShared = false;
+        side = Side.Card;
         plugin.Configuration.Save();
         IsOpen = true;
     }

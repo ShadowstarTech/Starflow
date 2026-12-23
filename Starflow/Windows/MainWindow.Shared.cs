@@ -9,14 +9,12 @@ namespace Starflow.Windows;
 // one you pick, and Add, which brings it in off like any import.
 public sealed partial class MainWindow
 {
-    private bool showShared;
     private string sharedPick = string.Empty;
     private string sharedMessage = string.Empty;
 
     private void OpenShared()
     {
-        showShared = true;
-        showImport = false;
+        side = Side.Shared;
         selectedCard = null;
         sharedMessage = string.Empty;
         SharedFlows.Refresh(false);
@@ -30,8 +28,8 @@ public sealed partial class MainWindow
         ImGui.SameLine();
         if (ImGui.SmallButton("Open folder")) Util.OpenLink(SharedIndex.Page);
         ImGui.SameLine();
-        if (ImGui.SmallButton("Close")) showShared = false;
-        ImGui.TextDisabled("From the flows folder on GitHub, made by me and other players. They come in off.");
+        if (ImGui.SmallButton("Close")) side = Side.Card;
+        ImGui.TextDisabled("From the flows folder on GitHub, made by me and other players. They come in off. To add yours, open a flow and press Publish.");
         ImGui.Separator();
 
         if (SharedFlows.Error.Length > 0) Ui.Wrapped(Amber, SharedFlows.Error);

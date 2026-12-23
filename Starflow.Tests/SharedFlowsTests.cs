@@ -34,6 +34,9 @@ public class SharedFlowsTests
             Assert.True(File.Exists(path), entry.File);
             Assert.True(Share.TryRead(File.ReadAllText(path), out var flows, out var error), entry.File + ": " + error);
             Assert.All(flows, f => Assert.Empty(Catalog.Missing(f)));
+            Assert.All(flows, f => Assert.DoesNotContain("/api/webhooks", Share.One(f)));
+            foreach (var name in flows.SelectMany(f => f.Cards).SelectMany(Catalog.PluginsOf))
+                Assert.True(entry.Needs.Contains(name, StringComparer.OrdinalIgnoreCase), $"{entry.File}: index.json should list {name} under Needs");
         }
     }
 }

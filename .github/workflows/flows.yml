@@ -1,0 +1,24 @@
+# Loads every shared flow with Starflow's own reader, so a broken file or list is caught here
+# and not by players.
+name: flows
+
+on:
+  push:
+    branches: [star]
+    paths: [flows/**]
+  pull_request:
+    paths: [flows/**]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test Starflow.Tests/Starflow.Tests.csproj -c Release --filter RepoIndexMatchesFiles

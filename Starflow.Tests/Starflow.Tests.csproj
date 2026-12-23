@@ -20,6 +20,7 @@
     <Compile Include="..\Starflow\Bridges\Shared\*.cs" LinkBase="Source\Shared" />
     <Compile Include="..\Starflow\Sharing\Importers.cs" Link="Source\Importers.cs" />
     <Compile Include="..\Starflow\Sharing\Share.cs" Link="Source\Share.cs" />
+    <Compile Include="..\Starflow\Sharing\PublishForm.cs" Link="Source\PublishForm.cs" />
     <Compile Include="..\Starflow\Core\Forecast.cs" Link="Source\Forecast.cs" />
     <Compile Include="..\Starflow\Sharing\WebhookText.cs" Link="Source\WebhookText.cs" />
     <Compile Include="..\Starflow\Core\Vitals.cs" Link="Source\Vitals.cs" />

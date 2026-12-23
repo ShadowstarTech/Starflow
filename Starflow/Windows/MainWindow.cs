@@ -28,7 +28,9 @@ public sealed partial class MainWindow : Window
     private string renameText = string.Empty;
     private string subfolderText = string.Empty;
     private string? dryFor;
-    private bool showImport;
+    // What the right side shows.
+    private enum Side { Card, Import, Shared, Publish }
+    private Side side;
     private int importKind;
     private string importText = string.Empty;
     private string importMsg = string.Empty;
@@ -47,7 +49,7 @@ public sealed partial class MainWindow : Window
     {
         selectedId = id;
         selectedCard = null;
-        showImport = false;
+        side = Side.Card;
         IsOpen = true;
     }
 
@@ -152,8 +154,7 @@ public sealed partial class MainWindow : Window
         NextButton("Import");
         if (ImGui.Button("Import"))
         {
-            showImport = true;
-            showShared = false;
+            side = Side.Import;
             selectedCard = null;
         }
         Next(110);
@@ -297,8 +298,7 @@ public sealed partial class MainWindow : Window
             selectedId = flow.Id;
             copyMessage = string.Empty;
             selectedCard = null;
-            showImport = false;
-            showShared = false;
+            side = Side.Card;
         }
         if (on) ImGui.PopStyleColor();
         if (ImGui.IsItemHovered() && !ImGui.IsMouseDragging(ImGuiMouseButton.Left))
@@ -475,6 +475,9 @@ public sealed partial class MainWindow : Window
         }
 
         ImGui.Spacing();
+        if (ImGui.Button("Publish...")) OpenPublish(flow);
+        Tip("Share this flow with other players. You see what goes out before it is sent. No account needed.");
+        ImGui.SameLine();
         if (ImGui.Button("Copy code"))
         {
             ImGui.SetClipboardText(Share.Code([flow], out var blanked));
@@ -633,7 +636,7 @@ public sealed partial class MainWindow : Window
         if (selected) { ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive)); colors++; }
         if (card.Off) { ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled)); colors++; }
         else if (error is not null || missing) { ImGui.PushStyleColor(ImGuiCol.Text, error is not null ? Red : Amber); colors++; }
-        if (ImGui.Button(card.Title + "##chip")) selectedCard = card.Id;
+        if (ImGui.Button(card.Title + "##chip")) { selectedCard = card.Id; side = Side.Card; }
         if (colors > 0) ImGui.PopStyleColor(colors);
         if (card.Off) Strike(card.Title);
         if (ImGui.IsItemHovered())
@@ -770,7 +773,7 @@ public sealed partial class MainWindow : Window
             else importMsg = message;
         }
         ImGui.SameLine();
-        if (ImGui.Button("Close")) showImport = false;
+        if (ImGui.Button("Close")) side = Side.Card;
         if (importMsg.Length > 0) ImGui.TextWrapped(importMsg);
     }
 }

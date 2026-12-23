@@ -89,6 +89,14 @@ public sealed class HelpWindow : Window
             Ui.Wrapped(Ui.Amber, "A chat card lets other people trigger your flows. Anyone who can type in those channels can make your character emote, speak, change looks, or travel through whatever that flow does. Keep the senders and channels narrow, prefer Prompt mode, and only use it with people you trust. How you use it is up to you.");
             ImGui.EndTabItem();
         }
+        if (Tab("Sharing", "sharing"))
+        {
+            Bullet("Publish", "On any flow: a name, one line on what it does, and Publish. No account needed. Someone looks at it first; once approved it is in Shared flows for everyone.");
+            Bullet("Shared flows", "Templates, Shared flows from GitHub: pick one to see what it does, then Add. It comes in off.");
+            Bullet("Copy code", "One line for a post or message. Import reads it.");
+            Para("Publish shows everything that goes out and points out character names and house addresses. Webhook links are taken out.");
+            ImGui.EndTabItem();
+        }
         if (Tab("Plugins", "plugins"))
         {
             Para("Flows can read and drive your other plugins. The Plugins button lists every installed plugin with what it shares, and adds it to the open flow as a card.");

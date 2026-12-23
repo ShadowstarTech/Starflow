@@ -33,9 +33,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: python tools/template.py build
+      - run: python tools/flows.py table
       - name: Commit changes
         run: |
-          git add -A README.md assets
+          git add -A README.md assets flows/README.md
           if git diff --cached --quiet; then echo "Nothing to update."; exit 0; fi
           git config user.name "${{ github.actor }}"
           git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"

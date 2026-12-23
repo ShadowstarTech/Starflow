@@ -193,7 +193,9 @@ Templates and imports come in switched off. Import AndThen and StatusShift rules
 
 **Copy code** makes one short `SF1.` line for a post or message; paste it into **Import** to bring the flow in. Webhook URLs are left out of codes.
 
-Flows shared by Shadowstar.tech and other players are in [flows](flows). In game, **Templates → Shared flows from GitHub...** lists them by name and description; pick one to preview it, then **Add**. Starflow reads that list from GitHub only when you open it. Read a flow through before turning it on. To share your own, see [flows/README.md](flows/README.md).
+Flows shared by Shadowstar.tech and other players are in [flows](flows). In game, **Templates → Shared flows from GitHub...** lists them by name and description; pick one to preview it, then **Add**. Starflow reads that list from GitHub only when you open it. Read a flow through before turning it on.
+
+**Share yours:** open a flow and press **Publish**. Give it a name and one line on what it does, look over what goes out, and send it. No account needed. Someone looks at it first, then it shows in the list for everyone.
 
 ## ⌨️ Commands
 
@@ -245,8 +247,15 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 9 files
-├── tools/            # template.py: README art and auto-blocks
+│   └── … 10 files
+├── submit/           # Web service behind Publish
+│   ├── package.json
+│   ├── schema.sql
+│   ├── worker.js
+│   ├── worker.test.mjs
+│   └── wrangler.toml
+├── tools/            # README art, auto-blocks, and the shared flows list
+│   ├── flows.py
 │   └── template.py
 ├── CHANGELOG.md      # Release history (feeds the README)
 ├── README.md         # You are here
@@ -258,7 +267,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 73%" src="https://img.shields.io/badge/roadmap-11%2F15%20done-d29922?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▱▱▱ 73%</code>
+<img alt="Roadmap 75%" src="https://img.shields.io/badge/roadmap-12%2F16%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▱▱ 75%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -273,6 +282,7 @@ Starflow/
 - [x] Emote card: emotes used on you, or by you
 - [x] "Say out loud" alerts
 - [x] Plugin states, shared functions, saved settings and events
+- [x] Publish a flow from inside the plugin
 - [ ] Toast and full-screen banner alerts
 - [ ] Party invite, friend online, tell and commendation reactions
 - [ ] Saved values (GETs) that carry across logouts
@@ -284,7 +294,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Plugins window (`/fl plugins`): every installed plugin with its state, shared functions, events, commands, and saved settings, each ready to add to the open flow as a card | 9 |
+| `Unreleased` | — | Publish: share a flow with other players from inside Starflow, no account needed. It shows everything that goes out, points out character names and house addresses, takes webhook links out, and is looked at before it joins Shared flows | 10 |
 | `0.0.3.0` | 2026-12-10 | Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote} | 10 |
 | `0.0.2.0` | 2026-11-20 | Switch any card off without deleting it; off cards show greyed out and struck through | 13 |
 <!-- AUTO:CHANGELOG:END -->

@@ -12,19 +12,16 @@ Check what a flow does before turning it on, especially Chat cards and anything 
 
 ## Share one
 
-1. In Starflow, select the flow and click **Copy JSON**.
-2. Save it here as `short-name.json`: one flow per file, or a few related flows as a list.
-3. Put a line or two in the flow's **Notes**: what it does and which plugins it needs.
-4. Add an entry to `index.json` so it shows up in game:
-   ```json
-   { "File": "short-name.json", "Name": "Short name", "Description": "One line on what it does.", "Needs": ["Glamourer"], "Author": "Your name" }
-   ```
-5. Open a pull request, or post it in an issue and I can add it.
+**In game:** open your flow and press **Publish**. Give it a name and one line on what it does, look over what goes out, and send it. No account needed. Someone looks at it first; once it's approved it shows here and in the in-game list.
 
-Before sharing, take out anything personal: character names, linkshell or FC names, webhook URLs, and private addresses.
+Publish points out character names and house addresses, and takes webhook links out.
 
 ## Flows
 
-| File | What it does | Needs |
-|---|---|---|
-| [away-in-the-inn.json](away-in-the-inn.json) | Away status while you're in an inn room, back to online when you leave. | |
+<!-- FLOWS:START -->
+| Flow | What it does | Needs | By |
+|:--|:--|:--|:--|
+| [Away in the inn](away-in-the-inn.json) | Away status while you're in an inn room, back to online when you leave. |  | Shadowstar |
+| [Busy Hours](busy-hours.json) | Sets yourself busy for a specific schedule. |  | Shadowstar |
+| [Combat Mouse Lock](mouse-window-lock.json) | Lock your mouse to the game window while weapon drawn. |  | Shadowstar |
+<!-- FLOWS:END -->
