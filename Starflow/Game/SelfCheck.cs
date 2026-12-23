@@ -1,0 +1,51 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Starflow;
+
+// Looks at every part that a game patch or a plugin update could break. Reads only.
+internal static class SelfCheck
+{
+    // Ok is null when there is nothing wrong but nothing seen yet either.
+    public sealed record Result(string Name, bool? Ok, string Detail)
+    {
+        public string Word => Ok switch { true => "OK", false => "Problem", _ => "Not Yet" };
+    }
+
+    public static List<Result> Results { get; private set; } = [];
+
+    // Plugins Starflow has cards for.
+    private static readonly string[] Works = ["Glamourer", "Penumbra", "Lifestream", "YesAlready", "PandorasBox"];
+
+    public static void Run(Plugin plugin)
+    {
+        var cfg = plugin.Configuration;
+        var world = World.Capture();
+        var list = new List<Result>
+        {
+            new("Game Snapshot", world.LoggedIn ? world.TerritoryName.Length > 0 : null, world.LoggedIn ? world.Line() : "Log in on a character first."),
+            new("Commands", plugin.CommandNames.Count > 0 ? plugin.CommandNames.Count == OwnCommands.Names.Length ? true : null : false,
+                string.Join(", ", plugin.CommandNames) + (plugin.CommandNames.Count < OwnCommands.Names.Length ? " (another plugin has the rest)" : string.Empty)),
+            new("Chat Messages", ChatWatch.Seen > 0 ? true : null, ChatWatch.Seen > 0 ? $"{ChatWatch.Seen} seen since Starflow loaded." : "None seen yet. Say something in any channel, then check again."),
+            new("Emotes", !EmoteWatch.Available ? false : EmoteWatch.Seen > 0 ? true : null,
+                !EmoteWatch.Available ? "The game's emote function was not found, likely after a patch. Emote cards wait for a Starflow update; a Chat card on the emote channel still works."
+                : EmoteWatch.Seen > 0 ? $"{EmoteWatch.Seen} seen since Starflow loaded." : "Ready, none seen yet. Use /wave, then check again."),
+            new("Speech", Speech.Available, Speech.Available ? "Windows speech is there." : "No Windows speech here. Say Out Loud cards play a sound instead."),
+            new("Plugin List", Bridges.Plugins().Count > 0, $"{Bridges.Plugins().Count(p => p.Loaded)} on, {Bridges.Plugins().Count} installed."),
+            new("Plugin Functions", Bridges.Shared.All().Count > 0 ? true : false, Bridges.Shared.All().Count > 0 ? $"{Bridges.Shared.All().Count} shared by other plugins." : "Could not read what plugins share, likely after a Dalamud update."),
+        };
+        foreach (var name in Works)
+        {
+            var found = Bridges.FindPlugin(name);
+            list.Add(new(name, found is null ? null : found.Loaded ? true : null, found is null ? "Not installed. Only its own cards need it." : $"{found.Line()}, v{found.Version}"));
+        }
+        list.Add(new("Backups", Backups.List().Count > 0 ? true : null, Backups.List() is { Count: > 0 } have ? $"{have.Count} kept, the latest from {have[0].At:ddd d MMM}." : "None yet. The first is made once you have a flow."));
+        var gaps = cfg.Flows.Where(f => Catalog.Missing(f).Count > 0).ToList();
+        list.Add(new("Your Flows", gaps.Count(f => f.Enabled) == 0, cfg.Flows.Count == 0 ? "None yet." : gaps.Count == 0 ? $"{cfg.Flows.Count}, all ready to run."
+            : $"{cfg.Flows.Count}, {gaps.Count} not filled in yet: " + string.Join(", ", gaps.Take(5).Select(f => f.Name))));
+        var needs = cfg.Flows.Where(f => f.Enabled).SelectMany(f => f.Cards.Where(c => !c.Off).SelectMany(Catalog.PluginsOf)).Distinct(StringComparer.OrdinalIgnoreCase).Where(p => !Bridges.PluginLoaded(p)).ToList();
+        if (needs.Count > 0) list.Add(new("Plugins Your Flows Need", false, "Not running: " + string.Join(", ", needs)));
+        Results = list;
+    }
+}

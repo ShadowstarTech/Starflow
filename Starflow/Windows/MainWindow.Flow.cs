@@ -15,6 +15,11 @@ public sealed partial class MainWindow
         if (flow is null)
         {
             ImGui.TextDisabled("Pick a flow, or add one.");
+            if (cfg.Deleted.Count > 0 && ImGui.Button($"Bring Back {cfg.Deleted[0].Flow.Name}"))
+            {
+                OpenFlow(Trash.Restore(cfg.Deleted, cfg.Flows, cfg.Deleted[0]).Id);
+                cfg.Save();
+            }
             ImGui.TextWrapped("When decides. Do runs on the way in. Until can end it early. After runs on the way out, then Revert puts slotted values back.");
             return;
         }
@@ -30,11 +35,11 @@ public sealed partial class MainWindow
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Fix what the flow lists first: " + missing[0]);
         }
         Next(90);
-        var mode = (int)flow.Mode;
+        var mode = flow.Mode == RunMode.Auto ? 1 : 0;
         ImGui.SetNextItemWidth(90);
-        string[] modes = ["Off", "Prompt", "Auto"];
-        if (Ui.Combo("##mode", ref mode, modes, modes.Length)) { flow.Mode = (RunMode)mode; cfg.Save(); }
-        Ui.Tip("Off does not start on its own. Prompt offers it in Prompts and waits for a yes. Auto starts on its own.");
+        string[] modes = ["Prompt", "Auto"];
+        if (Ui.Combo("##mode", ref mode, modes, modes.Length)) { flow.Mode = mode == 1 ? RunMode.Auto : RunMode.Ask; cfg.Save(); }
+        Ui.Tip("What happens when When comes true. Prompt offers the flow in Prompts and waits for a yes. Auto starts it. Untick On to keep it from starting.");
         Next(90);
         var stop = (int)flow.OnStop;
         ImGui.SetNextItemWidth(90);
@@ -60,6 +65,12 @@ public sealed partial class MainWindow
         Ui.Dot(on, state.Item2);
         ImGui.SameLine();
         ImGui.TextColored(state.Item2, state.Item1);
+        if (engine.Log.Find(null, flow.Id).FirstOrDefault() is { } latest)
+        {
+            Next(ImGui.CalcTextSize("Activity").X + 12);
+            if (ImGui.SmallButton("Activity")) plugin.OpenActivity(flow);
+            Ui.Tip("Last: " + latest.Line);
+        }
         foreach (var line in missing) ImGui.TextColored(Amber, line);
 
         var name = flow.Name;
@@ -143,11 +154,12 @@ public sealed partial class MainWindow
         {
             plugin.Engine.Forget(flow);
             cfg.Flows.Remove(flow);
+            Trash.Put(cfg.Deleted, flow, DateTime.Now);
             selectedId = null;
             selectedCard = null;
             cfg.Save();
         }
-        Ui.Tip("Hold Shift and click to delete.");
+        Ui.Tip("Hold Shift and click to delete. The last 20 are kept under Activity, Deleted, in case you want one back.");
         if (copyMessage.Length > 0) ImGui.TextDisabled(copyMessage);
     }
 }

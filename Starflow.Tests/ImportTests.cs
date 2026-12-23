@@ -50,7 +50,7 @@ public class ImportTests
         Assert.True(Importers.TryAndThen(AndThenRule, out var flows, out var message), message);
         var flow = Assert.Single(flows);
         Assert.False(flow.Enabled);
-        Assert.Equal(RunMode.Off, flow.Mode);
+        Assert.Equal(RunMode.Ask, flow.Mode);
         Assert.Equal(StopMode.Keep, flow.OnStop);
         Assert.Equal(Join.All, flow.WhenJoin);
         Assert.Equal(1.5f, flow.HoldSec);
@@ -142,7 +142,7 @@ public class ImportTests
         string Config(int mode) => $$"""{ "ApplyMode": {{mode}}, "Rules": [ { "Name": "R" } ] }""";
         RunMode Mode(int m) { Importers.TryStatusShift(Config(m), out var f, out _); return f[0].Mode; }
         Assert.Equal(RunMode.Auto, Mode(1));
-        Assert.Equal(RunMode.Off, Mode(2));
+        Assert.Equal(RunMode.Ask, Mode(2));
         Assert.Equal(RunMode.Ask, Mode(3));
         Assert.Equal(RunMode.Ask, Mode(0));
     }

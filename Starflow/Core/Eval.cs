@@ -44,6 +44,14 @@ public static class Eval
         return true;
     }
 
+    // The cards behind a yes or a no, in words, for the activity log.
+    public static string Because(FlowItem flow, Section section, World world, bool on)
+    {
+        var titles = flow.Active(section).Where(c => CardMatches(c, world) == on).Select(c => c.Title).ToList();
+        if (titles.Count == 0) return section.ToString();
+        return string.Join(", ", titles.Take(4)) + (titles.Count > 4 ? $", and {titles.Count - 4} more" : string.Empty);
+    }
+
     public static IEnumerable<string> Explain(FlowItem flow, World world)
     {
         yield return "Now: " + world.Line();

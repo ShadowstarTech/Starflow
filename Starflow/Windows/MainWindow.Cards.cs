@@ -12,7 +12,7 @@ public sealed partial class MainWindow
     // Sunday first, as most calendars show it. The stored text uses the same short names in any order.
     private static readonly string[] DayNames = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
     private static readonly string[] PartyBands = ["solo", "light", "full", "alliance", "party", "custom count"];
-    private static readonly string[] PartyBandNames = ["Solo (1)", "Light party (2-4)", "Full party (5-8)", "Alliance", "Any party (2+)", "Custom count"];
+    private static readonly string[] PartyBandNames = ["Solo (1)", "Light Party (2-4)", "Full Party (5-8)", "Alliance", "Any Party (2+)", "Custom Count"];
     private string optionFilter = string.Empty;
     private string modFilter = string.Empty;
     private string commandFilter = string.Empty;
@@ -72,6 +72,8 @@ public sealed partial class MainWindow
             if (error is not null) Ui.Wrapped(Red, "Last run: " + error);
             var gap = Catalog.Missing(card);
             if (gap is not null) ImGui.TextColored(Amber, "Needs a " + gap);
+
+            foreach (var name in Catalog.PluginsOf(card)) PluginNote(name);
 
             // What the game says right now, for every condition, so the fields below have something to compare against.
             if (CardType.IsCondition(card.Type))
@@ -134,11 +136,7 @@ public sealed partial class MainWindow
         ImGui.PopItemWidth();
     }
 
-    private static string Describe(string type)
-    {
-        if (type == CardType.Party) return "Party size";
-        return Catalog.For(Section.When).Concat(Catalog.For(Section.Do)).FirstOrDefault(d => d.Type == type)?.Label ?? type;
-    }
+    private static string Describe(string type) => CardTable.Find(type)?.Label ?? type;
 
     private void Why(FlowItem flow, bool title = true)
     {

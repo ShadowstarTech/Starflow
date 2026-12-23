@@ -15,7 +15,7 @@ internal static partial class Bridges
     public const string OpenConfig = "open-config";
 
     public static readonly string[] ControlKeys = [YesAlreadyPlugin, YesAlreadyFeature, YesAlreadyPause, PandoraFeature, OpenMain, OpenConfig];
-    public static readonly string[] ControlNames = ["YesAlready: on or off", "YesAlready: one feature", "YesAlready: pause for a while", "Pandora's Box: one feature", "Open a plugin's window", "Open a plugin's settings"];
+    public static readonly string[] ControlNames = ["YesAlready: On or Off", "YesAlready: One Feature", "YesAlready: Pause for a While", "Pandora's Box: One Feature", "Open a Plugin's Window", "Open a Plugin's Settings"];
 
     public static string ControlPlugin(Card card) => card.Option is OpenMain or OpenConfig ? (card.Value ?? string.Empty).Trim()
         : card.Option.StartsWith("pandora", StringComparison.Ordinal) ? "PandorasBox" : "YesAlready";

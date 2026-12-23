@@ -11,17 +11,17 @@ public sealed partial class MainWindow
     private static readonly string[] StatKeys = ["hp", "mp", "gp", "cp"];
     private static readonly string[] StatNames = ["HP", "MP", "GP", "CP"];
     private static readonly string[] VitalWhoKeys = ["me", "target", "party-any", "party-all"];
-    private static readonly string[] VitalWhoNames = ["You", "Your target", "Any other party member", "Everyone in the party"];
+    private static readonly string[] VitalWhoNames = ["You", "Your Target", "Any Other Party Member", "Everyone in the Party"];
     private static readonly string[] EffectWhoKeys = ["me", "target", "party", "party-others"];
-    private static readonly string[] EffectWhoNames = ["You", "Your target", "Anyone in the party", "Another party member"];
+    private static readonly string[] EffectWhoNames = ["You", "Your Target", "Anyone in the Party", "Another Party Member"];
     private static readonly string[] HurtKeys = ["any", "player", "npc"];
-    private static readonly string[] HurtNames = ["Anything", "A player", "An NPC"];
+    private static readonly string[] HurtNames = ["Anything", "A Player", "An NPC"];
     private static readonly string[] ChatChannels = ["tell", "say", "yell", "shout", "party", "alliance", "fc", "ls", "cwls", "novice", "emote", "pvpteam", "echo"];
-    private static readonly string[] ChatChannelNames = ["Tell", "Say", "Yell", "Shout", "Party", "Alliance", "Free Company", "Linkshell", "Cross-world LS", "Novice Network", "Emote", "PvP team", "Echo"];
+    private static readonly string[] ChatChannelNames = ["Tell", "Say", "Yell", "Shout", "Party", "Alliance", "Free Company", "Linkshell", "Cross-World LS", "Novice Network", "Emote", "PvP Team", "Echo"];
     private static readonly string[] EmoteWhoKeys = ["on-me", "by-me", "near"];
-    private static readonly string[] EmoteWhoNames = ["Someone uses it on you", "You use it", "Anyone nearby uses it"];
+    private static readonly string[] EmoteWhoNames = ["Someone Uses It on You", "You Use It", "Anyone Nearby Uses It"];
     private static readonly string[] TravelKeys = ["home", "fc", "apartment", "inn", "gc", "auto"];
-    private static readonly string[] TravelNames = ["Your house", "Free Company house", "Your apartment", "An inn room", "Grand Company", "Lifestream's choice"];
+    private static readonly string[] TravelNames = ["Your House", "Free Company House", "Your Apartment", "An Inn Room", "Grand Company", "Lifestream's Choice"];
 
     private bool EditReaction(Configuration cfg, Card card, World here)
     {
@@ -131,7 +131,6 @@ public sealed partial class MainWindow
 
     private void EditTravel(Configuration cfg, Card card, World here)
     {
-        if (!Eval.PluginLoaded("Lifestream")) Ui.Wrapped(Amber, "Lifestream is not loaded. This card does nothing until it is.");
         var at = Array.IndexOf(TravelKeys, (card.Value ?? string.Empty).Trim().ToLowerInvariant());
         for (var i = 0; i < TravelKeys.Length; i++)
         {

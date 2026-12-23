@@ -21,10 +21,13 @@
     <Compile Include="..\Starflow\Bridges\Shared\*.cs" LinkBase="Source\Shared" />
     <Compile Include="..\Starflow\Sharing\Importers.cs" Link="Source\Importers.cs" />
     <Compile Include="..\Starflow\Sharing\Share.cs" Link="Source\Share.cs" />
+    <Compile Include="..\Starflow\Sharing\BackupNames.cs" Link="Source\BackupNames.cs" />
     <Compile Include="..\Starflow\Sharing\PublishForm.cs" Link="Source\PublishForm.cs" />
     <Compile Include="..\Starflow\Core\Forecast.cs" Link="Source\Forecast.cs" />
     <Compile Include="..\Starflow\Sharing\WebhookText.cs" Link="Source\WebhookText.cs" />
     <Compile Include="..\Starflow\Core\Vitals.cs" Link="Source\Vitals.cs" />
+    <Compile Include="..\Starflow\Core\ActivityLog.cs" Link="Source\ActivityLog.cs" />
+    <Compile Include="..\Starflow\Core\Trash.cs" Link="Source\Trash.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />
   </ItemGroup>

@@ -20,6 +20,7 @@ public enum Join
 
 public enum RunMode
 {
+    // Older flows only. Settle turns it into an unticked flow on Prompt.
     Off = 0,
     Ask = 1,
     Auto = 2,
@@ -150,6 +151,15 @@ public sealed class FlowItem
     public float HoldSec { get; set; }
     public bool IgnoreQuiet { get; set; }
     public List<Card> Cards { get; set; } = [];
+
+    // The On tick is the only on and off switch. Flows saved with the old Off mode come in unticked, on Prompt.
+    public FlowItem Settle()
+    {
+        if (Mode != RunMode.Off) return this;
+        Mode = RunMode.Ask;
+        Enabled = false;
+        return this;
+    }
 
     [JsonIgnore] public string FolderKey => Folders.Clean(Folder);
     [JsonIgnore] public string Token => (Name ?? string.Empty).Trim();

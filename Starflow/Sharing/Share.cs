@@ -123,6 +123,7 @@ public static class Share
         {
             if (string.IsNullOrWhiteSpace(flow.Id)) flow.Id = Guid.NewGuid().ToString("N");
             flow.Cards ??= [];
+            flow.Settle();
             foreach (var card in flow.Cards)
             {
                 if (string.IsNullOrWhiteSpace(card.Id)) card.Id = Guid.NewGuid().ToString("N");

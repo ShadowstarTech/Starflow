@@ -52,10 +52,8 @@ public sealed partial class MainWindow
         {
             Text(cfg, "Plugin", v => card.Value = v, card.Value, "name or internal name");
             PickPlugin(cfg, "open", v => card.Value = v, p => card.Option == Bridges.OpenMain ? p.HasMain : p.HasConfig);
-            PluginNote(card.Value);
             return;
         }
-        PluginNote(Bridges.ControlPlugin(card));
         switch (card.Option)
         {
             case Bridges.YesAlreadyPause:
@@ -75,6 +73,9 @@ public sealed partial class MainWindow
 
     private void EditPluginRead(Configuration cfg, Card card)
     {
+        var popular = PopularPicks.Find(null, IsShared);
+        if (popular.Count > 0) Pick(cfg, "Popular", popular.ConvertAll(p => p.Label), label => PopularPicks.Use(card, popular.Find(p => p.Label == label)!));
+        else ImGui.TextDisabled("Popular picks show here when you have a plugin they fit, such as AutoRetainer or Artisan.");
         PickShared(cfg, "read", e => e.Kind == IpcKind.Function, e =>
         {
             card.Value = e.Name;
@@ -167,6 +168,8 @@ public sealed partial class MainWindow
     }
 
     // ---------- shared pieces ----------
+
+    private static bool IsShared(string function) => Bridges.Shared.Find(function) is not null;
 
     private static void PluginNote(string name)
     {

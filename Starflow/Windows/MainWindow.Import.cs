@@ -12,7 +12,7 @@ public sealed partial class MainWindow
     private void DrawImport(Configuration cfg)
     {
         ImGui.TextUnformatted("Import");
-        ImGui.RadioButton("Starflow JSON", ref importKind, 0);
+        ImGui.RadioButton("Starflow", ref importKind, 0);
         ImGui.SameLine();
         ImGui.RadioButton("AndThen", ref importKind, 1);
         ImGui.SameLine();
@@ -24,7 +24,17 @@ public sealed partial class MainWindow
             _ => "Paste an SF1. share code, one flow as JSON, or a list. They come in off.",
         });
         ImGui.InputTextMultiline("##import", ref importText, 64000, new Vector2(-1, 160));
-        if (ImGui.Button("Import##go"))
+        var paste = ImGui.Button("Paste and Import");
+        Ui.Tip("Takes what you last copied. A share code or JSON is spotted on its own.");
+        if (paste)
+        {
+            importText = (ImGui.GetClipboardText() ?? string.Empty).Trim();
+            importKind = importText.StartsWith("AT1.", StringComparison.OrdinalIgnoreCase) ? 1
+                : importText.StartsWith("SS1.", StringComparison.OrdinalIgnoreCase) ? 2
+                : importText.StartsWith(Share.CodePrefix, StringComparison.OrdinalIgnoreCase) ? 0 : importKind;
+        }
+        ImGui.SameLine();
+        if (ImGui.Button("Import##go") || paste)
         {
             List<FlowItem> flows;
             string message;
@@ -41,7 +51,6 @@ public sealed partial class MainWindow
                     flow.Id = Guid.NewGuid().ToString("N");
                     foreach (var card in flow.Cards) card.Id = Guid.NewGuid().ToString("N");
                     flow.Enabled = false;
-                    if (importKind == 0) flow.Mode = RunMode.Off;
                     cfg.Flows.Add(flow);
                 }
                 var templates = 0;

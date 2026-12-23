@@ -59,7 +59,7 @@ public static class Importers
             Notes = Str(rule, "Notes"),
             Folder = Str(rule, "Folder"),
             Enabled = false,
-            Mode = RunMode.Off,
+            Mode = RunMode.Ask,
             OnStop = StopMode.Keep,
             HoldSec = (float)Dbl(rule, "DelaySec"),
         };
@@ -265,7 +265,6 @@ public static class Importers
         flow.Mode = mode switch
         {
             "Auto" => RunMode.Auto,
-            "Off" => RunMode.Off,
             _ => RunMode.Ask,
         };
 

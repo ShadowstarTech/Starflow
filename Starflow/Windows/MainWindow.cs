@@ -72,6 +72,9 @@ public sealed partial class MainWindow : Window
         if (ImGui.Button("Plugins")) plugin.TogglePlugins();
         Ui.Tip("What every installed plugin is doing and sharing, ready to add as cards.");
         ImGui.SameLine();
+        if (ImGui.Button("Activity")) plugin.OpenActivity(null);
+        Ui.Tip("What each flow did and why, deleted flows, backups, and a check that everything works.");
+        ImGui.SameLine();
         if (ImGui.Button("Help")) plugin.ToggleHelp();
         ImGui.SameLine();
         ImGui.TextDisabled(plugin.IsPaused ? "Paused" : plugin.Engine.Last.Line());

@@ -207,12 +207,7 @@ public sealed partial class MainWindow
         }
     }
 
-    private static string ModeName(RunMode mode) => mode switch
-    {
-        RunMode.Off => "Off",
-        RunMode.Ask => "Prompt",
-        _ => "Auto",
-    };
+    private static string ModeName(RunMode mode) => mode == RunMode.Auto ? "Auto" : "Prompt";
 
     private void DropTarget(Configuration cfg, string folder)
     {

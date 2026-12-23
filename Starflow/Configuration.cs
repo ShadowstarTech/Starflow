@@ -40,7 +40,9 @@ public sealed class Configuration : IPluginConfiguration
     public bool WrapColumns { get; set; } = true;
     public List<FlowItem> Flows { get; set; } = [];
     public List<string> Folders { get; set; } = [];
-    // Card types added most recently, newest first. The + add list shows these on top.
+    // Flows you deleted, newest first.
+    public List<DeletedFlow> Deleted { get; set; } = [];
+    // Card types added most recently, newest first. The + Add list shows these on top.
     public List<string> RecentCards { get; set; } = [];
 
     // Shared functions the player said are safe to ask again and again. Kept here and not on the card, so an
@@ -52,6 +54,13 @@ public sealed class Configuration : IPluginConfiguration
     // Loads the saved settings. On the first run after the rename, brings over flows saved under the
     // plugin's earlier name, Flow. The old file is left where it is, as a backup.
     public static Configuration Load()
+    {
+        var cfg = Read();
+        foreach (var flow in cfg.Flows) flow.Settle();
+        return cfg;
+    }
+
+    private static Configuration Read()
     {
         if (Plugin.PluginInterface.GetPluginConfig() is Configuration saved) return saved;
         try

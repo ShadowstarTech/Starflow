@@ -105,18 +105,18 @@ public static class AddressSpec
     public static string Label(string spec)
     {
         if (!TryParse(spec, out var kind, out var district, out var ward, out var plot, out var room, out var sub))
-            return "housing " + spec;
-        if ((spec ?? string.Empty).Trim().Equals("any", StringComparison.OrdinalIgnoreCase)) return "housing any";
-        var place = district.Length == 0 ? "any district" : district;
+            return "Housing " + spec;
+        if ((spec ?? string.Empty).Trim().Equals("any", StringComparison.OrdinalIgnoreCase)) return "Housing any";
+        var place = district.Length == 0 ? "Any District" : district;
         var w = ward > 0 ? $" W{ward}" + (sub ? " sub" : string.Empty) : string.Empty;
         var p = plot > 0 ? $" P{plot}" : string.Empty;
         var r = room > 0 ? $" #{room}" : string.Empty;
         return kind switch
         {
-            "Apartment" => $"apartment {place}{w}{r}",
-            "Chamber" => $"chamber {place}{w}{p}{r}",
-            "House" => $"house {place}{w}{p}",
-            _ => $"housing {place}{w}",
+            "Apartment" => $"Apartment {place}{w}{r}",
+            "Chamber" => $"Chamber {place}{w}{p}{r}",
+            "House" => $"House {place}{w}{p}",
+            _ => $"Housing {place}{w}",
         };
     }
 

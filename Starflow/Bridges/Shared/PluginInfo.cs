@@ -35,8 +35,8 @@ public static class PluginStates
     public static readonly string[] Keys = ["", "off", "installed", "missing", "outdated", "blocked", "testing", "dev"];
     public static readonly string[] Names =
     [
-        "On", "Off (installed, not running)", "Installed, on or off", "Not installed",
-        "Out of date", "Blocked by Dalamud", "A testing version", "A dev plugin",
+        "On", "Off (Installed, Not Running)", "Installed, On or Off", "Not Installed",
+        "Out of Date", "Blocked by Dalamud", "A Testing Version", "A Dev Plugin",
     ];
 
     public static bool Matches(PluginInfo? plugin, string? option) => (option ?? string.Empty).Trim().ToLowerInvariant() switch

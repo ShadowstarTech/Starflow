@@ -22,6 +22,8 @@ internal sealed class Engine
     private readonly Dictionary<string, Slot> slots = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> errors = new(StringComparer.Ordinal);
     private readonly List<Run> runs = [];
+    // Things to look at again a few seconds after a card ran, such as whether a plugin really switched off.
+    private readonly List<(TimeSpan Due, FlowItem Flow, Card Card, Func<string?> Look)> later = [];
     private TimeSpan nextPoll;
     private TimeSpan lastPump;
 
@@ -32,6 +34,7 @@ internal sealed class Engine
     public World Last { get; private set; } = new();
     public IReadOnlyList<string> Pending => pending;
     public IReadOnlyList<Confirm> Confirms => confirms;
+    public ActivityLog Log { get; } = new();
     public int AskSerial { get; private set; }
     public int Waiting => pending.Count + confirms.Count;
 
@@ -61,13 +64,15 @@ internal sealed class Engine
             if (owner is null || owner.OnStop == StopMode.Keep || slot.Keep || slot.Overridden) continue;
             // Game settings and Penumbra are local and can be put back here. Status and glamour need a character.
             if (!key.StartsWith("setting:", StringComparison.Ordinal) && !key.StartsWith("penumbra:", StringComparison.Ordinal)) continue;
-            if (!Actions.Restore(key, slot.Original, out var error))
-                Plugin.Log.Warning("Restore of {Key} on logout or unload failed: {Error}", key, error);
+            if (Actions.Restore(key, slot.Original, out var error)) Log.Add(owner, Did.PutBack, SlotName(key) + ", on the way out");
+            else Plugin.Log.Warning("Restore of {Key} on logout or unload failed: {Error}", key, error);
         }
 
         if (dropped > 0 || active.Count > 0)
             Plugin.Log.Information("Logged out or unloaded. {Count} queued cards dropped; they will not resume.", dropped);
 
+        foreach (var flow in config.Flows.Where(f => active.Contains(f.Id))) Log.Add(flow, Did.Stopped, "logged out or unloaded");
+        later.Clear();
         active.Clear();
         held.Clear();
         accepted.Clear();
@@ -97,7 +102,7 @@ internal sealed class Engine
 
         if (!config.Enabled)
         {
-            foreach (var flow in Ordered().Where(f => active.Contains(f.Id)).ToList()) Stop(flow, true, false);
+            foreach (var flow in Ordered().Where(f => active.Contains(f.Id)).ToList()) Stop(flow, true, false, "Starflow was turned off");
             Pump(false);
             return;
         }
@@ -112,9 +117,10 @@ internal sealed class Engine
         {
             if (quiet && !flow.IgnoreQuiet) continue;
 
-            if (!flow.Enabled || flow.Mode == RunMode.Off || Catalog.Missing(flow).Count > 0)
+            var gaps = Catalog.Missing(flow);
+            if (!flow.Enabled || gaps.Count > 0)
             {
-                if (active.Contains(flow.Id)) Stop(flow, true, false);
+                if (active.Contains(flow.Id)) Stop(flow, true, false, flow.Enabled ? gaps[0] : "you switched it off");
                 pending.Remove(flow.Id);
                 continue;
             }
@@ -134,7 +140,7 @@ internal sealed class Engine
                         askLost.Remove(flow.Id);
                     }
                 }
-                if (active.Contains(flow.Id)) Stop(flow, true, false);
+                if (active.Contains(flow.Id)) Stop(flow, true, false, "no longer true: " + Eval.Because(flow, Section.When, Last, false));
                 continue;
             }
 
@@ -149,7 +155,7 @@ internal sealed class Engine
                 {
                     // Until is a rising end. The flow stays off until When itself goes false.
                     held.Add(flow.Id);
-                    Stop(flow, true, false);
+                    Stop(flow, true, false, "Until: " + Eval.Because(flow, Section.Until, Last, true));
                 }
                 continue;
             }
@@ -163,6 +169,7 @@ internal sealed class Engine
                 {
                     pending.Add(flow.Id);
                     AskSerial++;
+                    Log.Add(flow, Did.Asked, "waiting for a yes in Prompts");
                 }
                 continue;
             }
@@ -185,6 +192,7 @@ internal sealed class Engine
         pending.Remove(id);
         askLost.Remove(id);
         held.Add(id);
+        if (config.Flows.Find(f => f.Id == id) is { } flow) Log.Add(flow, Did.Skipped, "you said no");
     }
 
     public void Answer(Confirm confirm, bool yes)
@@ -193,9 +201,11 @@ internal sealed class Engine
         if (!yes)
         {
             errors[confirm.Card.Id] = "Declined.";
+            Log.Add(DateTime.Now, confirm.FlowId, confirm.FlowName, Did.Skipped, $"{confirm.Card.Title}: you said no");
             return;
         }
         var result = Actions.Run(confirm.Card, Last, true);
+        Log.Add(DateTime.Now, confirm.FlowId, confirm.FlowName, result.Ok ? Did.Ran : Did.Failed, $"{confirm.Card.Title}: {result.Detail}");
         if (result.Ok) errors.Remove(confirm.Card.Id);
         else errors[confirm.Card.Id] = result.Detail;
     }
@@ -206,14 +216,16 @@ internal sealed class Engine
     {
         if (!Last.LoggedIn) Last = World.Capture();
         var on = active.Contains(flow.Id);
+        Log.Add(flow, Did.Started, "Run Once, by you");
         Enqueue(flow, Section.Do, false, on, !on);
     }
 
-    public void Stop(FlowItem flow, bool quiet) => Stop(flow, quiet, true);
+    public void Stop(FlowItem flow, bool quiet) => Stop(flow, quiet, true, "you stopped it");
 
-    private void Stop(FlowItem flow, bool quiet, bool manual)
+    private void Stop(FlowItem flow, bool quiet, bool manual, string why)
     {
         var was = active.Remove(flow.Id);
+        Log.Add(flow, Did.Stopped, why);
         if (manual && Last.LoggedIn) held.Add(flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.Do);
         confirms.RemoveAll(c => c.FlowId == flow.Id && c.Card.Section == Section.Do);
@@ -238,7 +250,6 @@ internal sealed class Engine
         var missing = Catalog.Missing(flow);
         if (missing.Count > 0) return $"it is not ready to run: {missing[0]}.";
         if (!flow.Enabled) return "this flow is switched off. Tick On to let it run.";
-        if (flow.Mode == RunMode.Off) return "mode is Off, so it only runs from Run once.";
         if (active.Contains(flow.Id)) return "it is on. When matched, and Until has not tripped.";
         if (Quiet(world) && !flow.IgnoreQuiet) return "a quiet option in Settings is holding it right now.";
         if (flow.Active(Section.When).Count == 0) return flow.In(Section.When).Count == 0 ? "When is empty, so it does not start on its own." : "Every When card is off, so it does not start on its own.";
@@ -333,6 +344,7 @@ internal sealed class Engine
     {
         if (active.Contains(flow.Id)) return;
         active.Add(flow.Id);
+        Log.Add(flow, Did.Started, Eval.Because(flow, Section.When, Last, true));
         Enqueue(flow, Section.Do, false, true, false);
         if (announce && config.NotifyInChat) Plugin.Notify($"Started {flow.Name}");
     }
@@ -386,6 +398,15 @@ internal sealed class Engine
     {
         var dt = Clock - lastPump;
         lastPump = Clock;
+        for (var i = later.Count - 1; i >= 0; i--)
+        {
+            var (due, flow, card, look) = later[i];
+            if (due > Clock) continue;
+            later.RemoveAt(i);
+            if (look() is not { } wrong) continue;
+            errors[card.Id] = wrong;
+            Log.Add(flow, Did.Failed, $"{card.Title}: {wrong}");
+        }
         foreach (var run in runs.ToArray())
         {
             var flow = config.Flows.Find(f => f.Id == run.FlowId);
@@ -420,6 +441,7 @@ internal sealed class Engine
         if (run.OneShot && CardType.IsSlotted(card))
         {
             errors[card.Id] = "Skipped in a one-shot run. Slotted cards need the flow on, so they can be put back.";
+            Log.Add(flow, Did.Skipped, card.Title + ": needs the flow on, so it can be put back");
             return;
         }
 
@@ -427,6 +449,7 @@ internal sealed class Engine
         if (run.Slot && key is not null && Blocked(flow, key, out var owner))
         {
             errors[card.Id] = $"{owner} holds this with a higher priority.";
+            Log.Add(flow, Did.Skipped, $"{card.Title}: {owner} holds this with a higher priority");
             return;
         }
 
@@ -435,16 +458,20 @@ internal sealed class Engine
         {
             confirms.Add(new Confirm(flow.Id, flow.Name, card));
             errors[card.Id] = "Waiting for a yes in Prompts.";
+            Log.Add(flow, Did.Asked, card.Title + ": waiting for a yes in Prompts");
             AskSerial++;
             return;
         }
         if (!result.Ok)
         {
             errors[card.Id] = result.Detail;
+            Log.Add(flow, Did.Failed, $"{card.Title}: {result.Detail}");
             Plugin.Log.Warning("Flow \"{Name}\" card failed: {Detail}", flow.Name, result.Detail);
             return;
         }
         errors.Remove(card.Id);
+        Log.Add(flow, Did.Ran, result.Detail.Length == 0 || result.Detail == card.Title ? card.Title : $"{card.Title}: {result.Detail}");
+        if (result.Look is { } look) later.Add((Clock + TimeSpan.FromSeconds(5), flow, card, look));
         if (!run.Slot || result.SlotKey is null || result.Original is null) return;
 
         if (run.Phase == Section.After)
@@ -500,8 +527,10 @@ internal sealed class Engine
             if (!Actions.Restore(key, slot.Original, out var error))
             {
                 Plugin.Log.Warning("Flow \"{Name}\" could not restore {Key}: {Error}", flow.Name, key, error);
-                Plugin.Notify($"{flow.Name}: could not put back {key}. {error}");
+                Plugin.Notify($"{flow.Name}: could not put back {SlotName(key)}. {error}");
+                Log.Add(flow, Did.Failed, $"could not put back {SlotName(key)}: {error}");
             }
+            else Log.Add(flow, Did.PutBack, SlotName(key));
         }
     }
 
@@ -538,6 +567,23 @@ internal sealed class Engine
     {
         var args = (card.Extra ?? string.Empty).Split('\n');
         return "call:" + string.Join('\n', [card.Value.Trim(), .. args[..^1]]);
+    }
+
+    // A slot key in words, for the log.
+    private static string SlotName(string key)
+    {
+        var bits = key.Split(':');
+        return bits[0] switch
+        {
+            "setting" => "game setting " + bits[^1],
+            "status" => "online status",
+            "glamour" => "your look",
+            "penumbra" => "Penumbra mod " + key["penumbra:".Length..],
+            "yesalready" => bits.Length > 1 ? "YesAlready " + bits[1] : "YesAlready",
+            "pandora" => "Pandora's Box " + bits[^1],
+            "call" => key["call:".Length..].Split('\n')[0],
+            _ => key,
+        };
     }
 
     public static string? SlotKey(Card card) => card.Type switch

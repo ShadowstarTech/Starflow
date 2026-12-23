@@ -4,7 +4,8 @@ using Dalamud.Game.Config;
 
 namespace Starflow;
 
-internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false);
+// Look is asked again a few seconds later, and says what went wrong, or null.
+internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false, Func<string?>? Look = null);
 
 internal static class Actions
 {
@@ -153,7 +154,10 @@ internal static class Actions
     private static ActResult PluginSet(Card card)
     {
         var ok = Bridges.SetPlugin(card.Value, card.Flag, !card.Permanent, out var error);
-        return new ActResult(ok, ok ? card.Label : error);
+        var (name, want) = (card.Value, card.Flag);
+        // Dalamud takes a moment, and another plugin can stand in the way.
+        return new ActResult(ok, ok ? card.Label : error, Look: () =>
+            Bridges.FindPlugin(name) is { } now && now.Loaded != want ? $"{name} is still {(want ? "off" : "on")}. Something refused or blocked it." : null);
     }
 
     private static ActResult Glamour(Card card)

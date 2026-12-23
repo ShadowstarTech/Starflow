@@ -12,6 +12,8 @@ internal static class Speech
     private static Thread? worker;
     private static volatile bool broken;
 
+    public static bool Available => !broken && Type.GetTypeFromProgID("SAPI.SpVoice") is not null;
+
     public static bool Say(string text, int volume, out string error)
     {
         error = string.Empty;

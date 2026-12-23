@@ -5,7 +5,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace Starflow.Windows;
 
-// The + add list: a search box, recently used cards, then every card under its group heading.
+// The + Add list: a search box, recently used cards, then every card under its group heading.
 public sealed partial class MainWindow
 {
     private const int RecentMax = 6;
@@ -26,12 +26,24 @@ public sealed partial class MainWindow
             return;
         }
 
+        var popular = condition && addSearch.Trim().Length > 0 ? PopularPicks.Find(addSearch, IsShared) : [];
         var rowHeight = ImGui.GetTextLineHeightWithSpacing();
-        ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(420, (hits.Count + 8) * rowHeight)), false);
+        ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(420, (hits.Count + popular.Count + 8) * rowHeight)), false);
         if (addSearch.Trim().Length > 0)
         {
-            if (hits.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word.");
+            if (hits.Count + popular.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word.");
             foreach (var desc in hits) AddRow(cfg, flow, section, desc, true);
+            foreach (var pick in popular)
+            {
+                if (ImGui.Selectable($"{pick.Label}##{pick.Function}"))
+                {
+                    PopularPicks.Use(AddCard(cfg, flow, section, CardType.PluginRead), pick);
+                    cfg.Save();
+                    ImGui.CloseCurrentPopup();
+                }
+                ImGui.SameLine(260);
+                ImGui.TextDisabled("Plugin Status, ready to go");
+            }
             if (hits.Count > 0) ImGui.TextDisabled("Enter adds the first one.");
         }
         else
@@ -75,7 +87,7 @@ public sealed partial class MainWindow
         ImGui.TextDisabled(showGroup && desc.Group.Length > 0 ? $"{desc.Hint}  ·  {desc.Group}" : desc.Hint);
     }
 
-    private void AddCard(Configuration cfg, FlowItem flow, Section section, string type)
+    private Card AddCard(Configuration cfg, FlowItem flow, Section section, string type)
     {
         var card = Catalog.Make(section, type);
         flow.Cards.Add(card);
@@ -85,5 +97,6 @@ public sealed partial class MainWindow
         cfg.RecentCards.Insert(0, type);
         if (cfg.RecentCards.Count > 12) cfg.RecentCards.RemoveRange(12, cfg.RecentCards.Count - 12);
         cfg.Save();
+        return card;
     }
 }

@@ -41,6 +41,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly AskWindow askWindow;
     private readonly HelpWindow helpWindow;
     private readonly PluginsWindow pluginsWindow;
+    private readonly ActivityWindow activityWindow;
     private bool paused;
     private TimeSpan? pauseUntil;
     private int askSeen;
@@ -50,22 +51,26 @@ public sealed class Plugin : IDalamudPlugin
         Instance = this;
         Configuration = Configuration.Load();
         if (Configuration.PollSec <= 0) Configuration.PollSec = 0.4f;
+        Backups.Daily(Configuration);
         Engine = new Engine(Configuration);
         Eval.PluginLoaded = Bridges.PluginLoaded;
         Eval.PluginFind = Bridges.FindPlugin;
         Eval.PluginAnswer = Bridges.CardAnswer;
         Eval.PluginEvent = Bridges.Events.Last;
+        Eval.EmotesWatched = () => EmoteWatch.Available;
 
         mainWindow = new MainWindow(this);
         configWindow = new ConfigWindow(this);
         askWindow = new AskWindow(this);
         helpWindow = new HelpWindow(this);
         pluginsWindow = new PluginsWindow(this, mainWindow);
+        activityWindow = new ActivityWindow(this);
         WindowSystem.AddWindow(mainWindow);
         WindowSystem.AddWindow(configWindow);
         WindowSystem.AddWindow(askWindow);
         WindowSystem.AddWindow(helpWindow);
         WindowSystem.AddWindow(pluginsWindow);
+        WindowSystem.AddWindow(activityWindow);
 
         foreach (var name in OwnCommands.Names)
         {
@@ -106,12 +111,15 @@ public sealed class Plugin : IDalamudPlugin
         foreach (var name in commandsAdded) CommandManager.RemoveHandler(name);
     }
 
+    public IReadOnlyList<string> CommandNames => commandsAdded;
     public bool IsPaused => paused;
     public void ToggleConfig() => configWindow.Toggle();
     public void ToggleMain() => mainWindow.Toggle();
     public void ToggleHelp() => helpWindow.Toggle();
     public void TogglePlugins() => pluginsWindow.Toggle();
     public void OpenHelp(string tab) => helpWindow.Show(tab);
+    public void OpenActivity(FlowItem? flow) => activityWindow.Show(flow);
+    public void OpenCheck() => activityWindow.ShowCheck();
     public void OpenAsk() => askWindow.IsOpen = true;
     public void OpenFlow(string id) { mainWindow.OpenFlow(id); }
 
@@ -142,6 +150,7 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         RememberCharacter();
+        Backups.Daily(Configuration);
         if (paused) return;
         Bridges.SyncEvents(Configuration.Flows);
         Engine.Tick(false);
@@ -158,7 +167,7 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     // Runs before each check. Keeps the list of characters seen for the Character card's picker, and,
-    // with "Remember on/off per character", switches flows to how they were left on this character.
+    // with "Remember On and Off per Character", switches flows to how they were left on this character.
     private void RememberCharacter()
     {
         var player = ObjectTable.LocalPlayer;
@@ -233,11 +242,13 @@ public sealed class Plugin : IDalamudPlugin
                 Notify("/fl stop Name — After, then revert");
                 Notify("/fl why Name — conditions");
                 Notify("/fl dry Name — Do list");
-                Notify("/fl now | zone | plugins | pause | resume | prompts | config");
+                Notify("/fl now | zone | plugins | log | check | pause | resume | prompts | config");
                 helpWindow.IsOpen = true;
                 break;
             case "config": ToggleConfig(); break;
             case "plugins": TogglePlugins(); break;
+            case "log" or "activity": OpenActivity(null); break;
+            case "check": OpenCheck(); break;
             case "zone" or "where":
             {
                 Engine.Tick(true);

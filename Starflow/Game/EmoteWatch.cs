@@ -24,6 +24,7 @@ internal static class EmoteWatch
     private static List<string>? pickList;
 
     public static bool Available => hook is not null;
+    public static int Seen { get; private set; }
 
     public static void Start()
     {
@@ -102,6 +103,7 @@ internal static class EmoteWatch
     {
         try
         {
+            Seen++;
             var me = Plugin.ObjectTable.LocalPlayer;
             if (me is not null)
             {

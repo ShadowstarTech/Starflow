@@ -16,6 +16,8 @@ internal static class ChatWatch
     private static readonly List<(DateTime At, string Channel, string Sender, string Text, bool Mine)> lines = [];
     private static readonly object gate = new();
 
+    public static int Seen { get; private set; }
+
     public static void Start() => Plugin.Chat.ChatMessage += OnMessage;
 
     public static void Stop()
@@ -63,6 +65,7 @@ internal static class ChatWatch
         try
         {
             var type = msg.LogKind;
+            Seen++;
             if (type == XivChatType.Damage && msg.TargetKind == XivChatRelationKind.LocalPlayer)
             {
                 HurtAt = DateTime.UtcNow;
