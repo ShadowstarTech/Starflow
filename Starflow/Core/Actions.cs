@@ -17,8 +17,12 @@ internal static class Actions
             {
                 CardType.Command => Tokens.HeadIsToken(card.Value) ? new ActResult(false, "The command word has to be typed, not a token.") : Cmd(Tokens.Fill(card.Value, world)),
                 CardType.Wait => new ActResult(true, "Wait"),
-                CardType.Notice => Note(Tokens.Fill(card.Value, world)),
+                CardType.Notice => Note(card, Tokens.Fill(card.Value, world).Trim()),
+                CardType.Toast => Show(Tokens.Fill(card.Value, world).Trim(), text => Alerts.Toast(text, card.Option)),
+                CardType.Banner => Show(Tokens.Fill(card.Value, world).Trim(), text => Banner.Show(text, card.Option, card.Number)),
+                CardType.Flash => Flash(world),
                 CardType.Sound => PlaySound(card),
+                CardType.Answer => Answers.Command(card, world, out var e4) is { } answer ? Cmd(answer) : new ActResult(false, e4),
                 CardType.SearchComment => Cmd(ChatSender.Comment(Tokens.Fill(card.Value, world))),
                 CardType.Setting => SetOption(card),
                 CardType.Online => SetStatus(card, world),
@@ -132,11 +136,25 @@ internal static class Actions
         return new ActResult(true, $"<se.{card.Number}>");
     }
 
-    private static ActResult Note(string text)
+    private static ActResult Note(Card card, string text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return new ActResult(false, "Empty notice.");
-        Plugin.Notify(text.Trim());
+        if (text.Length == 0) return new ActResult(false, "Empty notice.");
+        if (!Plugin.Instance.Configuration.NotifyInChat) return new ActResult(true, "Chat Notices is off in Settings, so nothing was printed.");
+        Alerts.Print(text, card.Option, card.Flag);
         return new ActResult(true, text);
+    }
+
+    private static ActResult Show(string text, Action<string> show)
+    {
+        if (text.Length == 0) return new ActResult(false, "Nothing to show.");
+        show(text);
+        return new ActResult(true, text);
+    }
+
+    private static ActResult Flash(World world)
+    {
+        Alerts.Flash();
+        return new ActResult(true, world.Has("Background") ? "Flashed the taskbar" : "The game is in front, so there was nothing to flash");
     }
 
     private static ActResult Leave(Card card, string command, bool confirmed)

@@ -22,6 +22,12 @@ internal static class BasicCards
             Start = c => c.WaitMs = 500,
             Chip = c => c.WaitMs <= 0 ? "Wait" : $"Wait {c.WaitMs} ms",
         },
+        CardInfo.Do(CardType.Answer, "Answer or Refuse", "Accept or decline a party invite, ready check, refuse duels", Group) with
+        {
+            Start = c => c.Option = Answers.Decline,
+            Chip = c => Answers.Name(c.Option) + (Answers.TakesNames(c.Option) ? From(c.Extra) : string.Empty),
+            Typed = TypedText.Names,
+        },
         CardInfo.Do(CardType.Setting, "Game Setting", "A system or UI option", Group) with
         {
             Start = c => { c.Option = "System"; c.Value = "SoundMaster"; c.Extra = "100"; },

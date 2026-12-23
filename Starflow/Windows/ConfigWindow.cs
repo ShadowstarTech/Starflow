@@ -58,6 +58,10 @@ public sealed class ConfigWindow : Window
             cfg.PromptSound = Math.Clamp(sound, 0, 16);
             changed = true;
         }
+        ImGui.Separator();
+        ImGui.TextDisabled("When you come back from Away, or from another window:");
+        changed |= Flag("Show the Tells I Missed", cfg.MissedBox, v => cfg.MissedBox = v);
+        ImGui.TextWrapped("While you are set to Busy the game turns tells away, so none reach you or Starflow.");
         ImGui.SameLine();
         if (ImGui.SmallButton("Play") && cfg.PromptSound > 0) Alerts.Sound(cfg.PromptSound);
         ImGui.TextDisabled("The sound plays only for you.");

@@ -25,6 +25,9 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IGameConfig GameConfig { get; private set; } = null!;
     [PluginService] internal static IBuddyList BuddyList { get; private set; } = null!;
+    [PluginService] internal static IDutyState Duty { get; private set; } = null!;
+    [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
+    [PluginService] internal static INotificationManager Notifications { get; private set; } = null!;
     [PluginService] internal static IToastGui Toast { get; private set; } = null!;
     [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
 
@@ -42,6 +45,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly HelpWindow helpWindow;
     private readonly PluginsWindow pluginsWindow;
     private readonly ActivityWindow activityWindow;
+    private readonly MissedWindow missedWindow;
     private bool paused;
     private TimeSpan? pauseUntil;
     private int askSeen;
@@ -65,12 +69,14 @@ public sealed class Plugin : IDalamudPlugin
         helpWindow = new HelpWindow(this);
         pluginsWindow = new PluginsWindow(this, mainWindow);
         activityWindow = new ActivityWindow(this);
+        missedWindow = new MissedWindow(this);
         WindowSystem.AddWindow(mainWindow);
         WindowSystem.AddWindow(configWindow);
         WindowSystem.AddWindow(askWindow);
         WindowSystem.AddWindow(helpWindow);
         WindowSystem.AddWindow(pluginsWindow);
         WindowSystem.AddWindow(activityWindow);
+        WindowSystem.AddWindow(missedWindow);
 
         foreach (var name in OwnCommands.Names)
         {
@@ -80,6 +86,7 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
+        PluginInterface.UiBuilder.Draw += Banner.Draw;
         PluginInterface.UiBuilder.OpenConfigUi += ToggleConfig;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMain;
         Framework.Update += OnFramework;
@@ -87,6 +94,7 @@ public sealed class Plugin : IDalamudPlugin
         ClientState.Logout += OnLogout;
         ChatWatch.Start();
         EmoteWatch.Start();
+        GameWatch.Start();
 
         if (Configuration.OpenUiOnLoad) mainWindow.IsOpen = true;
     }
@@ -102,9 +110,12 @@ public sealed class Plugin : IDalamudPlugin
         ClientState.Logout -= OnLogout;
         ChatWatch.Stop();
         EmoteWatch.Stop();
+        GameWatch.Stop();
         Speech.Stop();
         Bridges.Events.Dispose();
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
+        PluginInterface.UiBuilder.Draw -= Banner.Draw;
+        Banner.Stop();
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMain;
         WindowSystem.RemoveAllWindows();
@@ -120,6 +131,7 @@ public sealed class Plugin : IDalamudPlugin
     public void OpenHelp(string tab) => helpWindow.Show(tab);
     public void OpenActivity(FlowItem? flow) => activityWindow.Show(flow);
     public void OpenCheck() => activityWindow.ShowCheck();
+    public void CameBack() => missedWindow.Back();
     public void OpenAsk() => askWindow.IsOpen = true;
     public void OpenFlow(string id) { mainWindow.OpenFlow(id); }
 
@@ -145,6 +157,7 @@ public sealed class Plugin : IDalamudPlugin
 
         if (!ClientState.IsLoggedIn || ObjectTable.LocalPlayer is null)
         {
+            if (!ClientState.IsLoggedIn) GameWatch.LoggedOut();
             Engine.Reset();
             return;
         }

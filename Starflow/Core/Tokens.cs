@@ -54,6 +54,17 @@ public static class Tokens
         new("chatsender", "Who sent the latest chat line", w => w.LastChat?.Sender ?? string.Empty),
         new("chatmessage", "The latest chat line", w => w.LastChat?.Text ?? string.Empty),
         new("chatchannel", "Channel of the latest chat line", w => w.LastChat?.Channel ?? string.Empty),
+        new("tellsender", "Who sent the latest tell", w => w.LastTell?.Sender ?? string.Empty),
+        new("tellmessage", "What the latest tell says", w => w.LastTell?.Text ?? string.Empty),
+        new("missed", "Tells that came while you were away", w => w.MissedTells.ToString()),
+        new("missedfrom", "Who sent the missed tells", w => string.Join(", ", w.MissedFrom)),
+        new("inviter", "Who last invited or asked you", w => w.Last(Moments.Invited)?.Who ?? string.Empty),
+        new("invite", "What they invited you to, e.g. Party", w => w.Last(Moments.Invited) is { } m ? HappenedCards.Name(HappenedCards.InviteKeys, HappenedCards.InviteNames, m.What) : string.Empty),
+        new("friend", "Who last logged in or out", w => w.Last(Moments.Friend)?.Who ?? string.Empty),
+        new("partner", "Who last joined or left your party", w => w.Last(Moments.Party)?.Who ?? string.Empty),
+        new("dutypop", "The duty that last popped or started", w => w.Last(Moments.Duty)?.Who ?? string.Empty),
+        new("commends", "Commendations just received", w => Eval.CommendsWithin(w, 600).ToString()),
+        new("allcommends", "All your commendations", w => w.Commends.ToString()),
     ];
 
     public static readonly string[] Names = Array.ConvertAll(All, t => t.Name);

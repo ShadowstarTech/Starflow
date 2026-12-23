@@ -28,6 +28,7 @@ internal static class SelfCheck
             new("Commands", plugin.CommandNames.Count > 0 ? plugin.CommandNames.Count == OwnCommands.Names.Length ? true : null : false,
                 string.Join(", ", plugin.CommandNames) + (plugin.CommandNames.Count < OwnCommands.Names.Length ? " (another plugin has the rest)" : string.Empty)),
             new("Chat Messages", ChatWatch.Seen > 0 ? true : null, ChatWatch.Seen > 0 ? $"{ChatWatch.Seen} seen since Starflow loaded." : "None seen yet. Say something in any channel, then check again."),
+            new("Game Messages", GameWatch.Seen > 0 ? true : null, GameWatch.Seen > 0 ? $"{GameWatch.Seen} seen since Starflow loaded. Invites, logins, and party changes come from these." : "None seen yet."),
             new("Emotes", !EmoteWatch.Available ? false : EmoteWatch.Seen > 0 ? true : null,
                 !EmoteWatch.Available ? "The game's emote function was not found, likely after a patch. Emote cards wait for a Starflow update; a Chat card on the emote channel still works."
                 : EmoteWatch.Seen > 0 ? $"{EmoteWatch.Seen} seen since Starflow loaded." : "Ready, none seen yet. Use /wave, then check again."),

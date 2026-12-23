@@ -84,6 +84,9 @@ internal static class ChatWatch
                 || (me.Length > 0 && (name.Equals(me, StringComparison.OrdinalIgnoreCase) || sender.TextValue.EndsWith(me, StringComparison.OrdinalIgnoreCase)));
             if (type == XivChatType.Echo) name = string.Empty;
             var text = message.TextValue;
+            // Answering a tell means you saw them.
+            if (type == XivChatType.TellOutgoing) GameWatch.Moments.SeenMissed();
+            else if (type == XivChatType.TellIncoming && !mine) GameWatch.Moments.TellFrom(name, text, DateTime.UtcNow);
             lock (gate)
             {
                 lines.Add((DateTime.UtcNow, channel, name, text, mine));

@@ -25,6 +25,8 @@ public sealed class Configuration : IPluginConfiguration
     // When a flow waits for a yes: a toast, and a chat sound effect (1-16, 0 for none).
     public bool PromptToast { get; set; } = true;
     public int PromptSound { get; set; }
+    // A box with the tells that came while you were Away or in another window, once you are back.
+    public bool MissedBox { get; set; }
     // Saved search comments to pick from on the Search comment card.
     public List<string> CommentTemplates { get; set; } = [];
     // Characters seen logged in, as First Last@HomeWorld, for the Character card's picker.

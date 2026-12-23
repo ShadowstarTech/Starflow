@@ -65,6 +65,14 @@ public static class CardType
     public const string PartyDown = "party-down";
     public const string Chat = "chat";
     public const string Character = "character";
+    public const string Tell = "tell";
+    public const string MissedTells = "missed-tells";
+    public const string Invited = "invited";
+    public const string Friend = "friend";
+    public const string PartyChange = "party-change";
+    public const string Arrived = "arrived";
+    public const string Commended = "commended";
+    public const string DutyMoment = "duty-moment";
 
     public const string Command = "command";
     public const string Wait = "wait";
@@ -87,6 +95,10 @@ public static class CardType
     public const string Emote = "emote";
     public const string PluginControl = "plugin-control";
     public const string Speak = "speak";
+    public const string Toast = "toast";
+    public const string Banner = "banner";
+    public const string Flash = "flash";
+    public const string Answer = "answer";
     public const string PluginRead = "plugin-read";
     public const string PluginSetting = "plugin-setting";
     public const string PluginEvent = "plugin-event";

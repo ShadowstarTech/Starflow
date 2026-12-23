@@ -27,6 +27,8 @@
     <Compile Include="..\Starflow\Sharing\WebhookText.cs" Link="Source\WebhookText.cs" />
     <Compile Include="..\Starflow\Core\Vitals.cs" Link="Source\Vitals.cs" />
     <Compile Include="..\Starflow\Core\ActivityLog.cs" Link="Source\ActivityLog.cs" />
+    <Compile Include="..\Starflow\Core\Moments.cs" Link="Source\Moments.cs" />
+    <Compile Include="..\Starflow\Core\Answers.cs" Link="Source\Answers.cs" />
     <Compile Include="..\Starflow\Core\Trash.cs" Link="Source\Trash.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

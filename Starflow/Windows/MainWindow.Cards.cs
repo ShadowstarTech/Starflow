@@ -243,21 +243,6 @@ public sealed partial class MainWindow
 
             case CardType.Command: EditCommand(cfg, flow, card, here); break;
             case CardType.Wait: Int(cfg, "Milliseconds", card.WaitMs, v => card.WaitMs = Math.Max(0, v)); break;
-            case CardType.Sound:
-            {
-                var effect = Math.Clamp(card.Number, 1, 16);
-                if (ImGui.SliderInt("Sound", ref effect, 1, 16, "<se.%d>")) { card.Number = effect; cfg.Save(); }
-                ImGui.SameLine();
-                if (ImGui.SmallButton("Play")) Alerts.Sound(effect);
-                ImGui.TextDisabled("Plays only for you.");
-                ImGui.TextDisabled($"For others to hear it, use a Command card that sends <se.{effect}> in party or a linkshell.");
-                break;
-            }
-            case CardType.Notice:
-                Text(cfg, "Text", v => card.Value = v, card.Value, "Entered {zone}");
-                ImGui.TextDisabled("Only you see it, in your chat log.");
-                TokenHint(card.Value, here);
-                break;
             case CardType.SearchComment:
                 Text(cfg, "Comment", v => card.Value = v, card.Value, "In {zone} on {world}");
                 if (cfg.CommentTemplates.Count > 0) Pick(cfg, "Templates", cfg.CommentTemplates, v => card.Value = v);
@@ -306,7 +291,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.Webhook: EditWebhook(cfg, card, here); break;
             default:
-                if (!EditPluginCard(cfg, card, here)) EditReaction(cfg, card, here);
+                if (!EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here)) EditReaction(cfg, card, here);
                 break;
         }
     }

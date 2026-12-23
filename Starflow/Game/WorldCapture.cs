@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Enums;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.UI.Info;
 using Lumina.Excel.Sheets;
 using GameCharacter = FFXIVClientStructs.FFXIV.Client.Game.Character.Character;
 
@@ -33,7 +34,8 @@ public sealed partial class World
         uint territoryId = Plugin.ClientState.TerritoryType;
         var territory = Plugin.DataManager.GetExcelSheet<TerritoryType>().GetRowOrDefault(territoryId);
         var intended = territory?.TerritoryIntendedUse.RowId ?? 0;
-        var party = Plugin.PartyList.Length;
+        // The party list leaves out a cross-world party that is not in a duty.
+        var party = Math.Max(Plugin.PartyList.Length, InfoProxyCrossRealm.IsCrossRealmParty() ? InfoProxyCrossRealm.GetPartyMemberCount() : 0);
         var now = DateTime.Now;
         var eorzeaSeconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 144 / 7 / 1000;
         var eorzeaHour = (int)(eorzeaSeconds / 3600 % 24);
@@ -85,6 +87,8 @@ public sealed partial class World
         Add("Housing", Flag(ConditionFlag.UsingHousingFunctions) || places.Contains("Housing"));
         Add("WeaponDrawn", player?.StatusFlags.HasFlag(StatusFlags.WeaponOut) == true);
         Add("InParty", party > 1);
+        Add("PartyLeader", party > 1 && LeadsParty(player));
+        Add("Background", GameWatch.InBackground());
         Add("HasTarget", Plugin.TargetManager.Target is not null);
         Add("Emoting", Flag(ConditionFlag.Emoting));
         Add("Accessory", accessory.Length > 0);
@@ -99,6 +103,19 @@ public sealed partial class World
         Add("PluginBusy", busyPlugins.Count > 0);
         foreach (var place in places) states.Add(place);
 
+        var worldName = world?.Name.ToString() ?? string.Empty;
+        var zoneName = territory?.PlaceName.ValueNullable?.Name.ToString() ?? territoryId.ToString();
+        var commends = (int)Plugin.PlayerState.PlayerCommendations;
+        if (logged)
+        {
+            var at = DateTime.UtcNow;
+            var key = $"{player!.Name.TextValue}@{home?.Name.ToString()}";
+            GameWatch.Moments.At(key, worldName, territoryId, zoneName, states.Contains("BetweenAreas"), at);
+            GameWatch.Moments.Commends(commends, at);
+            if (GameWatch.Moments.SetAway(states.Contains("Background") || player.OnlineStatus.RowId is BusyStatus or AwayStatus)) Plugin.Instance.CameBack();
+            GameWatch.Friends();
+        }
+
         var (weatherId, weather) = ReadWeather();
         var (before, next, nextMinutes) = ReadForecast(territory);
         var inDuty = states.Contains("InDuty");
@@ -111,9 +128,9 @@ public sealed partial class World
             Now = now,
             LoggedIn = logged,
             TerritoryId = territoryId,
-            TerritoryName = territory?.PlaceName.ValueNullable?.Name.ToString() ?? territoryId.ToString(),
+            TerritoryName = zoneName,
             RegionName = territory?.PlaceNameRegion.ValueNullable?.Name.ToString() ?? string.Empty,
-            WorldName = world?.Name.ToString() ?? string.Empty,
+            WorldName = worldName,
             DataCenterName = world?.DataCenter.ValueNullable?.Name.ToString() ?? string.Empty,
             HomeWorldName = home?.Name.ToString() ?? string.Empty,
             JobAbbr = job?.Abbreviation.ToString() ?? string.Empty,
@@ -156,7 +173,22 @@ public sealed partial class World
             Chat = ChatWatch.Recent(),
             Emotes = EmoteWatch.Recent(),
             BusyPlugins = busyPlugins,
+            Happened = GameWatch.Moments.Recent(DateTime.UtcNow),
+            MissedTells = GameWatch.Moments.MissedTells,
+            MissedFrom = [.. GameWatch.Moments.MissedFrom],
+            Commends = commends,
         };
+    }
+
+    // Rows in the game's OnlineStatus sheet.
+    private const uint BusyStatus = 12;
+    private const uint AwayStatus = 17;
+
+    private static bool LeadsParty(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter? player)
+    {
+        if (InfoProxyCrossRealm.IsCrossRealmParty()) return InfoProxyCrossRealm.IsLocalPlayerPartyLeader();
+        var index = (int)Plugin.PartyList.PartyLeaderIndex;
+        return player is not null && index >= 0 && index < Plugin.PartyList.Length && Plugin.PartyList[index]?.EntityId == player.EntityId;
     }
 
     private static bool Flag(ConditionFlag flag) => Plugin.Condition[flag];

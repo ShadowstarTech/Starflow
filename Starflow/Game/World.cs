@@ -94,6 +94,24 @@ public sealed partial class World
     // Other plugins that report they are in the middle of a run (AutoRetainer, Artisan, vnavmesh, ...).
     public List<string> BusyPlugins { get; init; } = [];
 
+    // Invites, logins, arrivals, and the like, in the last ten minutes.
+    public List<Moment> Happened { get; init; } = [];
+    // Tells that came while you were Away or the game was behind another window, and who sent them.
+    public int MissedTells { get; init; }
+    public List<string> MissedFrom { get; init; } = [];
+    // Player commendations in all.
+    public int Commends { get; init; }
+
+    public Moment? Last(string kind, string? what = null)
+    {
+        Moment? newest = null;
+        foreach (var moment in Happened)
+        {
+            if (moment.Kind == kind && (what is null || moment.What == what) && (newest is null || moment.AgeSec <= newest.AgeSec)) newest = moment;
+        }
+        return newest;
+    }
+
     public EmoteLine? LastEmoteOnMe
     {
         get
@@ -120,17 +138,18 @@ public sealed partial class World
         }
     }
 
-    public ChatLine? LastChat
+    // The latest line from someone else.
+    public ChatLine? LastChat => LatestChat(null);
+    public ChatLine? LastTell => LatestChat("tell");
+
+    private ChatLine? LatestChat(string? channel)
     {
-        get
+        ChatLine? newest = null;
+        foreach (var line in Chat)
         {
-            ChatLine? newest = null;
-            foreach (var line in Chat)
-            {
-                if (!line.Mine && (newest is null || line.AgeSec < newest.AgeSec)) newest = line;
-            }
-            return newest;
+            if (!line.Mine && (channel is null || line.Channel == channel) && (newest is null || line.AgeSec < newest.AgeSec)) newest = line;
         }
+        return newest;
     }
 }
 
