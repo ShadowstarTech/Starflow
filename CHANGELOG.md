@@ -4,6 +4,18 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+## [0.0.4.2] - 2026-12-24
+
+- New Do cards: Custom Title, Mount, and Fashion Accessory. The Sound card also plays the game's menu sounds and your own files
+- Custom Title: a title over your name with its own color and glow, above or below. Starflow draws it for you alone, or Honorific shows it when that plugin is on. The old one comes back when the flow stops
+- Mount and Fashion Accessory work like the Minion card: bring out one, a random one from all of yours or a list, or put it away
+- Sound: your own .wav, .mp3, or .wma file with a volume and a Preview button. The path stays on your PC, so Publish and share codes leave it out
+- New When card, Chance: true some of the time. It rolls once each time the other cards come true, or again every so often
+- A Wait card can take a random length between two times
+- Nearby Player can look for someone with or without an effect, or targeting a player you name. Neither is read in PvP
+- Help has a Controlling Other Plugins tab
+- Four more shared flows: Venue Host Comment, Venue Lights and Music, Venue Title, and Party Finder Text Keeper
+- Self-check covers mounts, fashion accessories, and Honorific
 - Undo and Redo at the top of the window, for the last 50 changes: deleted, moved, added, or edited cards, flows, and folders. Turning a flow on or off is left alone
 - New When card, Game Window: the inventory, map, Party Finder, market board, or any other game window is open. Open Now lists the ones on screen
 - Command cards have a Repeat tick. The number of times and the time between them show once it is on

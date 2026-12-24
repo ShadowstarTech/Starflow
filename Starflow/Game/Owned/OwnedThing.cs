@@ -69,8 +69,11 @@ internal abstract class OwnedThing
     {
         error = string.Empty;
         var now = Out();
+        // Halfway through a change, what is out is still the flow's doing. The rest of the change is dropped.
+        var halfway = swap is not null;
+        swap = null;
         if (!uint.TryParse(original, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id == now) return true;
-        return (OnlyUntouched && left != now) || Change(now, id, out error);
+        return (OnlyUntouched && !halfway && left != now) || Change(now, id, out error);
     }
 
     private bool Change(uint now, uint goal, out string error)

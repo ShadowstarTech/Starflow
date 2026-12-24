@@ -68,7 +68,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
   <tr>
     <td width="33%" valign="top">
       <h3>🧭 Conditions</h3>
-      Zone, duty, housing address, party, job, role, level, character, world, schedule, clock, weather, mount, nearby players, online status, target and more. Match all or any, and negate any card.
+      Zone, duty, housing address, party, job, role, level, character, world, schedule, clock, weather, mount, nearby players, online status, target, a roll of the dice and more. Match all or any, and negate any card.
     </td>
     <td width="33%" valign="top">
       <h3>⚡ Reactions</h3>
@@ -76,13 +76,13 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td width="33%" valign="top">
       <h3>🎛️ Actions</h3>
-      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Moodles, Lifestream travel, and webhooks. Alerts as a toast, a banner, a sound, speech, or a flashing taskbar.
+      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Moodles, a title over your name, minions, mounts, Lifestream travel, and webhooks. Alerts as a toast, a banner, a game sound or your own file, speech, or a flashing taskbar.
     </td>
   </tr>
   <tr>
     <td valign="top">
       <h3>↩️ Revert</h3>
-      What a flow changed goes back when it ends: settings, status, glamour, mods and plugin switches. Flows can also wait while another plugin is busy. Priority decides who wins when two flows want the same thing.
+      What a flow changed goes back when it ends: settings, status, glamour, mods, titles and plugin switches. Flows can also wait while another plugin is busy. Priority decides who wins when two flows want the same thing.
     </td>
     <td valign="top">
       <h3>🔗 Share Codes</h3>
@@ -126,7 +126,8 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
 ![Moodles](https://img.shields.io/badge/Moodles-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Random](https://img.shields.io/badge/Random_picks-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Nearby](https://img.shields.io/badge/People_and_places-✔-2ea043?style=flat-square&labelColor=0b0c0e)
-![Honorific](https://img.shields.io/badge/Honorific_titles-planned-8b929b?style=flat-square&labelColor=0b0c0e)
+![Titles](https://img.shields.io/badge/Custom_titles-✔-2ea043?style=flat-square&labelColor=0b0c0e)
+![Sounds](https://img.shields.io/badge/Your_own_sounds-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 
 </details>
 
@@ -161,7 +162,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 | Section | What it is |
 |:--|:--|
 | **When** | Conditions. All or any. A card can be set to Not. Right-click any card to copy, duplicate, or move it. Empty means the flow stays off. |
-| **Do** | What runs on the way in, in order. A command repeats up to 30 times. Wait delays the next card; When and Until are still checked. |
+| **Do** | What runs on the way in, in order. A command repeats up to 30 times. Wait delays the next card, for a set or a random time; When and Until are still checked. |
 | **Until** | Optional. Ends the flow while When is still true. It stays off until When goes false. |
 | **After** | What runs on the way out, every time. |
 
@@ -169,7 +170,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 <summary><b>Every Condition, Reaction and Action</b></summary>
 <br>
 
-**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
+**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing (with or without an effect, or targeting someone you name), a chance in percent, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
 
 **Just happened:** a tell, tells you missed, an invite or request, a friend logging in or out, party changes, arriving in a zone or world or logging in, commendations, and the queue popping or a duty starting, completing, or wiping. While you're Busy the game turns tells away, so those can't be counted.
 
@@ -177,7 +178,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 
 **Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
 
-**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a minion (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a chat sound only you hear (`<se.1>` to `<se.16>`), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
+**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
 
 Do and After cards can run all of them, or one picked at random.
 
@@ -189,7 +190,7 @@ Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {wor
 <summary><b>Revert, Priority and Card Switches</b></summary>
 <br>
 
-**Revert** runs after After and puts things back the way they were: game settings, online status, Glamourer, Penumbra mods, Moodles, minions, and plugins or collections a flow turned on or off. An After card that writes the same thing wins. **Keep** leaves it, for the flow or one card. Higher priority wins a slot; the first owner's original is what comes back.
+**Revert** runs after After and puts things back the way they were: game settings, online status, Glamourer, Penumbra mods, Moodles, titles, minions, mounts, fashion accessories, and plugins or collections a flow turned on or off. An After card that writes the same thing wins. **Keep** leaves it, for the flow or one card. Higher priority wins a slot; the first owner's original is what comes back.
 
 Each card has a small on/off box. Untick it to keep the card but skip it: it shows greyed out and struck through, and the flow runs as if it were not there. Right-click a card to switch it too. A card can also take a short description; the card shows that in place of its label, and hovering shows both.
 
@@ -197,7 +198,7 @@ Each card has a small on/off box. Untick it to keep the card but skip it: it sho
 
 Collections use `/xlenablecollection` and `/xldisablecollection`. Dalamud may refuse to toggle a plugin that sits in more than one collection.
 
-Nothing runs on the title screen. Logging out drops the queue; a half-sent macro does not resume. Quiet options hold flows in combat, cutscenes, duties, zone lines, while targeting or targeted, or while emoting; a flow can ignore them. Prompt mode can show a toast and play a sound when a flow waits for a yes. Settings can remember which flows are on for each character.
+At the title screen and character select, only flows that ask for it run. Logging out drops the queue; a half-sent macro does not resume. Quiet options hold flows in combat, cutscenes, duties, zone lines, while targeting or targeted, or while emoting; a flow can ignore them. Prompt mode can show a toast and play a sound when a flow waits for a yes. Settings can remember which flows are on for each character.
 
 </details>
 
@@ -214,7 +215,7 @@ The game settings list sticks to options a person would set. Game bookkeeping, s
 
 Templates and imports come in switched off. Import AndThen and StatusShift rules from the **Import** button.
 
-**Copy Code** makes one short `SF1.` line for a post or message; paste it into **Import** to bring the flow in. Webhook URLs are left out of codes.
+**Copy Code** makes one short `SF1.` line for a post or message; paste it into **Import** to bring the flow in. Webhook URLs and paths to your sound files are left out of codes.
 
 Flows shared by Shadowstar.tech and other players are in [flows](flows). In game, **Templates → Shared Flows from GitHub...** lists them under headings, with a search; pick one to preview it, then **Add**. Starflow reads that list from GitHub only when you open it. Read a flow through before turning it on.
 
@@ -257,7 +258,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 61 files
+│   └── … 65 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -270,7 +271,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 19 files
+│   └── … 22 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -284,7 +285,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 95%" src="https://img.shields.io/badge/roadmap-21%2F22%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 95%</code>
+<img alt="Roadmap 100%" src="https://img.shields.io/badge/roadmap-24%2F24%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 100%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -306,10 +307,12 @@ Starflow/
 - [x] Moodles cards and savestate
 - [x] Activity log, deleted flows, and daily backups
 - [x] Shared flow library with search
-- [ ] Honorific titles
+- [x] Custom titles, drawn by Starflow or set in Honorific
 - [x] Random picks, cooldowns, and holds before starting and stopping
 - [x] Nearby players, crowds, spots, and fishing holes
 - [x] Minion and player action cards
+- [x] Mounts, fashion accessories, and your own sound files
+- [x] Chance, and waits of a random length
 <!-- ROADMAP:END -->
 
 ## 📦 Releases
@@ -317,7 +320,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Undo and Redo at the top of the window, for the last 50 changes: deleted, moved, added, or edited cards, flows, and folders. Turning a flow on or off is left alone | 27 |
+| `0.0.4.2` | 2026-12-24 | New Do cards: Custom Title, Mount, and Fashion Accessory. The Sound card also plays the game's menu sounds and your own files | 37 |
 | `0.0.4.1` | 2026-12-23 | Random picks: run one of a flow's Do or After cards at random each time, with a chance for each card. Click All of These next to Do to switch | 14 |
 | `0.0.4.0` | 2026-12-23 | Alerts for what just happened: a tell, an invite, a friend logging in, party changes, arriving somewhere, commendations, and duty pops, each its own When card | 24 |
 <!-- AUTO:CHANGELOG:END -->
@@ -341,7 +344,7 @@ Not by default. When a flow ends, Revert puts back what it changed. Tick <b>Keep
 <details>
 <summary><b>Which plugins does it need?</b></summary>
 <br>
-None to run. Glamourer, Penumbra, Moodles and Lifestream cards light up when those plugins are loaded. Any other plugin can be driven through the functions it shares, or its own slash commands on a Command card.
+None to run. Glamourer, Penumbra, Moodles, Honorific and Lifestream cards light up when those plugins are loaded. Any other plugin can be driven through the functions it shares, or its own slash commands on a Command card.
 </details>
 
 <details>
