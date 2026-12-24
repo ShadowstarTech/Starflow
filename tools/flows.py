@@ -83,6 +83,8 @@ def needs(flow: dict) -> list[str]:
             name = value.split(".")[0]
         elif kind == "save-value" and card.get("Number") == 3:
             name = value
+        elif kind == "title" and option == "honorific":
+            name = "Honorific"
         elif kind == "plugin-control":
             name = value if option in ("open-main", "open-config") else "PandorasBox" if option == "pandora-feature" else "YesAlready"
         else:
@@ -97,7 +99,7 @@ def look(flow: dict) -> list[str]:
     notes = []
     for card in flow["Cards"]:
         kind, value = card["Type"], card.get("Value") or ""
-        text = " ".join(str(card.get(k) or "") for k in ("Value", "Option", "Extra", "Note"))
+        text = " ".join(str(card.get(k) or "") for k in ("Value", "Option", "Extra", "Detail", "Note"))
         where = f"{card['Section']}: {kind}"
         # A card Publish emptied and switched off for the next player to fill in.
         if card.get("Off") and not (value or card.get("Option") or card.get("Extra")) and (card.get("Note") or "").startswith(("Pick your own", "Write your own", "Add your own")):
@@ -110,11 +112,13 @@ def look(flow: dict) -> list[str]:
             notes.append(f"{where} {value!r}")
         elif kind == "setting":
             notes.append(f"{where} writes {value} = {card.get('Extra')}")
+        elif kind == "sound" and value:
+            notes.append(f"{where} HAS A FILE PATH: {value!r}")
         elif kind in ("chat", "emote", "nearby-name", "character", "tell", "invited", "friend"):
             notes.append(f"{where} other people can set this off, or it names someone: {text.strip()!r}")
         elif kind == "answer":
             notes.append(f"{where} answers for the player: {text.strip()!r}")
-        elif kind in ("notice", "speak", "search-comment", "toast", "banner", "save-value") and value:
+        elif kind in ("notice", "speak", "search-comment", "toast", "banner", "save-value", "title") and value:
             notes.append(f"{where} typed text: {value!r}")
         if card.get("Note"):
             notes.append(f"{where} note: {card['Note']!r}")

@@ -264,6 +264,21 @@ namespace Starflow.Tests
             Assert.Equal(["/do"], Actions.Ran);
         }
 
+        [Fact]
+        public void OnlyTheLastTitleOfAFlowIsKeptUp()
+        {
+            var (first, second) = (Card(Section.Do, CardType.Title, "One"), Card(Section.Do, CardType.Title, "Two"));
+            Flow(0, 0, first, Card(Section.Do, CardType.Wait, "", 2000), second);
+            Run(1, "Mounted");
+            Assert.Equal("One", Actions.Titled);
+            Run(5, "Mounted");
+            Assert.Equal("Two", Actions.Titled);
+            Run(1);
+            Actions.Titled = "Mine";
+            Run(1);
+            Assert.Equal("Mine", Actions.Titled);
+        }
+
         private FlowItem PointAndLaugh()
         {
             var flow = new FlowItem { Name = "Point and Laugh", Enabled = true, Mode = RunMode.Auto };
@@ -425,6 +440,7 @@ namespace Starflow
         public static ActResult Run(Card card, World world, bool confirmed = false, string by = "")
         {
             if (card.Type == CardType.Wait) return new ActResult(true, "Wait");
+            if (card.Type == CardType.Title) return new ActResult(true, card.Value, Engine.SlotKey(card), string.Empty);
             if (card.Type != CardType.Setting)
             {
                 Ran.Add(card.Type == CardType.PlayerAction ? $"{card.Value} at {PlayerActs.Find(card, world, out _)?.Name}" : Tokens.Fill(card.Value, world));
@@ -447,6 +463,9 @@ namespace Starflow
         public static Func<string?>? LookBack(string key, string original) => null;
 
         public static bool Follow(Card card, World world, string by) => false;
+
+        public static string Titled = "";
+        public static void KeepTitle(Card card, World world) => Titled = card.Value;
     }
 
     internal static class ChatSender

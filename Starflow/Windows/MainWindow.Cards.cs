@@ -301,6 +301,7 @@ public sealed partial class MainWindow
                 Pick(cfg, "Designs", Bridges.GlamourNames().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Value = v);
                 ImGui.TextDisabled("Applies to you. Glamourer puts your look back when the flow stops.");
                 break;
+            case CardType.Title: EditTitle(cfg, card, here); break;
             case CardType.GlamourRevert:
                 ImGui.TextDisabled("Asks Glamourer to revert your appearance.");
                 break;

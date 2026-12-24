@@ -16,7 +16,7 @@ internal static class SelfCheck
     public static List<Result> Results { get; private set; } = [];
 
     // Plugins Starflow has cards for.
-    private static readonly string[] Works = ["Glamourer", "Penumbra", "Lifestream", "Moodles", "YesAlready", "PandorasBox"];
+    private static readonly string[] Works = ["Glamourer", "Penumbra", "Lifestream", "Moodles", "Honorific", "YesAlready", "PandorasBox"];
 
     private static Result Owned(string name, OwnedThing thing)
     {

@@ -63,6 +63,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Looking to Meld in Town](looking-to-meld-in-town.txt) | Shows Looking to Meld Materia while you're in town on a crafter at level 90 or higher. |  | Shadowstar |
 | [Role-Playing Among Role-Players](role-playing-among-role-players.txt) | Sets you to Role-Playing when three or more role-players are close by, and back when you leave them. |  | Shadowstar |
 | [Role-Playing at Venues](role-playing-at-venues.txt) | Shows Role-Playing in housing areas. Switch on the address card to keep it to one venue. |  | Shadowstar |
+| [Venue Host Comment](venue-host-comment.txt) | While you're at your venue, your search comment tells people where to come. Pick the address first. |  | Shadowstar |
 
 ### Social
 
@@ -71,6 +72,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Answer Emotes at Random](answer-emotes-at-random.txt) | When someone uses an emote on you, answers with a wave, a bow, or a cheer. At most once a minute. |  | Shadowstar |
 | [Decline Party Invites While Role-Playing](decline-party-invites-while-role-playing.txt) | Turns down party invites while your status is Role-Playing. |  | Shadowstar |
 | [Notice Who Targets You](notice-who-targets-you.txt) | Shows who has had you targeted for a few seconds, and gives them a random greeting. |  | Shadowstar |
+| [Party Finder Text Keeper](party-finder-text-keeper.txt) | Remembers the comment on your Party Finder listing for all your characters, so you can copy it next time. It is under Values, or {v:pf\_comment} in any text. |  | Shadowstar |
 | [Refuse Duels](refuse-duels.txt) | Turns duel requests away from the moment you log in. |  | Shadowstar |
 | [Wave Back](wave-back.txt) | Waves back when someone waves at you, once a minute at most. |  | Shadowstar |
 | [Who Used an Emote on You](who-used-an-emote-on-you.txt) | A pop-up with the emote and who used it. |  | Shadowstar |
@@ -97,6 +99,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Save Power While Away](save-power-while-away.txt) | Lowers the frame rate while your status is Away. |  | Shadowstar |
 | [Silent Mounts](silent-mounts.txt) | Mutes the music while you ride. |  | Shadowstar |
 | [Softer Music at Home](softer-music-at-home.txt) | Turns the music down inside houses and apartments. |  | Shadowstar |
+| [Venue Lights and Music](venue-lights-and-music.txt) | Music and bards up, battle sounds down, and brighter lights on people while you're at a venue. Pick the address first. | Penumbra | Shadowstar |
 | [Voices First in Cutscenes](voices-first-in-cutscenes.txt) | Raises voices and lowers the music during cutscenes. |  | Shadowstar |
 
 ### Looks
@@ -108,6 +111,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Outfit for a Job](outfit-for-a-job.txt) | Puts on a design while you're on one job. Starts with White Mage; change the job to yours. | Glamourer | Shadowstar |
 | [Rainy Day Outfit](rainy-day-outfit.txt) | Puts on a design when it rains, and your own look back when it clears. | Glamourer | Shadowstar |
 | [Random Minion in Each Zone](random-minion-in-each-zone.txt) | Brings out a different minion of yours each time you arrive somewhere. |  | Shadowstar |
+| [Venue Title](venue-title.txt) | Puts a title over your name while you're at your venue. Only you see it, unless you switch the card to Honorific. Pick the address first. |  | Shadowstar |
 
 ### Travel
 

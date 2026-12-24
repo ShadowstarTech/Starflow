@@ -28,6 +28,16 @@ internal static class LookCards
         Owned(CardType.Minion, "Minion", "Summon one, or a random one", "send away dismiss pet", "minion", "Send Minion Away"),
         Owned(CardType.MountUse, "Mount", "Get on one, or a random one", "ride summon dismount dismiss get off", "mount", "Get Off Your Mount"),
         Owned(CardType.AccessoryUse, "Fashion Accessory", "Bring out one, or a random one", "parasol umbrella wings summon put away dismiss ornament", "fashion accessory", "Put Accessory Away"),
+        CardInfo.Do(CardType.Title, "Custom Title", "A title over your name, in your colors", Group) with
+        {
+            Find = "honorific nameplate prefix glow",
+            Start = c => { c.Option = Titles.Own; c.Flag = true; },
+            Gap = c => NeedsValue(c, "title"),
+            Chip = c => $"Title 《{Or(c.Value, "text")}》" + (Titles.ByHonorific(c) ? " in Honorific" : string.Empty),
+            Needs = c => Titles.ByHonorific(c) ? "Honorific" : null,
+            Slotted = _ => true,
+            Typed = TypedText.Value,
+        },
         CardInfo.Do(CardType.PenumbraMod, "Penumbra Mod", "Turn a mod on or off, or set its options", Group) with
         {
             Find = "enabled priority",

@@ -32,6 +32,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
     [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
     [PluginService] internal static IUnlockState Unlocks { get; private set; } = null!;
+    [PluginService] internal static INamePlateGui NamePlates { get; private set; } = null!;
 
     public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
     private readonly List<string> commandsAdded = [];
@@ -100,6 +101,7 @@ public sealed class Plugin : IDalamudPlugin
         ChatWatch.Start();
         EmoteWatch.Start();
         GameWatch.Start();
+        OwnNameplate.Start();
 
         if (Configuration.OpenUiOnLoad) mainWindow.IsOpen = true;
     }
@@ -108,7 +110,14 @@ public sealed class Plugin : IDalamudPlugin
     {
         // Unloading (disable, update, reload) puts back the game settings and Penumbra changes that running
         // flows made, the same as logging out. A half-sent queue is dropped, not finished.
-        try { Framework.RunOnFrameworkThread(() => Engine.Reset()).Wait(TimeSpan.FromSeconds(2)); }
+        try
+        {
+            Framework.RunOnFrameworkThread(() =>
+            {
+                Engine.Reset();
+                OwnNameplate.Set(null);
+            }).Wait(TimeSpan.FromSeconds(2));
+        }
         catch (Exception ex) { Log.Warning(ex, "Could not put settings back on unload"); }
         Framework.Update -= OnFramework;
         ClientState.TerritoryChanged -= OnTerritory;
@@ -118,6 +127,7 @@ public sealed class Plugin : IDalamudPlugin
         GameWatch.Stop();
         Speech.Stop();
         SoundFiles.Close();
+        OwnNameplate.Stop();
         Bridges.Events.Dispose();
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.Draw -= Banner.Draw;
@@ -263,6 +273,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         Engine.Reset();
         OwnedThing.Drop();
+        OwnNameplate.Set(null);
         leaving = Engine.Clock;
     }
 

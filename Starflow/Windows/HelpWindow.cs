@@ -13,7 +13,7 @@ public sealed class HelpWindow : Window
     private int optionSection;
     private string? openTab;
 
-    // Opens the window on one tab: "options", "reactions", "tokens".
+    // Opens the window on one tab: "options", "reactions", "tokens", "controlling".
     public void Show(string tab)
     {
         openTab = tab;
@@ -48,7 +48,7 @@ public sealed class HelpWindow : Window
             Bullet("Do", "Runs once, in order, when When becomes true.");
             Bullet("Until", "Optional. Ends the flow early while When is still true. After that it waits for When to go false once before it can start again. Leave it empty and the flow simply ends when When goes false.");
             Bullet("After", "Runs once, in order, when the flow ends for any reason.");
-            Para("Revert puts things back the way they were before the flow started, once After is done: game settings, online status, looks, Penumbra mods, Moodles, minions, and plugins or collections turned on or off. Something that was already on stays on. Keep leaves everything as it is.");
+            Para("Revert puts things back the way they were before the flow started, once After is done: game settings, online status, looks, Penumbra mods, Moodles, titles, minions, mounts, fashion accessories, and plugins or collections turned on or off. Something that was already on stays on. Keep leaves everything as it is.");
             Para("Commands, search comments, and your Penumbra collection are not put back. Add a card to After for those. The card tells you which kind it is.");
             Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
             Para("With no character in, at the title screen or character select, only flows with a Logged Out, Title Screen, Character Select, or Character Creation state run. Plugin, game setting, banner, sound, speech, and webhook cards work there. The rest need a character and are skipped.");
@@ -56,6 +56,7 @@ public sealed class HelpWindow : Window
             Para("Right-click a card to Copy, Duplicate, or move it: between When and Until, or between Do and After. After a Copy, + Paste shows next to + Add, in any flow.");
             Para("{who} is the player who set off the flow: who went down, targeted you, sent the tell, or used the emote. It stays the same until the flow starts again. To act on them, add a Player Action and pick Whoever Set Off This Flow. To keep the name for other flows, put {who} in a Set Value card.");
             Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
+            Para("Chance, a When card, is true some of the time. It rolls once each time the other cards come true. A Wait can take a random length between two times.");
             Para("Hold to Start: When must stay true this long before Do runs. Hold to Stop: When must stay false this long before the flow stops, so a short change does nothing. Cooldown leaves time between one start and the next.");
             Para("A Wait card only delays the next card. When and Until are checked the whole time. If the flow stops during a Wait in Do, the rest of Do is dropped. If When comes true again during a Wait in After, the rest of After is dropped and nothing is put back.");
             Para("Dry run lists each stage, Do, After, and Revert, with timings. Why says in one line why a flow is on or off, then shows every condition.");
@@ -99,13 +100,14 @@ public sealed class HelpWindow : Window
         }
         if (Tab("Around You", "around"))
         {
-            Para("Nearby Player: someone close by, and what they are doing: playing music, dancing, sitting, targeting you, and more. Pick who, how close, and how many.");
+            Para("Nearby Player: someone close by, and what they are doing: playing music, dancing, sitting, targeting you or someone you name, or with or without an effect. Pick who, how close, and how many.");
             Para("Nearby Count: how many people there are in how tight a space, around you, your target, a musician, or a player you name. The Tightest Group finds the most people standing close together, even off to the side.");
             Para("My Spot: stand in your garden, at a door, or on a pier, and press Use Where I'm Standing. Near Something looks for an aetheryte, bell, board, door, or NPC. Area is a named part of a zone, and Near Fishing is a fishing hole.");
             Para("People run past, so give these flows a little Hold to Start and Hold to Stop. Ignore Passersby on the card sets both.");
             Para("Player Action does something to one player: your target, whoever targeted you, whoever emoted at you, whoever sent you a tell, or the nearest one. Tells, invites, friend requests, meld requests, and the blacklist ask you first each time.");
             Para("The game has one volume for all bard music. A flow can turn it down when the closest bard is far away, or while one player is playing, but not for one bard while another plays on.");
-            Para("Minion: summon one, a random one from all of yours or a list, or send it away. The one you had comes back when the flow stops.");
+            Para("Minion, Mount, and Fashion Accessory: bring out one, a random one from all of yours or a list, or put it away. The one you had comes back when the flow stops. If you changed mounts or accessories yourself in between, yours stays.");
+            Para("Custom Title: a title over your name, with its own color and glow. Starflow draws it for you alone. With Honorific on, the card can set it there instead, and players who sync with you may see it.");
             ImGui.EndTabItem();
         }
         if (Tab("Alerts", "alerts"))
@@ -125,6 +127,7 @@ public sealed class HelpWindow : Window
             Bullet("Toast", "A short message over the game, or a pop-up in the corner.");
             Bullet("Banner", "Big text across the screen for a few seconds.");
             Bullet("Flash the Taskbar", "For when the game is behind another window.");
+            Bullet("Sound", "A chat sound, one of the game's menu sounds, or your own .wav, .mp3, or .wma file at the volume you pick. Preview plays it. Share codes leave the file's path out.");
             Bullet("Answer or Refuse", "Accept or decline a party invite, answer a ready check, or refuse duels. It does not start duties, trade, or spend anything.");
             Bullet("Show the Tells I Missed", "In Settings: a small window with the tells that came while you were away. Off unless you turn it on.");
             ImGui.EndTabItem();
@@ -167,6 +170,18 @@ public sealed class HelpWindow : Window
             Para("Compare with on, off, >=4, 1-4, =exact, !=this, a word, or /regex/. Blank means on.");
             Para("A plugin that is off or doesn't answer counts as no match, with or without Not. Use Plugin State to react to a plugin being off.");
             Para("Each plugin decides what it shares. Starflow does not write other plugins' settings files or reach into their private code.");
+            ImGui.EndTabItem();
+        }
+        if (Tab("Controlling Other Plugins", "controlling"))
+        {
+            Para("Most plugins can be driven without a card of their own. Try these in order.");
+            Bullet("Its Own Command", "Many plugins have a slash command that does what you want. Put it in a Command card. Browse Commands on that card lists the commands of every plugin that is on.");
+            Bullet("A Function It Shares", "The Plugins window lists what each plugin shares. Add one as a Plugin Function card.");
+            Bullet("On and Off", "Plugin On or Off switches one plugin. To switch several at once, make a collection in /xlplugins and use a Plugin Collection card. Revert puts both back.");
+            Bullet("Cards of Their Own", "Glamourer, Penumbra, Lifestream, Moodles, Honorific, YesAlready, and Pandora's Box have cards, because a command alone does not do the job there.");
+            ImGui.Separator();
+            Para("Commands are not put back when the flow stops. Add the opposite command to After.");
+            Para("Starflow leaves other plugins' settings files alone. It can read a saved setting, but it does not write one.");
             ImGui.EndTabItem();
         }
         if (Tab("Game Options", "options"))

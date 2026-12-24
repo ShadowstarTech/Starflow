@@ -49,6 +49,7 @@ internal static class Actions
                 CardType.Minion => OwnedThing.Minions.Run(card),
                 CardType.MountUse => OwnedThing.Mounts.Run(card),
                 CardType.AccessoryUse => OwnedThing.Accessories.Run(card),
+                CardType.Title => Title(card, world),
                 CardType.PlayerAction => PlayerActions.Run(card, world, confirmed),
                 _ => new ActResult(false, "Unknown card " + card.Type),
             };
@@ -90,6 +91,13 @@ internal static class Actions
 
         if (key == "glamour") return Bridges.RevertGlamour(out error);
 
+        if (key == "title")
+        {
+            OwnNameplate.Set(Titles.Kept(original));
+            return true;
+        }
+        if (key == "title:honorific") return Bridges.ClearHonorific(out error);
+
         if (key == "yesalready" || key.StartsWith("yesalready:", StringComparison.Ordinal) || key.StartsWith("pandora:", StringComparison.Ordinal))
             return Bridges.RestoreControl(key, original, out error);
 
@@ -120,6 +128,38 @@ internal static class Actions
     {
         var ok = ChatSender.TrySend(command, out var error);
         return new ActResult(ok, ok ? command : error);
+    }
+
+    private static ActResult Title(Card card, World world)
+    {
+        var look = Titles.Of(card, world);
+        if (look.Text.Length == 0) return new ActResult(false, "The title came out blank.");
+        if (Titles.ByHonorific(card))
+        {
+            titleAt = Environment.TickCount64;
+            return Bridges.SetHonorific(look, out var error) ? new ActResult(true, look.Text, Titles.Slot(card), string.Empty) : new ActResult(false, error);
+        }
+        var before = Titles.Keep(OwnNameplate.Now);
+        OwnNameplate.Set(look);
+        return new ActResult(true, look.Text, Titles.Slot(card), before);
+    }
+
+    private static long titleAt;
+
+    // While its flow is on, a title follows its tokens. Honorific also forgets it on a zone change, so it is looked at
+    // every few seconds and set again.
+    public static void KeepTitle(Card card, World world)
+    {
+        var look = Titles.Of(card, world);
+        if (look.Text.Length == 0) return;
+        if (!Titles.ByHonorific(card))
+        {
+            OwnNameplate.Set(look);
+            return;
+        }
+        if (Environment.TickCount64 - titleAt < 3000) return;
+        titleAt = Environment.TickCount64;
+        if (Bridges.HonorificTitle() is { } now && now != look.Text) Bridges.SetHonorific(look, out _);
     }
 
     private static ActResult Moodle(Card card, World world)

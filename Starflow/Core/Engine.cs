@@ -29,7 +29,7 @@ internal sealed class Engine
     private readonly Dictionary<string, string> about = new(StringComparer.Ordinal);
 
     // What can be put back without a character logged in.
-    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:"];
+    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:", "title"];
 
     private readonly Configuration config;
     private readonly Dictionary<string, TimeSpan> trueSince = new(StringComparer.Ordinal);
@@ -288,10 +288,22 @@ internal sealed class Engine
             {
                 if (card.Type == CardType.SaveValue && card.Permanent) unsaved |= Actions.Follow(card, Last, flow.Name);
                 else if (card.Type == CardType.MoodleKeep && watched.Add(card.Id)) KeepMoodles(flow, card, !Quiet(flow));
+                else if (card.Type == CardType.Title && Holds(flow, card)) KeepTitle(flow, card);
             }
         }
         foreach (var id in keeps.Keys.Where(k => !watched.Contains(k)).ToList()) keeps.Remove(id);
         SaveValues(false);
+    }
+
+    // Whether what this card set is what is there now: no other flow, and no later card in this one, has set it since.
+    private bool Holds(FlowItem flow, Card card) =>
+        SlotKey(card) is { } key && slots.TryGetValue(key, out var slot) && slot.OwnerId == flow.Id && slot.CardId == card.Id;
+
+    private void KeepTitle(FlowItem flow, Card card)
+    {
+        Last.About = about.GetValueOrDefault(flow.Id, string.Empty);
+        try { Actions.KeepTitle(card, Last); }
+        finally { Last.About = string.Empty; }
     }
 
     private void KeepMoodles(FlowItem flow, Card card, bool mayAct)
@@ -764,11 +776,12 @@ internal sealed class Engine
     {
         if (!slots.TryGetValue(key, out var slot))
         {
-            slots[key] = new Slot { Original = original, OwnerId = flow.Id, Keep = card.Keep };
+            slots[key] = new Slot { Original = original, OwnerId = flow.Id, CardId = card.Id, Keep = card.Keep };
             return;
         }
         if (slot.OwnerId != flow.Id) slot.Overridden = false;
         slot.OwnerId = flow.Id;
+        slot.CardId = card.Id;
         slot.Keep = card.Keep;
     }
 
@@ -782,6 +795,7 @@ internal sealed class Engine
             {
                 // Hand the slot to the next active flow and apply its card. The original stays as it was.
                 slot.OwnerId = next.Flow.Id;
+                slot.CardId = next.Card.Id;
                 slot.Keep = next.Card.Keep;
                 var result = Carry(next.Flow.Id, next.Card);
                 if (!result.Ok) errors[next.Card.Id] = result.Detail;
@@ -853,6 +867,7 @@ internal sealed class Engine
             "yesalready" => bits.Length > 1 ? "YesAlready " + bits[1] : "YesAlready",
             "pandora" => "Pandora's Box " + bits[^1],
             "moodle" => "Moodles",
+            "title" => "your title",
             "minion" => "your minion",
             "mount" => "your mount",
             "accessory" => "your fashion accessory",
@@ -870,6 +885,7 @@ internal sealed class Engine
         CardType.PenumbraMod when !string.IsNullOrWhiteSpace(card.Option) => "penumbra:" + card.Option.Trim(),
         CardType.PluginControl => ControlSlot(card),
         CardType.Moodle => Moodles.Slot(card, card.Extra, card.Value),
+        CardType.Title => Titles.Slot(card),
         CardType.Minion => "minion",
         CardType.MountUse => "mount",
         CardType.AccessoryUse => "accessory",
@@ -888,6 +904,8 @@ internal sealed class Engine
     {
         public string Original = string.Empty;
         public string OwnerId = string.Empty;
+        // The card that set it last.
+        public string CardId = string.Empty;
         public bool Keep;
         public bool Overridden;
     }
