@@ -37,7 +37,8 @@ internal static class PeopleCards
         },
         CardInfo.When(CardType.NearPlayer, "Nearby Player", "Someone close by, and what they're doing", Heading) with
         {
-            Find = "bard music dancing people dead ko",
+            Find = "bard music dancing people dead ko effect buff debuff status targeting",
+            Gap = c => People.Asks(c) is { } asks && Blank(c.Detail) ? asks : null,
             Start = c => { c.Value = ">=1"; c.Option = "music|anyone"; c.Number = 15; },
             BlankOk = true,
             Reactive = true,
@@ -78,7 +79,14 @@ internal static class PeopleCards
     {
         var doing = People.Pick(c.Option, People.DoingKeys);
         var names = c.Permanent || Blank(c.Extra) ? People.Pick(c.Option, People.WhoKeys) switch { "friends" => "Friend", "party" => "Party Member", "strangers" => "Stranger", _ => "Player" } : c.Extra.Trim();
-        var what = doing == "any" ? string.Empty : " " + People.Name(People.DoingKeys, People.DoingNames, doing);
+        var what = doing switch
+        {
+            "any" => string.Empty,
+            "at-name" => $" Targeting {Or(c.Detail, "a Named Player")}",
+            "effect" => $" with {Or(c.Detail, "an Effect")}",
+            "no-effect" => $" without {Or(c.Detail, "an Effect")}",
+            _ => " " + People.Name(People.DoingKeys, People.DoingNames, doing),
+        };
         var count = Blank(c.Value) || c.Value.Trim() == ">=1" ? string.Empty : $" {c.Value.Trim()}";
         return $"{names}{what}{count} within {People.Range(c)} yalms";
     }

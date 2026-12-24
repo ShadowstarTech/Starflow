@@ -37,6 +37,9 @@ public sealed partial class World
         var list = new List<Person>();
         if (me is null) return list;
         var targeted = Plugin.TargetManager.Target?.EntityId;
+        // Slower to read, so only for a card that asks. In PvP nobody gets told what the other side is up to.
+        var closer = !Plugin.ClientState.IsPvP && Starflow.People.AnyAsks(Plugin.Instance.Configuration.Flows);
+        var players = closer ? PlayersById() : [];
         foreach (var obj in Plugin.ObjectTable)
         {
             // From 200 on are copies the game makes for itself, such as the ones that pose in Group Pose.
@@ -58,9 +61,23 @@ public sealed partial class World
                 RolePlaying = pc.OnlineStatus.RowId == RolePlayStatus,
                 Hp = (int)pc.CurrentHp,
                 MaxHp = (int)pc.MaxHp,
+                Effects = closer ? EffectNames(pc.StatusList) : null,
+                Targets = players.GetValueOrDefault(pc.TargetObjectId, string.Empty),
             });
         }
         return list;
+    }
+
+    private static Dictionary<ulong, string> PlayersById()
+    {
+        var all = new Dictionary<ulong, string>();
+        foreach (var obj in Plugin.ObjectTable)
+        {
+            if (obj.ObjectIndex >= 200 || obj is not IPlayerCharacter pc) continue;
+            var home = pc.HomeWorld.ValueNullable?.Name.ToString() ?? string.Empty;
+            all[pc.GameObjectId] = home.Length == 0 ? pc.Name.TextValue : $"{pc.Name.TextValue}@{home}";
+        }
+        return all;
     }
 
     private static unsafe CharacterModes ModeOf(IntPtr address) => address == IntPtr.Zero ? CharacterModes.None : ((GameCharacter*)address)->Mode;

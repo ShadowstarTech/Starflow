@@ -86,7 +86,19 @@ public sealed partial class MainWindow
 
     private void EditNearPlayer(Configuration cfg, FlowItem flow, Card card, World here)
     {
-        Choice(cfg, "Doing", People.DoingKeys, People.DoingNames, v => card.Option = Swap(card.Option, People.DoingKeys, v), People.Pick(card.Option, People.DoingKeys));
+        var doing = People.Pick(card.Option, People.DoingKeys);
+        Choice(cfg, "Doing", People.DoingKeys, People.DoingNames, v => { card.Option = Swap(card.Option, People.DoingKeys, v); card.Detail = string.Empty; }, doing);
+        if (doing == "at-name")
+        {
+            MatchText(cfg, "Their Target", v => card.Detail = v, card.Detail, "First Last | Other Name");
+            Pick(cfg, "Players Here", here.People.OrderBy(p => p.Far).Select(p => p.Name).Distinct().ToList(), v => card.Detail = AddWord(card.Detail, v));
+        }
+        else if (doing is "effect" or "no-effect")
+        {
+            MatchText(cfg, "Effect", v => card.Detail = v, card.Detail, "Well Fed | Sprint | /regex/");
+            Pick(cfg, "Effects Around Now", here.People.SelectMany(p => p.Effects ?? []).Distinct().OrderBy(e => e, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Detail = AddWord(card.Detail, v));
+        }
+        if (People.Asks(card) is not null) ImGui.TextDisabled("Not read in PvP.");
         Choice(cfg, "Who", People.WhoKeys, People.WhoNames, v => card.Option = Swap(card.Option, People.WhoKeys, v), People.Pick(card.Option, People.WhoKeys));
         MatchText(cfg, "Names", v => card.Extra = v, card.Extra, "blank for anyone, First Last | Other Name");
         Pick(cfg, "Around Now", here.People.OrderBy(p => p.Far).Select(p => p.Name).Distinct().ToList(), v => card.Extra = AddWord(card.Extra, v));
@@ -98,7 +110,7 @@ public sealed partial class MainWindow
         Yalms(cfg, card, "Within (Yalms)", People.RangeUsual, 1, People.RangeMax);
         Text(cfg, "How Many", v => card.Value = v, card.Value, ">=1");
         foreach (var p in People.Near(here, card).Take(4)) ImGui.TextDisabled(People.Line(p));
-        if (People.Pick(card.Option, People.DoingKeys) == "music")
+        if (doing == "music")
             ImGui.TextWrapped("The game has one volume for all bards. Turning it down quiets every bard, not only this one.");
         CrowdHints(cfg, flow);
     }

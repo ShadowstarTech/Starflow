@@ -216,13 +216,15 @@ public static class Eval
         };
     }
 
-    public static bool HasEffect(Unit unit, string value)
+    public static bool HasEffect(Unit unit, string value) => unit.Present && HasEffect(unit.Effects, value);
+
+    public static bool HasEffect(IReadOnlyList<string> effects, string value)
     {
-        if (!unit.Present || value.Length == 0) return false;
-        if (Match.IsRegex(value, out _)) return unit.Effects.Any(e => Match.AnyTerm(e, value));
+        if (value.Length == 0) return false;
+        if (Match.IsRegex(value, out _)) return effects.Any(e => Match.AnyTerm(e, value));
         foreach (var word in Words(value))
         {
-            if (unit.Effects.Any(e => e.Equals(word, StringComparison.OrdinalIgnoreCase))) return true;
+            if (effects.Any(e => e.Equals(word, StringComparison.OrdinalIgnoreCase))) return true;
         }
         return false;
     }

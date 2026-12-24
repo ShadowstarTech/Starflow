@@ -22,6 +22,9 @@ public sealed record Person(string Name, string World, uint Id, Vector3 At, floa
     public int Hp { get; init; }
     public int MaxHp { get; init; }
     public bool Down => MaxHp > 0 && Hp <= 0;
+    // Buffs and debuffs, and the player they have targeted. Only read when a card asks, and not in PvP.
+    public IReadOnlyList<string>? Effects { get; init; }
+    public string Targets { get; init; } = string.Empty;
 
     public string Key => World.Length == 0 ? Name : Name + "@" + World;
 }
@@ -34,8 +37,8 @@ public static class People
     public const int TightUsual = 5;
 
     // Nearby Player: Option is "what|who".
-    public static readonly string[] DoingKeys = ["any", "music", "dance", "sit", "on-me", "combat", "away", "rp", "down"];
-    public static readonly string[] DoingNames = ["Anything", "Playing Music", "Dancing or in a Looping Emote", "Sitting or Dozing", "Targeting You", "In Combat", "Away from Keyboard", "Role-Playing", "Knocked Out"];
+    public static readonly string[] DoingKeys = ["any", "music", "dance", "sit", "on-me", "at-name", "combat", "away", "rp", "down", "effect", "no-effect"];
+    public static readonly string[] DoingNames = ["Anything", "Playing Music", "Dancing or in a Looping Emote", "Sitting or Dozing", "Targeting You", "Targeting a Named Player", "In Combat", "Away from Keyboard", "Role-Playing", "Knocked Out", "With an Effect", "Without an Effect"];
     public static readonly string[] WhoKeys = ["anyone", "friends", "party", "strangers"];
     public static readonly string[] WhoNames = ["Anyone", "Friends", "Party Members", "Not a Friend or Party Member"];
 
@@ -76,12 +79,23 @@ public static class People
 
     // ---------- Nearby Player ----------
 
+    // What Detail has to say, or null when this pick needs nothing more.
+    public static string? Asks(Card card) => card.Type != CardType.NearPlayer ? null : Pick(card.Option, DoingKeys) switch
+    {
+        "at-name" => "name they are targeting",
+        "effect" or "no-effect" => "effect name",
+        _ => null,
+    };
+
+    // Whether any flow wants to know effects and targets, which take longer to read.
+    public static bool AnyAsks(IEnumerable<FlowItem> flows) => flows.Any(f => f.Cards.Exists(c => Asks(c) is not null));
+
     public static List<Person> Near(World w, Card card)
     {
         var doing = Pick(card.Option, DoingKeys);
         var who = Pick(card.Option, WhoKeys);
         var reach = Reach(w, Range(card), card, card.Value);
-        return w.People.FindAll(p => p.Far <= reach && Does(p, doing) && Is(p, who) && Named(p, card)).OrderBy(p => p.Far).ToList();
+        return w.People.FindAll(p => p.Far <= reach && Does(p, doing, card.Detail) && Is(p, who) && Named(p, card)).OrderBy(p => p.Far).ToList();
     }
 
     public static bool Matches(World w, Card card) => Match.Number(Near(w, card).Count, string.IsNullOrWhiteSpace(card.Value) ? ">=1" : card.Value);
@@ -90,8 +104,12 @@ public static class People
     private static bool Named(Person p, Card card) =>
         string.IsNullOrWhiteSpace(card.Extra) || Match.AnyName([p.Name, p.Key], card.Extra) != card.Permanent;
 
-    private static bool Does(Person p, string doing) => doing switch
+    // Unknown effects are neither a yes nor a no.
+    private static bool Does(Person p, string doing, string? detail) => doing switch
     {
+        "at-name" => p.Targets.Length > 0 && Match.AnyName([p.Targets.Split('@')[0], p.Targets], detail ?? string.Empty),
+        "effect" => p.Effects is { } on && Eval.HasEffect(on, detail ?? string.Empty),
+        "no-effect" => p.Effects is { } on && !string.IsNullOrWhiteSpace(detail) && !Eval.HasEffect(on, detail),
         "music" => p.Music,
         "dance" => p.Looping,
         "sit" => p.Sitting,

@@ -142,6 +142,8 @@ public sealed class Card
     public string Value { get; set; } = string.Empty;
     public string Option { get; set; } = string.Empty;
     public string Extra { get; set; } = string.Empty;
+    // What the pick in Option needs, when it needs a word of its own, such as an effect's name.
+    public string Detail { get; set; } = string.Empty;
     public int Number { get; set; }
     public int WaitMs { get; set; }
     public int Repeat { get; set; } = 1;

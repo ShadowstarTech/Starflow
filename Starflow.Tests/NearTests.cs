@@ -86,6 +86,48 @@ public class NearTests
         Assert.Equal("Close Friend is 5 away", Tokens.Fill("{near} is {neardistance} away", world));
     }
 
+    private static Card Doing(string option, string detail, string count = ">=1")
+    {
+        var card = When(CardType.NearPlayer, count, option, "", 20);
+        card.Detail = detail;
+        return card;
+    }
+
+    [Fact]
+    public void SomeoneWithOrWithoutAnEffect()
+    {
+        var world = Of(P("Fed One", 5) with { Effects = ["Well Fed", "Sprint"] }, P("Hungry One", 6) with { Effects = [] }, P("Unknown One", 7));
+        Assert.True(Eval.CardMatches(Doing("effect", "well fed", "=1"), world));
+        Assert.True(Eval.CardMatches(Doing("effect", "Medicated | Sprint", "=1"), world));
+        Assert.False(Eval.CardMatches(Doing("effect", "Medicated"), world));
+        // Someone whose effects are not known counts for neither.
+        Assert.True(Eval.CardMatches(Doing("no-effect", "Well Fed", "=1"), world));
+        Assert.False(Eval.CardMatches(Doing("no-effect", ""), world));
+        Assert.Equal("Player without Well Fed within 20 yalms", Doing("no-effect", "Well Fed").Label);
+        Assert.Equal("effect name", Catalog.Missing(Doing("effect", " ")));
+    }
+
+    [Fact]
+    public void SomeoneTargetingAPlayerYouName()
+    {
+        var world = Of(P("Looks Away", 5) with { Targets = "Rhea Sun@Siren" }, P("Looks Nowhere", 6));
+        Assert.True(Eval.CardMatches(Doing("at-name", "Rhea Sun", "=1"), world));
+        Assert.True(Eval.CardMatches(Doing("at-name", "Someone Else | rhea sun@siren"), world));
+        Assert.False(Eval.CardMatches(Doing("at-name", "Someone Else"), world));
+        Assert.Contains("targeting", Catalog.Missing(Doing("at-name", "")));
+
+        var flow = new FlowItem { Cards = [Doing("at-name", "Rhea Sun")] };
+        Assert.True(People.AnyAsks([flow]));
+        Assert.False(People.AnyAsks([new FlowItem { Cards = [Doing("music", "")] }]));
+        foreach (var tick in new[] { false, true })
+        {
+            var draft = PublishForm.Make(flow, "Looks", "about", [], tick ? [flow.Cards[0].Id] : [])!;
+            Assert.DoesNotContain("Rhea", Share.One(draft.Flow));
+            Assert.True(draft.Flow.Cards[0].Off);
+        }
+        Assert.Equal("Well Fed", PublishForm.Make(new FlowItem { Cards = [Doing("effect", "Well Fed")] }, "Fed", "about", [], [])!.Flow.Cards[0].Detail);
+    }
+
     [Fact]
     public void EveryoneButTheseLeavesThemOut()
     {

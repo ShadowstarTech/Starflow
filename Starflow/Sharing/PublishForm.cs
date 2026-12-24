@@ -56,7 +56,7 @@ public static class PublishForm
         if (CardTable.Find(card.Type)?.Yours?.Invoke(card) is { } yours)
         {
             Drop("Pick your own " + yours);
-            card.Value = card.Option = card.Extra = string.Empty;
+            card.Value = card.Option = card.Extra = card.Detail = string.Empty;
             return;
         }
         // Who a card listens to. Without the name it would listen to everyone, so the card goes out off.
@@ -64,6 +64,11 @@ public static class PublishForm
         {
             if (card.Type != CardType.Emote || card.Option != "by-me") Drop("Add your own name to look for");
             card.Extra = string.Empty;
+        }
+        if (People.Pick(card.Option, People.DoingKeys) == "at-name" && People.Asks(card) is not null && !Blank(card.Detail))
+        {
+            if (!card.Off) Drop("Add your own name to look for");
+            card.Detail = string.Empty;
         }
         if (TypedOn(card, names) is { Length: > 0 } text)
         {
@@ -77,9 +82,9 @@ public static class PublishForm
             }
         }
         // Last look: a picked value that still holds a name, or an ID a plugin keeps for a character.
-        if (!new[] { card.Value, card.Option, card.Extra }.Any(t => Knows(t, names) || Id.IsMatch(t ?? string.Empty))) return;
+        if (!new[] { card.Value, card.Option, card.Extra, card.Detail }.Any(t => Knows(t, names) || Id.IsMatch(t ?? string.Empty))) return;
         Drop("Pick your own");
-        card.Value = card.Option = card.Extra = string.Empty;
+        card.Value = card.Option = card.Extra = card.Detail = string.Empty;
     }
 
     private static bool Holds(Card card, TypedText where) => CardTable.Find(card.Type)?.Typed.HasFlag(where) == true;
