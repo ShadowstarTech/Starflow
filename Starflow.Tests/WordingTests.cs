@@ -11,7 +11,10 @@ public sealed class WordingTests
     [InlineData(0.4, "0.4 sec")]
     [InlineData(0.25, "0.25 sec")]
     [InlineData(5, "5 sec")]
-    [InlineData(59.999, "1 min")]
+    [InlineData(1.25, "1.25 sec")]
+    [InlineData(0.125, "0.125 sec")]
+    [InlineData(59.9999, "1 min")]
+    [InlineData(61.25, "1 min 1.25 sec")]
     [InlineData(90, "1 min 30 sec")]
     [InlineData(900, "15 min")]
     [InlineData(3600, "1 hr")]
@@ -26,6 +29,8 @@ public sealed class WordingTests
         Assert.Equal("Wait 0.5 sec", card.Label);
         card.WaitMs = 5000;
         Assert.Equal("Wait 5 sec", card.Label);
+        card.WaitMs = 1250;
+        Assert.Equal("Wait 1.25 sec", card.Label);
     }
 
     [Fact]

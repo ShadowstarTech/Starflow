@@ -98,7 +98,7 @@ public sealed partial class MainWindow
         Next(120 + ImGui.CalcTextSize("Cooldown").X + 8);
         var cooldown = flow.CooldownSec;
         ImGui.SetNextItemWidth(Field("Cooldown", 120));
-        if (Ui.Seconds("Cooldown", ref cooldown, 86400, whole: true, tip: "The shortest time from one start to the next. 0 is no limit.")) { flow.CooldownSec = cooldown; cfg.Save(); }
+        if (Ui.Seconds("Cooldown", ref cooldown, 86400, tip: "The shortest time from one start to the next. 0 is no limit.")) { flow.CooldownSec = cooldown; cfg.Save(); }
 
         var quiet = flow.IgnoreQuiet ? 1 : 0;
         string[] quiets = ["Use Quiet Options", "Ignore Quiet Options"];

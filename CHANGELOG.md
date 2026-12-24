@@ -10,7 +10,7 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 - Help and the Wait card say what is still checked during a Wait
 - Revert now puts back plugins and plugin collections a flow turned on or off. One that was already on stays on
 - Cards that Revert can't undo say so, and hovering Revert lists the ones in this flow
-- Every time is in seconds, with the unit in the box, and long ones also show in minutes
+- Every time is in seconds, with the unit in the box. Waits, holds, and cooldowns take decimals, such as 1.25, and long ones also show in minutes
 - Shorter lines in the + Add list, tips, and Settings. Search still finds cards by the longer words
 - The Play button in Settings is back beside the Sound slider
 

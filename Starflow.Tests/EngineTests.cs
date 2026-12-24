@@ -95,6 +95,20 @@ namespace Starflow.Tests
         }
 
         [Fact]
+        public void AWaitKeepsItsDecimals()
+        {
+            Flow(0, 0, Card(Section.Do, CardType.Command, "/first"), Card(Section.Do, CardType.Wait, "", 1250), Card(Section.Do, CardType.Command, "/second"));
+            Run(0.2, "Mounted");
+            var started = engine.Clock;
+            while (!Actions.Ran.Contains("/second") && engine.Clock - started < TimeSpan.FromSeconds(5))
+            {
+                engine.Advance(TimeSpan.FromMilliseconds(10));
+                engine.Tick(false);
+            }
+            Assert.InRange((engine.Clock - started).TotalSeconds, 1.05, 1.27);
+        }
+
+        [Fact]
         public void TrueAgainDuringAfterDropsTheRestOfAfter()
         {
             var flow = Flow(0, 0, Card(Section.Do, CardType.Setting, "0"), Card(Section.After, CardType.Command, "/first"),

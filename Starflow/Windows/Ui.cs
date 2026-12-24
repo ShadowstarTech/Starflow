@@ -79,15 +79,16 @@ internal static class Ui
     // Every length of time a player sets. Always in seconds, with the unit in the box, and in minutes too once it is long.
     public static bool Seconds(string label, ref float seconds, float max, float min = 0, bool whole = false, string tip = "")
     {
-        var fine = !whole && Math.Abs(seconds * 10 - MathF.Round(seconds * 10)) > 0.01f;
-        var changed = ImGui.DragFloat(label, ref seconds, whole ? 0.2f : 0.1f, min, max, whole ? "%.0f sec" : fine ? "%.2f sec" : "%.1f sec");
+        // Two decimals, so it is plain that 1.25 works. Three only when someone typed them.
+        var fine = Math.Abs(seconds * 100 - MathF.Round(seconds * 100)) > 0.05f;
+        var changed = ImGui.DragFloat(label, ref seconds, whole ? 0.2f : 0.05f, min, max, whole ? "%.0f sec" : fine ? "%.3f sec" : "%.2f sec");
         if (changed)
         {
             seconds = Math.Clamp(seconds, min, max);
             if (whole) seconds = MathF.Round(seconds);
         }
         var typed = seconds >= 60 ? $"Now {Timing.Say(seconds)}. " : string.Empty;
-        Tip((tip.Length > 0 ? tip + "\n" : string.Empty) + typed + "Drag, or double-click to type.");
+        Tip((tip.Length > 0 ? tip + "\n" : string.Empty) + typed + (whole ? "Drag, or double-click to type." : "Drag, or double-click to type, such as 1.25."));
         return changed;
     }
 
