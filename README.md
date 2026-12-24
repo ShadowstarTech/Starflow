@@ -37,13 +37,13 @@
 </p>
 
 **Conditional setups for FINAL FANTASY XIV, built on Dalamud.**<br>
-<sub><i>Settings, commands, online status, Glamourer, Penumbra, plugin collections and Lifestream travel that switch on their own when the realm around you changes.</i></sub>
+<sub><i>Settings, commands, online status, alerts, Glamourer, Penumbra, Moodles, plugin collections and Lifestream travel that switch on their own when the realm around you changes.</i></sub>
 
 <!-- ░░ NAV CHIPS ░░ -->
 <p>
   <a href="#-features"><img alt="Features" src="https://img.shields.io/badge/✨_Features-1b1e23?style=flat-square"></a>
   <a href="#-install"><img alt="Install" src="https://img.shields.io/badge/⚡_Install-1b1e23?style=flat-square"></a>
-  <a href="#-how-a-flow-works"><img alt="How a flow works" src="https://img.shields.io/badge/🧭_How_a_flow_works-1b1e23?style=flat-square"></a>
+  <a href="#-how-a-flow-works"><img alt="How a Flow Works" src="https://img.shields.io/badge/🧭_How_a_Flow_Works-1b1e23?style=flat-square"></a>
   <a href="#%EF%B8%8F-commands"><img alt="Commands" src="https://img.shields.io/badge/⌨️_Commands-1b1e23?style=flat-square"></a>
   <a href="#%EF%B8%8F-roadmap"><img alt="Roadmap" src="https://img.shields.io/badge/🗺️_Roadmap-1b1e23?style=flat-square"></a>
   <a href="#-faq"><img alt="FAQ" src="https://img.shields.io/badge/❓_FAQ-1b1e23?style=flat-square"></a>
@@ -60,7 +60,7 @@
 A **flow** is a short stack of cards: *When* this is true, *Do* these things, *Until* that happens, *After* clean up. No scripting, no macros to babysit.
 
 > [!TIP]
-> New here? Open **Templates** in the plugin for ready-made flows, or browse the [shared flows](flows) other players have posted. Everything you add comes in switched off, so you can read it first.
+> New here? Open **Templates** in the plugin, or browse the [library of shared flows](flows): alerts, status, sound, looks, and more, each ready to add. Everything you add comes in switched off, so you can read it first.
 
 ## 🚀 Features
 
@@ -72,11 +72,11 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td width="33%" valign="top">
       <h3>⚡ Reactions</h3>
-      HP, MP, GP or CP, effects on you or your party, enemies targeting you, damage taken, party members down, chat by channel, sender and text, and emotes used on you.
+      HP, MP, GP or CP, effects on you or your party, enemies targeting you, damage taken, party members down, chat by channel, sender and text, and emotes used on you. Tells, invites, friends logging in, commendations, and duty pops too.
     </td>
     <td width="33%" valign="top">
       <h3>🎛️ Actions</h3>
-      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Lifestream travel, webhooks, sounds and spoken alerts.
+      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Moodles, Lifestream travel, and webhooks. Alerts as a toast, a banner, a sound, speech, or a flashing taskbar.
     </td>
   </tr>
   <tr>
@@ -85,18 +85,32 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
       What a flow changed goes back when it ends: settings, status, glamour, mods and plugin switches. Flows can also wait while another plugin is busy. Priority decides who wins when two flows want the same thing.
     </td>
     <td valign="top">
-      <h3>🔗 Share codes</h3>
+      <h3>🔗 Share Codes</h3>
       Copy any flow as one short <code>SF1.</code> line for a post or message. Webhook URLs stay out of codes. Paste a code into Import to bring it in.
     </td>
     <td valign="top">
-      <h3>📚 Shared flows</h3>
-      Browse the <a href="flows">flows folder</a> right from the plugin, preview a flow's cards, and add it in one click. AndThen and StatusShift rules import too.
+      <h3>📚 Shared Flows</h3>
+      Search the <a href="flows">library</a> right from the plugin, preview a flow's cards, and add it in one click. Publish your own without an account.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>💾 Saved Values</h3>
+      A flow can remember something, such as a comment, a count, or what a plugin answers, and use it later as <code>{v:name}</code>. Values last through logging out.
+    </td>
+    <td valign="top">
+      <h3>🎭 Moodles Savestate</h3>
+      Remembers which Moodle of a set you had on, and puts it back after a login, zone change, or world visit.
+    </td>
+    <td valign="top">
+      <h3>🧾 Activity and Backups</h3>
+      See what each flow did and why, bring back a deleted flow, go back to an earlier day, and check that every part still works after a patch.
     </td>
   </tr>
 </table>
 
 <details>
-<summary><b>Feature status at a glance</b></summary>
+<summary><b>Feature Status at a Glance</b></summary>
 <br>
 
 ![Flows](https://img.shields.io/badge/When_%2F_Do_%2F_Until_%2F_After-✔-2ea043?style=flat-square&labelColor=0b0c0e)
@@ -107,7 +121,10 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
 ![Plugin control](https://img.shields.io/badge/Plugin_control_card-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Emote](https://img.shields.io/badge/Emote_card-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Plugin links](https://img.shields.io/badge/Plugin_states_and_functions-✔-2ea043?style=flat-square&labelColor=0b0c0e)
-![Variables](https://img.shields.io/badge/Saved_values_(GETs)-planned-8b929b?style=flat-square&labelColor=0b0c0e)
+![Variables](https://img.shields.io/badge/Saved_values-✔-2ea043?style=flat-square&labelColor=0b0c0e)
+![Alerts](https://img.shields.io/badge/Toast_and_banner_alerts-✔-2ea043?style=flat-square&labelColor=0b0c0e)
+![Moodles](https://img.shields.io/badge/Moodles-✔-2ea043?style=flat-square&labelColor=0b0c0e)
+![Honorific](https://img.shields.io/badge/Honorific_titles-planned-8b929b?style=flat-square&labelColor=0b0c0e)
 
 </details>
 
@@ -135,7 +152,7 @@ Open it with `/starflow`, `/flow` or `/fl`. All three work the same.
 > [!NOTE]
 > Starflow is in testing. Releases are marked pre-release on GitHub and show in the plugin installer as testing builds.
 
-## 🧭 How a flow works
+## 🧭 How a Flow Works
 
 A flow is four sections, read top to bottom. Cards are the nodes.
 
@@ -147,23 +164,25 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 | **After** | What runs on the way out, every time. |
 
 <details>
-<summary><b>Every condition, reaction and action</b></summary>
+<summary><b>Every Condition, Reaction and Action</b></summary>
 <br>
 
-**Conditions:** state, duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count or name, online status, target.
+**Conditions:** state, duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count or name, online status, target, a saved value, a Moodle you have on.
+
+**Just happened:** a tell, tells you missed, an invite or request, a friend logging in or out, party changes, arriving in a zone or world or logging in, commendations, and the queue popping or a duty starting, completing, or wiping. While you're Busy the game turns tells away, so those can't be counted.
 
 **Other plugins:** a plugin that is on, off, installed, not installed, or out of date; what a plugin answers when asked (busy, enabled, a count, a name); a value in its saved settings; an event it announced.
 
 **Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
 
-**Actions:** commands and macros, chat notices, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a chat sound only you hear (`<se.1>` to `<se.16>`), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
+**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a chat sound only you hear (`<se.1>` to `<se.16>`), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
 
 Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. Text conditions take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
 
 </details>
 
 <details>
-<summary><b>Revert, priority and card switches</b></summary>
+<summary><b>Revert, Priority and Card Switches</b></summary>
 <br>
 
 **Revert** runs after After and puts back what slotted cards replaced: game settings, online status, Glamourer, and Penumbra mods. An After card that writes the same thing wins. **Keep** leaves it, for the flow or one card. Higher priority wins a slot; the first owner's original is what comes back.
@@ -178,7 +197,7 @@ Nothing runs on the title screen. Logging out drops the queue; a half-sent macro
 
 </details>
 
-## 🛡️ Use with care
+## 🛡️ Use with Care
 
 Starflow is meant for reacting to what goes on around you, not for playing. Flows that react to HP, effects, enmity, damage, or chat hold off on actions and macros (`/ac`, `/action`, `/macro` and the like). Tokens fill a command's arguments, not the command word.
 
@@ -187,13 +206,13 @@ Starflow is meant for reacting to what goes on around you, not for playing. Flow
 
 The game settings list sticks to options a person would set. Game bookkeeping, such as session and login records, is left out.
 
-## 📚 Templates, imports and shared flows
+## 📚 Templates, Imports and Shared Flows
 
 Templates and imports come in switched off. Import AndThen and StatusShift rules from the **Import** button.
 
-**Copy code** makes one short `SF1.` line for a post or message; paste it into **Import** to bring the flow in. Webhook URLs are left out of codes.
+**Copy Code** makes one short `SF1.` line for a post or message; paste it into **Import** to bring the flow in. Webhook URLs are left out of codes.
 
-Flows shared by Shadowstar.tech and other players are in [flows](flows). In game, **Templates → Shared flows from GitHub...** lists them by name and description; pick one to preview it, then **Add**. Starflow reads that list from GitHub only when you open it. Read a flow through before turning it on.
+Flows shared by Shadowstar.tech and other players are in [flows](flows). In game, **Templates → Shared Flows from GitHub...** lists them under headings, with a search; pick one to preview it, then **Add**. Starflow reads that list from GitHub only when you open it. Read a flow through before turning it on.
 
 **Share yours:** open a flow and press **Publish**. Give it a name and the idea behind it, look over what goes out, and send it. No account needed. Only settings go out: names, addresses, and other private details are left out. Someone looks at it first, then it shows in the list for everyone.
 
@@ -209,11 +228,14 @@ Flows shared by Shadowstar.tech and other players are in [flows](flows). In game
 | `/fl now` | Print which flows are on |
 | `/fl zone` | Print where you are: place, job, world, housing, weather |
 | `/fl plugins` | What your other plugins are doing and sharing |
+| `/fl values` | What your flows have saved |
+| `/fl log` | What each flow did, and why |
+| `/fl check` | Whether every part of Starflow works right now |
 | `/fl pause [seconds]` · `/fl resume` | Hold every flow, then let them go |
 | `/fl prompts` | Flows and cards waiting for a yes |
 | `/fl config` · `/fl help` | Settings · Help |
 
-## 🗂️ Project structure
+## 🗂️ Project Structure
 
 <!-- AUTO:TREE:START -->
 ```text
@@ -230,24 +252,21 @@ Starflow/
 │   ├── footer-dark.svg
 │   ├── footer-light.svg
 │   └── social-preview.png
-├── flows/            # Shared flows, listed in the plugin's Shared flows browser
-│   ├── away-in-the-inn.txt
-│   ├── busy-hours.txt
-│   ├── index.json
-│   ├── mouse-window-lock.txt
-│   └── README.md
+├── flows/            # Shared flows as one-line codes, listed in the plugin
+│   └── … 53 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
 ├── Starflow/         # Plugin source
 │   ├── Bridges/
+│   ├── Cards/
 │   ├── Core/
 │   ├── Game/
 │   ├── Sharing/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 10 files
+│   └── … 13 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -261,7 +280,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 75%" src="https://img.shields.io/badge/roadmap-12%2F16%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▱▱ 75%</code>
+<img alt="Roadmap 90%" src="https://img.shields.io/badge/roadmap-18%2F20%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▱ 90%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -277,10 +296,14 @@ Starflow/
 - [x] "Say out loud" alerts
 - [x] Plugin states, shared functions, saved settings and events
 - [x] Publish a flow from inside the plugin
-- [ ] Toast and full-screen banner alerts
-- [ ] Party invite, friend online, tell and commendation reactions
-- [ ] Saved values (GETs) that carry across logouts
-- [ ] Moodles and Honorific cards
+- [x] Toast, banner and taskbar alerts
+- [x] Tell, invite, friend online, commendation and duty pop reactions
+- [x] Saved values that last through logging out
+- [x] Moodles cards and savestate
+- [x] Activity log, deleted flows, and daily backups
+- [x] Shared flow library with search
+- [ ] Honorific titles
+- [ ] Nearby player card
 <!-- ROADMAP:END -->
 
 ## 📦 Releases
@@ -288,7 +311,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Publish: share a flow with other players from inside Starflow, no account needed. Only settings go out: names, worlds, addresses, designs, mods, collections, and webhook links are left out, and typed text stays out unless you tick it. Each one is looked at before it joins Shared flows | 10 |
+| `0.0.4.0` | 2026-12-23 | Alerts for what just happened: a tell, an invite, a friend logging in, party changes, arriving somewhere, commendations, and duty pops, each its own When card | 24 |
 | `0.0.3.0` | 2026-12-10 | Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote} | 10 |
 | `0.0.2.0` | 2026-11-20 | Switch any card off without deleting it; off cards show greyed out and struck through | 13 |
 <!-- AUTO:CHANGELOG:END -->
@@ -312,7 +335,7 @@ Not by default. When a flow ends, Revert puts back what its slotted cards change
 <details>
 <summary><b>Which plugins does it need?</b></summary>
 <br>
-None to run. Glamourer, Penumbra and Lifestream cards light up when those plugins are loaded. Any other plugin can be driven through the functions it shares, or its own slash commands on a Command card.
+None to run. Glamourer, Penumbra, Moodles and Lifestream cards light up when those plugins are loaded. Any other plugin can be driven through the functions it shares, or its own slash commands on a Command card.
 </details>
 
 <details>
@@ -323,7 +346,7 @@ Both are retired and replaced by Starflow. Use <b>Import</b> to bring your rules
 
 ## 🤝 Contributing
 
-Ideas, bug reports and shared flows are welcome. Open an [issue](https://github.com/ShadowstarTech/Starflow/issues), or add a flow to the [flows](flows) folder with a pull request.
+Ideas, bug reports and shared flows are welcome. Open an [issue](https://github.com/ShadowstarTech/Starflow/issues), or press **Publish** on a flow in the plugin to send it in.
 
 <a href="https://github.com/ShadowstarTech/Starflow/graphs/contributors">
   <img alt="Contributors" src="https://contrib.rocks/image?repo=ShadowstarTech/Starflow&max=24">

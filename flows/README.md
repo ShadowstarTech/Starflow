@@ -1,16 +1,18 @@
-# Shared flows
+# Shared Flows
 
 Flows to bring into Starflow. Some are mine, some come from other players.
 
-## Use one
+## Use One
 
-**In game:** open `/fl`, click **Templates**, then **Shared flows from GitHub...**. Pick one to see what it does, then click **Add**. Flows come in off; tick **On** once you've read it through.
+**In game:** open `/fl`, click **Templates**, then **Shared Flows from GitHub...**. Search or open a heading, pick a flow to see what it does, then click **Add**. Flows come in off; tick **On** once you've read it through.
 
 **By hand:** open a flow here, copy the line, then in Starflow click **Import** and paste.
 
+Some cards come in switched off with a note such as "Pick your own design". Fill those in, then switch them on.
+
 Check what a flow does before turning it on, especially Chat cards and anything that sends commands.
 
-## Share one
+## Share One
 
 **In game:** open your flow and press **Publish**. Give it a name and the idea behind it, look over what goes out, and send it. No account needed. Someone looks at it first; once it's approved it shows here and in the in-game list.
 

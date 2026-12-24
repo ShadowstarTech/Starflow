@@ -49,7 +49,7 @@ public sealed class HelpWindow : Window
             Bullet("Until", "Optional. Ends the flow early while When is still true. After that it waits for When to go false once before it can start again. Leave it empty and the flow simply ends when When goes false.");
             Bullet("After", "Runs once, in order, when the flow ends for any reason.");
             Para("Revert puts back what slotted Do cards replaced (game settings, online status, Glamourer, Penumbra mods), after After runs. Keep leaves them.");
-            Para("Modes: Off does not start on its own. Prompt puts the flow in Prompts and waits for a yes. Auto starts on its own.");
+            Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
             Para("Dry run lists each stage, Do, After, and Revert, with timings. Why says in one line why a flow is on or off, then shows every condition.");
             ImGui.EndTabItem();
         }
@@ -82,17 +82,53 @@ public sealed class HelpWindow : Window
             Bullet("HP, MP, GP, CP", "Compare a number or a percent: <50%, >=8000, =0. For you, your target, any party member, or every party member.");
             Bullet("Effect", "A buff or debuff by name, a | b, or /regex/. On you, your target, or anyone in the party.");
             Bullet("Enmity", "How many enemies are targeting you right now: >=1 means something is on you, =0 means nothing is.");
-            Bullet("Took damage", "Your HP dropped within the last few seconds. Other players can only hurt you in PvP, so 'from a player' means PvP and 'from an NPC' means everywhere else.");
-            Bullet("Party down", "How many party members are at 0 HP.");
-            Bullet("Chat message", "Someone said something in the channels you pick, from a sender you name, matching a word or /regex/. It stays true for a few seconds after the message.");
+            Bullet("Took Damage", "Your HP dropped within the last few seconds. Other players can only hurt you in PvP, so 'from a player' means PvP and 'from an NPC' means everywhere else.");
+            Bullet("Party Down", "How many party members are at 0 HP.");
+            Bullet("Chat Message", "Someone said something in the channels you pick, from a sender you name, matching a word or /regex/. It stays true for a few seconds after the message.");
             ImGui.Separator();
             Ui.Wrapped(Ui.Amber, "A chat card lets other people trigger your flows. Anyone who can type in those channels can make your character emote, speak, change looks, or travel through whatever that flow does. Keep the senders and channels narrow, prefer Prompt mode, and only use it with people you trust. How you use it is up to you.");
             ImGui.EndTabItem();
         }
+        if (Tab("Alerts", "alerts"))
+        {
+            Para("Just Happened cards are true for a few seconds after something happens, then false again. Each has its own time on the card.");
+            Bullet("Tell (DM) Received", "A private message, from anyone or the people you name.");
+            Bullet("Missed Tells", "How many tells came in while you were Away or in another window. The count starts over the next time you go away.");
+            Ui.Wrapped(Ui.Amber, "While you're set to Busy, the game turns tells away before they reach you, so nothing can count them. The shared flow Still Busy Reminder tells you when you forgot to switch it off.");
+            Bullet("Invited or Asked", "Party, alliance, linkshell, friend, trade, duel, or ready check.");
+            Bullet("Friend Online", "A friend or Free Company member logs in or out.");
+            Bullet("Party Change", "You were made the leader, you joined or left, or someone else did.");
+            Bullet("Just Arrived", "You logged in, changed zone, or travelled to another world.");
+            Bullet("Commendation", "You received player commendations.");
+            Bullet("Duty Moment", "The queue popped, or a duty started, completed, or wiped.");
+            ImGui.Separator();
+            Bullet("Toast", "A short message over the game, or a pop-up in the corner.");
+            Bullet("Banner", "Big text across the screen for a few seconds.");
+            Bullet("Flash the Taskbar", "For when the game is behind another window.");
+            Bullet("Answer or Refuse", "Accept or decline a party invite, answer a ready check, or refuse duels. It does not start duties, trade, or spend anything.");
+            Bullet("Show the Tells I Missed", "In Settings: a small window with the tells that came while you were away. Off unless you turn it on.");
+            ImGui.EndTabItem();
+        }
+        if (Tab("Saved Values", "values"))
+        {
+            Para("A flow can remember something and use it later, even after you log out or close the game.");
+            Bullet("Set Value", "Do: give it a name, then text, a number to add, what a plugin answers, or a plugin's setting. Text can hold tokens, such as {zone} or {pfcomment}.");
+            Bullet("{v:name}", "Use the value in any text: commands, notices, toasts, comments, webhooks.");
+            Bullet("Saved Value", "When: the value is set, or matches a word, number, or /regex/.");
+            Bullet("Keep It Up to Date", "On a Set Value card: the value follows the game while the flow is on, so the last one is still there after you log out.");
+            Bullet("Values", "The button, or /fl values, lists what is saved. Change or clear any of them there.");
+            Para("Values belong to the character that saved them, unless the card says every character shares them.");
+            ImGui.Separator();
+            Para("Moodles, through the Moodles plugin:");
+            Bullet("Moodle", "Do: put one on, take one off, use a preset, or clear them. Taking off the others in its folder keeps one of a set on.");
+            Bullet("Moodle On", "When: a Moodle you have on.");
+            Bullet("Moodles Savestate", "Do: pick a set, such as battery levels. While the flow is on, Starflow remembers which one you have, and puts it back after a login, zone change, or world visit.");
+            ImGui.EndTabItem();
+        }
         if (Tab("Sharing", "sharing"))
         {
-            Bullet("Publish", "On any flow: a name, the idea behind it, and Publish. No account needed. Someone looks at it first; once approved it is in Shared flows for everyone.");
-            Bullet("Shared Flows", "Templates, Shared flows from GitHub: pick one to see what it does, then Add. It comes in off.");
+            Bullet("Publish", "On any flow: a name, the idea behind it, and Publish. No account needed. Someone looks at it first; once approved it is in Shared Flows for everyone.");
+            Bullet("Shared Flows", "Templates, then Shared Flows from GitHub: search or open a heading, pick a flow to see what it does, then Add. It comes in off.");
             Bullet("Copy Code", "One line for a post or message. Import reads it.");
             Para("Only settings go out. Character names, worlds, house addresses, designs, mods, collections, and webhook links are left out, and text you typed stays out unless you tick it. Publish shows you all of it first.");
             ImGui.EndTabItem();
@@ -100,20 +136,20 @@ public sealed class HelpWindow : Window
         if (Tab("Plugins", "plugins"))
         {
             Para("Flows can read and drive your other plugins. The Plugins button lists every installed plugin with what it shares, and adds it to the open flow as a card.");
-            Bullet("Plugin state", "The plugin is on, off, installed, not installed, out of date, or a testing or dev version.");
-            Bullet("Plugin status", "What a plugin answers when asked: busy, enabled, a count, a name. Works with functions the plugin shares.");
-            Bullet("Plugin setting", "A setting in the plugin's saved settings. It follows the last save, so a change can show a little late.");
-            Bullet("Plugin event", "A plugin announced something in the last few seconds.");
-            Bullet("Plugin function", "Do: set or start something in a plugin through a function it shares. When the plugin also shares a way to read the value, the old one is put back on stop.");
-            Bullet("Plugin control", "Do: YesAlready and Pandora's Box switches, or open a plugin's window.");
+            Bullet("Plugin State", "The plugin is on, off, installed, not installed, out of date, or a testing or dev version.");
+            Bullet("Plugin Status", "What a plugin answers when asked: busy, enabled, a count, a name. Works with functions the plugin shares.");
+            Bullet("Plugin Setting", "A setting in the plugin's saved settings. It follows the last save, so a change can show a little late.");
+            Bullet("Plugin Event", "A plugin announced something in the last few seconds.");
+            Bullet("Plugin Function", "Do: set or start something in a plugin through a function it shares. When the plugin also shares a way to read the value, the old one is put back on stop.");
+            Bullet("Plugin Control", "Do: YesAlready and Pandora's Box switches, or open a plugin's window.");
             Bullet("Command", "Do: any slash command. This is the way in for a plugin that shares no functions.");
             ImGui.Separator();
             Para("Compare with on, off, >=4, 1-4, =exact, !=this, a word, or /regex/. Blank means on.");
-            Para("A plugin that is off or doesn't answer counts as no match, with or without Not. Use Plugin state to react to a plugin being off.");
+            Para("A plugin that is off or doesn't answer counts as no match, with or without Not. Use Plugin State to react to a plugin being off.");
             Para("Each plugin decides what it shares. Starflow does not write other plugins' settings files or reach into their private code.");
             ImGui.EndTabItem();
         }
-        if (Tab("Game options", "options"))
+        if (Tab("Game Options", "options"))
         {
             Para("Every System and UI option a person would set, with what it does. Game bookkeeping such as session and login records is left out. Game setting cards can write the ones marked writable. Hover a name to copy it with a click.");
             string[] sections = ["System", "UI"];

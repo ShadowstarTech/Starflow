@@ -50,7 +50,7 @@ public static class Publisher
                 using var content = new FormUrlEncodedContent(answers);
                 using var response = await Client.PostAsync($"https://docs.google.com/forms/d/e/{Form}/formResponse", content).ConfigureAwait(false);
                 Sent = PublishForm.Accepted((int)response.StatusCode, response.RequestMessage?.RequestUri);
-                Message = Sent ? "Sent. Once it's approved, it shows in Shared flows." : "Publishing is closed right now, so your flow wasn't sent. Try again later.";
+                Message = Sent ? "Sent. Once it's approved, it shows in Shared Flows." : "Publishing is closed right now, so your flow wasn't sent. Try again later.";
             }
             catch (Exception ex)
             {

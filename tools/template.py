@@ -334,7 +334,7 @@ def screen(cfg: dict, variant: int) -> str:
 TREE_NOTES = {
     ".github": "Build, release and README workflows",
     "assets": "Banners, divider, screenshots",
-    "flows": "Shared flows, listed in the plugin's Shared flows browser",
+    "flows": "Shared flows as one-line codes, listed in the plugin",
     "images": "Plugin icon",
     "Starflow": "Plugin source",
     "Starflow.Tests": "Unit tests",

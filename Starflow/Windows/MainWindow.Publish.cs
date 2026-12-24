@@ -47,7 +47,7 @@ public sealed partial class MainWindow
         ImGui.TextColored(Teal, "Publish This Flow");
         ImGui.SameLine();
         if (ImGui.SmallButton("Close")) side = Side.Card;
-        ImGui.TextWrapped("Share it with other players. Once it's approved, it shows in Templates, Shared flows. No account needed.");
+        ImGui.TextWrapped("Share it with other players. Once it's approved, it shows in Templates, Shared Flows from GitHub. No account needed.");
         ImGui.Separator();
 
         var changed = false;
