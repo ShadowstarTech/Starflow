@@ -249,6 +249,7 @@ public sealed partial class MainWindow
                 Text(cfg, "Range", v => card.Value = v, card.Value, "18:00-06:00 or et 17-22");
                 break;
             case CardType.Schedule: EditSchedule(cfg, card); break;
+            case CardType.Chance: EditChance(cfg, flow, card); break;
             case CardType.Weather:
                 MatchText(cfg, "Weather", v => card.Value = v, card.Value, "Clear Skies | Rain | 7 | /regex/");
                 Fill(cfg, card, here.Weather);
@@ -269,7 +270,7 @@ public sealed partial class MainWindow
 
             case CardType.Command: EditCommand(cfg, flow, card, here); break;
             case CardType.Wait:
-                Seconds(cfg, "Wait", card.WaitMs / 1000f, 0, 86400, v => card.WaitMs = (int)MathF.Round(v * 1000), false);
+                EditWait(cfg, card);
                 ImGui.TextDisabled("Only the next card waits. When and Until are still checked.");
                 break;
             case CardType.SearchComment:

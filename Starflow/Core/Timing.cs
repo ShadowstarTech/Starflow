@@ -20,4 +20,16 @@ public static class Timing
     }
 
     public static string SayMs(int milliseconds) => Say(milliseconds / 1000.0);
+
+    // A Wait card with a longer time in Number waits a random length between the two.
+    public static bool Varies(Card card) => card.Number > Math.Max(0, card.WaitMs);
+
+    // roll(n) gives 0 to n - 1.
+    public static int Wait(Card card, Func<int, int> roll)
+    {
+        var least = Math.Max(0, card.WaitMs);
+        return Varies(card) ? least + roll(card.Number - least + 1) : least;
+    }
+
+    public static string SayWait(Card card) => Varies(card) ? $"{SayMs(Math.Max(0, card.WaitMs))} to {SayMs(card.Number)}" : SayMs(card.WaitMs);
 }

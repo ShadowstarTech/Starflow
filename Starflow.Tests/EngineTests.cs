@@ -162,6 +162,108 @@ namespace Starflow.Tests
             Assert.Equal(["/first", "/after"], Actions.Ran);
         }
 
+        // ---------- chance ----------
+
+        // Each roll takes the next number: under the percent is a hit.
+        private void Load(params int[] rolls)
+        {
+            var left = new Queue<int>(rolls);
+            engine.Dice = _ => left.Dequeue();
+        }
+
+        private static Card Chance(int percent, int again = 0, Section section = Section.When) => new() { Section = section, Type = CardType.Chance, Number = percent, WaitMs = again };
+
+        [Fact]
+        public void ChanceRollsOnceEachTimeTheRestComesTrue()
+        {
+            var flow = Flow(0, 0, Chance(30), Card(Section.Do, CardType.Command, "/do"));
+            Load(30, 29);
+            Run(5, "Mounted");
+            Assert.False(engine.IsActive(flow.Id));
+            Run(1);
+            Run(5, "Mounted");
+            Assert.Equal(["/do"], Actions.Ran);
+            Run(1);
+            Assert.False(engine.IsActive(flow.Id));
+        }
+
+        [Fact]
+        public void NotAChanceWaitsForARollToo()
+        {
+            var flow = Flow(0, 0, Chance(30), Card(Section.Do, CardType.Command, "/do"));
+            flow.Cards[1].Not = true;
+            flow.WhenJoin = Join.All;
+            Load(80);
+            Run(2);
+            Assert.False(Eval.CardMatches(flow.Cards[1], engine.Last));
+            Run(1, "Mounted");
+            Assert.Equal(["/do"], Actions.Ran);
+        }
+
+        [Fact]
+        public void AShortChangeDuringHoldToStopDoesNotRollAgain()
+        {
+            var flow = Flow(0, 5, Chance(30), Card(Section.Do, CardType.Command, "/do"));
+            Load(0, 99);
+            Run(1, "Mounted");
+            Run(2);
+            Run(3, "Mounted");
+            Assert.True(engine.IsActive(flow.Id));
+            Run(7);
+            Assert.False(engine.IsActive(flow.Id));
+            Run(1, "Mounted");
+            Assert.False(engine.IsActive(flow.Id));
+        }
+
+        [Fact]
+        public void ChanceOnItsOwnNeedsATimeToRollAgain()
+        {
+            var flow = Flow(0, 0, Card(Section.Do, CardType.Command, "/do"));
+            flow.Cards[0] = Chance(10);
+            Assert.Contains(Catalog.Missing(flow), g => g.Contains("Roll Again"));
+            flow.Cards[0].WaitMs = 10_000;
+            Assert.Empty(Catalog.Missing(flow));
+            Load(50, 50, 5, 50);
+            Run(19);
+            Assert.False(engine.IsActive(flow.Id));
+            Run(5);
+            Assert.True(engine.IsActive(flow.Id));
+            Run(10);
+            Assert.False(engine.IsActive(flow.Id));
+        }
+
+        [Fact]
+        public void ChanceInUntilCanEndAFlow()
+        {
+            var flow = Flow(0, 0, Card(Section.Do, CardType.Command, "/do"), Chance(50, 5000, Section.Until));
+            Load(90, 10, 90);
+            Run(4, "Mounted");
+            Assert.True(engine.IsActive(flow.Id));
+            Run(3, "Mounted");
+            Assert.False(engine.IsActive(flow.Id));
+            Run(1);
+            Run(1, "Mounted");
+            Assert.True(engine.IsActive(flow.Id));
+        }
+
+        [Fact]
+        public void ARandomWaitStaysBetweenItsTwoTimes()
+        {
+            var wait = new Card { Section = Section.Do, Type = CardType.Wait, WaitMs = 1000, Number = 3000 };
+            Assert.Equal("Wait 1 sec to 3 sec", wait.Label);
+            Assert.Equal(1000, Timing.Wait(wait, _ => 0));
+            Assert.Equal(3000, Timing.Wait(wait, n => n - 1));
+            Assert.Equal(500, Timing.Wait(new Card { WaitMs = 500 }, n => n - 1));
+            Assert.Equal(500, Timing.Wait(new Card { WaitMs = 500, Number = 200 }, n => n - 1));
+
+            Flow(0, 0, wait, Card(Section.Do, CardType.Command, "/do"));
+            Load(1500);
+            Run(2.3, "Mounted");
+            Assert.Empty(Actions.Ran);
+            Run(0.6, "Mounted");
+            Assert.Equal(["/do"], Actions.Ran);
+        }
+
         private FlowItem PointAndLaugh()
         {
             var flow = new FlowItem { Name = "Point and Laugh", Enabled = true, Mode = RunMode.Auto };

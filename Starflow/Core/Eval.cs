@@ -20,6 +20,7 @@ public static class Eval
         // No answer is not a "no". Without this, "not busy" would be true for a plugin that isn't even running.
         if (card.Type is CardType.PluginRead or CardType.PluginSetting && PluginAnswer(card) is null) return false;
         if (card.Type == CardType.MoodleOn && world.Moodles is null) return false;
+        if (card.Type == CardType.Chance && world.Rolled?.Invoke(card) is null) return false;
         if (CardTable.Find(card.Type)?.Match is not { } match) return false;
         return match(world, card, (card.Value ?? string.Empty).Trim()) != card.Not;
     }

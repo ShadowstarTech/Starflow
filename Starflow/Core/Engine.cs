@@ -40,6 +40,7 @@ internal sealed class Engine
     // Random picks: what each group picked last, and by flow, the Do cards that sat out this time.
     private readonly Dictionary<string, string> picked = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> sittingOut = new(StringComparer.Ordinal);
+    private readonly Chances chances = new();
     private readonly HashSet<string> active = new(StringComparer.Ordinal);
     private readonly HashSet<string> held = new(StringComparer.Ordinal);
     private readonly HashSet<string> accepted = new(StringComparer.Ordinal);
@@ -60,6 +61,9 @@ internal sealed class Engine
     private bool loading;
 
     public Engine(Configuration config) => this.config = config;
+
+    // Gives 0 to n - 1. The tests load it.
+    public Func<int, int> Dice { get; set; } = Random.Shared.Next;
 
     // Framework time. Only moves forward, so a wall clock change cannot fire a stack twice.
     public TimeSpan Clock { get; private set; }
@@ -132,7 +136,16 @@ internal sealed class Engine
         trueSince.Clear();
         falseSince.Clear();
         sittingOut.Clear();
+        chances.Clear();
         Last = new World();
+    }
+
+    // A snapshot that knows how the Chance cards rolled.
+    private World Snapshot()
+    {
+        var world = World.Capture();
+        world.Rolled = chances.Hit;
+        return world;
     }
 
     public void Tick(bool force)
@@ -144,7 +157,7 @@ internal sealed class Engine
             return;
         }
         nextPoll = Clock + TimeSpan.FromSeconds(Math.Max(0.15f, config.PollSec));
-        var now = World.Capture();
+        var now = Snapshot();
         loading = !now.Known;
         if (loading)
         {
@@ -176,6 +189,7 @@ internal sealed class Engine
             {
                 if (active.Contains(flow.Id)) Stop(flow, true, false, !flow.Enabled ? "you switched it off" : gaps.Count > 0 ? gaps[0] : "no character is in");
                 pending.Remove(flow.Id);
+                chances.Forget(flow);
                 continue;
             }
 
@@ -212,6 +226,7 @@ internal sealed class Engine
 
             if (active.Contains(flow.Id))
             {
+                chances.Look(flow, Section.Until, Last, Clock, false, Dice);
                 if (flow.Active(Section.Until).Count > 0 && Eval.SectionMatches(flow, Section.Until, Last))
                 {
                     // Until is a rising end. The flow stays off until When itself goes false.
@@ -249,6 +264,7 @@ internal sealed class Engine
         Last.Loose = active.Contains(flow.Id);
         try
         {
+            chances.Look(flow, Section.When, Last, Clock, Last.Loose && flow.LingerSec > 0, Dice);
             return Eval.SectionMatches(flow, Section.When, Last);
         }
         finally
@@ -357,7 +373,7 @@ internal sealed class Engine
     // so a one-shot never leaves an owner behind that is not active.
     public void RunOnce(FlowItem flow)
     {
-        if (!Last.LoggedIn) Last = World.Capture();
+        if (!Last.LoggedIn) Last = Snapshot();
         var on = active.Contains(flow.Id);
         Log.Add(flow, Did.Started, "Run Once, by you");
         if (!on && Subject.Of(flow, Last) is { Length: > 0 } who) about[flow.Id] = who;
@@ -369,6 +385,8 @@ internal sealed class Engine
     private void Stop(FlowItem flow, bool quiet, bool manual, string why)
     {
         var was = active.Remove(flow.Id);
+        // The roll that ended it is not there to end it again the moment it starts.
+        chances.Forget(flow, Section.Until);
         Log.Add(flow, Did.Stopped, why);
         if (manual && Last.Known) held.Add(flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.Do);
@@ -383,7 +401,7 @@ internal sealed class Engine
     // Why this flow is on, or why it is not. The first line is the answer; the card lines are the reasons.
     public IEnumerable<string> Why(FlowItem flow)
     {
-        var world = Last.LoggedIn ? Last : World.Capture();
+        var world = Last.LoggedIn ? Last : Snapshot();
         yield return "Why: " + Verdict(flow, world);
         foreach (var line in Eval.Explain(flow, world)) yield return line;
     }
@@ -443,7 +461,7 @@ internal sealed class Engine
             if (card.Type == CardType.Wait)
             {
                 at += Math.Max(0, card.WaitMs);
-                yield return $"{Stamp(at)}  {key}  wait {Timing.SayMs(card.WaitMs)}";
+                yield return $"{Stamp(at)}  {key}  wait {Timing.SayWait(card)}{(Timing.Varies(card) ? ", so the rest can be later" : string.Empty)}";
                 continue;
             }
 
@@ -495,6 +513,7 @@ internal sealed class Engine
         sittingOut.Remove(flow.Id);
         askLost.Remove(flow.Id);
         about.Remove(flow.Id);
+        chances.Forget(flow);
         afterFight.RemoveAll(k => k.Flow.Id == flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id);
         confirms.RemoveAll(c => c.FlowId == flow.Id);
@@ -529,7 +548,7 @@ internal sealed class Engine
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == section);
         var all = flow.Active(section);
         foreach (var card in all) errors.Remove(card.Id);
-        var cards = Picks.Choose(all, picked, flow.Id + "/" + section, Random.Shared.Next);
+        var cards = Picks.Choose(all, picked, flow.Id + "/" + section, Dice);
         if (section == Section.Do) sittingOut[flow.Id] = [.. all.Except(cards).Select(c => c.Id)];
 
         var run = new Run { FlowId = flow.Id, Phase = section, ReleaseAfter = releaseAfter, Slot = slot, OneShot = oneShot };
@@ -538,7 +557,7 @@ internal sealed class Engine
         {
             if (card.Type == CardType.Wait)
             {
-                delay += Math.Max(0, card.WaitMs);
+                delay += Timing.Wait(card, Dice);
                 continue;
             }
 

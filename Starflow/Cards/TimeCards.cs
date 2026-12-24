@@ -2,7 +2,7 @@ using static Starflow.CardTable;
 
 namespace Starflow;
 
-// When: clocks and calendars.
+// When: clocks, calendars, and chance.
 internal static class TimeCards
 {
     private const string Group = "Time";
@@ -33,6 +33,15 @@ internal static class TimeCards
             Match = (w, _, v) => Match.Weekday(w.Now, v),
             Chip = c => $"Day {Or(c.Value, "day")}",
             Now = (w, _) => $"{w.Now:dddd HH:mm}",
+        },
+        CardInfo.When(CardType.Chance, "Chance", "True some of the time, at random", Group) with
+        {
+            Find = "percent luck dice roll odds sometimes",
+            BlankOk = true,
+            Start = c => c.Number = 50,
+            Match = (w, c, _) => w.Rolled?.Invoke(c) == true,
+            Chip = c => $"{Chances.Percent(c)}% Chance" + (c.WaitMs > 0 ? $", Every {Timing.SayMs(c.WaitMs)}" : string.Empty),
+            Now = (w, c) => w.Rolled?.Invoke(c) switch { true => "the last roll was a hit", false => "the last roll was a miss", _ => "not rolled yet" },
         },
     ];
 

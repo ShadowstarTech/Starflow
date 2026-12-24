@@ -67,6 +67,7 @@ public static class CardType
     public const string GameWindow = "game-window";
     public const string Chat = "chat";
     public const string Character = "character";
+    public const string Chance = "chance";
     public const string Tell = "tell";
     public const string MissedTells = "missed-tells";
     public const string Invited = "invited";

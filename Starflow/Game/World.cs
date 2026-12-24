@@ -179,6 +179,8 @@ public sealed partial class World
 
     // True while a flow that is on is checked again, so its distances get a little more room.
     public bool Loose { get; set; }
+    // How the last roll of a Chance card went, or null before the first. The engine keeps them.
+    public Func<Card, bool?>? Rolled { get; set; }
     public System.Numerics.Vector3 At { get; init; }
     public System.Numerics.Vector3? TargetAt { get; init; }
     // Every other player the game has loaded, at any distance.

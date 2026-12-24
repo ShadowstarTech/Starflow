@@ -23,9 +23,9 @@ internal static class BasicCards
         },
         CardInfo.Do(CardType.Wait, "Wait", "Seconds before the next card", Group) with
         {
-            Find = "delay pause time",
+            Find = "delay pause time random",
             Start = c => c.WaitMs = 500,
-            Chip = c => c.WaitMs <= 0 ? "Wait" : "Wait " + Timing.SayMs(c.WaitMs),
+            Chip = c => c.WaitMs <= 0 && !Timing.Varies(c) ? "Wait" : "Wait " + Timing.SayWait(c),
         },
         CardInfo.Do(CardType.SaveValue, "Set Value", "Remember something to use later", Group) with
         {

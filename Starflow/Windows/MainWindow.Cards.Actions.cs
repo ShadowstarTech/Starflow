@@ -58,6 +58,20 @@ public sealed partial class MainWindow
         }
     }
 
+    private static void EditWait(Configuration cfg, Card card)
+    {
+        var random = Timing.Varies(card);
+        Seconds(cfg, random ? "At Least" : "Wait", card.WaitMs / 1000f, 0, 86400, v =>
+        {
+            card.WaitMs = (int)MathF.Round(v * 1000);
+            // Pushed past the longest time, the two stay apart, so the box does not jump back to a plain wait.
+            if (random && card.Number <= card.WaitMs) card.Number = card.WaitMs + 1000;
+        }, false);
+        if (random) Seconds(cfg, "At Most", card.Number / 1000f, 0, 86401, v => card.Number = Math.Max((int)MathF.Round(v * 1000), card.WaitMs + 10), false);
+        if (ImGui.Checkbox("Random Length", ref random)) { card.Number = random ? card.WaitMs + 2000 : 0; cfg.Save(); }
+        Tip("A new length between the two each time.");
+    }
+
     private void CommandBrowser(Configuration cfg, Card card)
     {
         if (!ImGui.BeginPopup("commands")) return;

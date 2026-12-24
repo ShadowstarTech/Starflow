@@ -10,6 +10,19 @@ namespace Starflow.Windows;
 // Card editor: condition cards (jobs, roles, party, schedule, housing).
 public sealed partial class MainWindow
 {
+    private static void EditChance(Configuration cfg, FlowItem flow, Card card)
+    {
+        var percent = Chances.Percent(card);
+        if (ImGui.SliderInt("Chance", ref percent, 1, 100, "%d%%")) { card.Number = Math.Clamp(percent, 1, 100); cfg.Save(); }
+        var again = card.WaitMs > 0;
+        var alone = Chances.Alone(flow, card.Section);
+        if (ImGui.Checkbox("Roll Again", ref again)) { card.WaitMs = again ? 60_000 : 0; cfg.Save(); }
+        if (again) Seconds(cfg, "Every", card.WaitMs / 1000f, 1, 86400, v => card.WaitMs = (int)MathF.Round(v * 1000));
+        ImGui.TextWrapped(alone ? "It rolls on its own, so it needs Roll Again. To roll when something happens, add another card and match all of them."
+            : "Rolls once when the other cards come true. That roll stands until one of them is false again.");
+        if (again) ImGui.TextWrapped("Each roll replaces the one before, so a miss can stop a flow that is on.");
+    }
+
     private void EditJobs(Configuration cfg, Card card, World here)
     {
         MatchText(cfg, "Jobs", v => card.Value = v, card.Value, "WHM | SCH, names, or /regex/");
