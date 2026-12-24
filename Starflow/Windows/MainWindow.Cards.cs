@@ -74,11 +74,13 @@ public sealed partial class MainWindow
             if (gap is not null) ImGui.TextColored(Amber, "Needs a " + gap);
 
             foreach (var name in Catalog.PluginsOf(card)) PluginNote(name);
+            if (card.Section == Section.Do && LoggedOut.Waits(flow) && !LoggedOut.Runs(card))
+                Ui.Wrapped(Amber, "Skipped while you're logged out. This card needs a character.");
 
             // What the game says right now, for every condition, so the fields below have something to compare against.
             if (CardType.IsCondition(card.Type))
             {
-                var live = here.LoggedIn && Eval.CardMatches(card, here);
+                var live = here.Known && Eval.CardMatches(card, here);
                 Ui.Dot(live, live ? Green : Ui.Grey);
                 ImGui.SameLine();
                 ImGui.TextColored(live ? Green : Ui.Grey, live ? "True right now" : "False right now");
@@ -177,7 +179,7 @@ public sealed partial class MainWindow
     }
 
     private static string NowText(Card card, World w) =>
-        !w.LoggedIn ? "not logged in" : CardTable.Find(card.Type)?.Now is { } now ? now(w, card) : NowPlugin(card);
+        !w.LoggedIn ? w.Line() : CardTable.Find(card.Type)?.Now is { } now ? now(w, card) : NowPlugin(card);
 
     private void Edit(Configuration cfg, FlowItem flow, Card card)
     {

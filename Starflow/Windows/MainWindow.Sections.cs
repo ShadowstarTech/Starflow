@@ -53,7 +53,7 @@ public sealed partial class MainWindow
             }
             Ui.Tip("Click to run every card, or one at random each time.");
         }
-        if (condition && cards.Count > 0 && world.LoggedIn)
+        if (condition && cards.Count > 0 && world.Known)
         {
             Next(ImGui.CalcTextSize("False Now").X);
             var whole = Eval.SectionMatches(flow, section, world);
@@ -146,7 +146,7 @@ public sealed partial class MainWindow
 
         if (condition)
         {
-            var live = !card.Off && world.LoggedIn && Eval.CardMatches(card, world);
+            var live = !card.Off && world.Known && Eval.CardMatches(card, world);
             Ui.Dot(live, live ? Green : Ui.Grey, ImGui.GetFrameHeight());
             ImGui.SameLine(0, 4);
         }

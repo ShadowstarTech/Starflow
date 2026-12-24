@@ -169,7 +169,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 <summary><b>Every Condition, Reaction and Action</b></summary>
 <br>
 
-**Conditions:** state, duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
+**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
 
 **Just happened:** a tell, tells you missed, an invite or request, a friend logging in or out, party changes, arriving in a zone or world or logging in, commendations, and the queue popping or a duty starting, completing, or wiping. While you're Busy the game turns tells away, so those can't be counted.
 
@@ -317,7 +317,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Undo and Redo at the top of the window, for the last 50 changes: deleted, moved, added, or edited cards, flows, and folders. Turning a flow on or off is left alone | 24 |
+| `Unreleased` | — | Undo and Redo at the top of the window, for the last 50 changes: deleted, moved, added, or edited cards, flows, and folders. Turning a flow on or off is left alone | 27 |
 | `0.0.4.1` | 2026-12-23 | Random picks: run one of a flow's Do or After cards at random each time, with a chance for each card. Click All of These next to Do to switch | 14 |
 | `0.0.4.0` | 2026-12-23 | Alerts for what just happened: a tell, an invite, a friend logging in, party changes, arriving somewhere, commendations, and duty pops, each its own When card | 24 |
 <!-- AUTO:CHANGELOG:END -->

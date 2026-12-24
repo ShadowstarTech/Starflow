@@ -16,7 +16,7 @@ public sealed partial class World
     {
         try
         {
-            return CaptureCore();
+            return Plugin.ClientState.IsLoggedIn ? CaptureCore() : CaptureLoggedOut();
         }
         catch (Exception ex)
         {

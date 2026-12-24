@@ -11,7 +11,7 @@ public sealed record StateInfo(string Key, string Label, string Group, string Hi
 // and read it in Game/WorldCapture.cs. No Dalamud types, so it can be tested.
 public static class StateTable
 {
-    public static readonly string[] Groups = ["Modes", "Doing", "Moving", "Fights and Duties", "Games", "Where", "You and Others"];
+    public static readonly string[] Groups = ["Modes", "Doing", "Moving", "Fights and Duties", "Games", "Where", "You and Others", "Logging In"];
 
     public static readonly IReadOnlyList<StateInfo> All =
     [
@@ -82,8 +82,13 @@ public static class StateTable
         new("Targeted", "Targeted", "You and Others", "A player nearby is targeting you."),
         new("InParty", "In Party", "You and Others", "You're in a party.", "group"),
         new("PartyLeader", "Party Leader", "You and Others", "You lead the party.", "lead"),
-        new("LoggedIn", "Logged In", "You and Others", "A character is logged in."),
         new("PluginBusy", "Plugin Busy", "You and Others", "Another plugin says it's working.", "autoretainer artisan"),
+
+        new("LoggedIn", "Logged In", "Logging In", "A character is logged in.", "character in game"),
+        new("LoggedOut", "Logged Out", "Logging In", "No character is in: the title screen, character select, or character creation.", "not logged in lobby login"),
+        new("TitleScreen", "Title Screen", "Logging In", "You're at the title screen.", "start menu main logged out"),
+        new("CharacterSelect", "Character Select", "Logging In", "You're at the list of your characters.", "selection screen lobby logged out"),
+        new("CharacterCreation", "Character Creation", "Logging In", "You're making a character.", "maker new logged out"),
     ];
 
     public static StateInfo? Find(string? key) => All.FirstOrDefault(s => s.Key.Equals((key ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase));

@@ -24,6 +24,7 @@ internal static class AlertCards
         },
         CardInfo.Do(CardType.Toast, "Toast", "A short message over the game", Group) with
         {
+            NoCharacter = c => c.Option == "corner",
             Find = "pop-up corner notification",
             Start = c => c.Option = "normal",
             Gap = c => NeedsValue(c, "text to show"),
@@ -32,6 +33,7 @@ internal static class AlertCards
         },
         CardInfo.Do(CardType.Banner, "Banner", "Big text across the screen", Group) with
         {
+            NoCharacter = _ => true,
             Find = "full screen notification seconds",
             Start = c => { c.Option = "gold"; c.Number = 4; },
             Gap = c => NeedsValue(c, "text to show"),
@@ -40,11 +42,13 @@ internal static class AlertCards
         },
         CardInfo.Do(CardType.Flash, "Flash the Taskbar", "When you're in another window", Group) with
         {
+            NoCharacter = _ => true,
             Find = "alert behind",
             Chip = _ => "Flash the Taskbar",
         },
         CardInfo.Do(CardType.Sound, "Sound", "A chat sound only you hear", Group) with
         {
+            NoCharacter = _ => true,
             Find = "effect play se",
             Start = c => c.Number = 1,
             Gap = c => c.Number is < 1 or > 16 ? "sound from 1 to 16" : null,
@@ -52,6 +56,7 @@ internal static class AlertCards
         },
         CardInfo.Do(CardType.Speak, "Say Out Loud", "Reads text aloud, only for you", Group) with
         {
+            NoCharacter = _ => true,
             Find = "speech voice spoken tokens tts",
             Start = c => { c.Value = "{chatsender} sent you a tell"; c.Number = 100; },
             Gap = c => NeedsValue(c, "text to say"),
@@ -60,6 +65,7 @@ internal static class AlertCards
         },
         CardInfo.Do(CardType.Webhook, "Webhook", "Send to Discord or any URL", Group) with
         {
+            NoCharacter = _ => true,
             Find = "post",
             Start = c => { c.Option = "application/json"; c.Extra = WebhookText.DiscordTemplate; },
             Gap = c => WebhookText.ValidUrl(c.Value, out _) ? null : "webhook URL",

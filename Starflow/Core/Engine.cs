@@ -29,7 +29,7 @@ internal sealed class Engine
     private readonly Dictionary<string, string> about = new(StringComparer.Ordinal);
 
     // What can be put back without a character logged in.
-    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:"];
+    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:"];
 
     private readonly Configuration config;
     private readonly Dictionary<string, TimeSpan> trueSince = new(StringComparer.Ordinal);
@@ -56,6 +56,8 @@ internal sealed class Engine
     private TimeSpan nextSave;
     private TimeSpan nextPoll;
     private TimeSpan lastPump;
+    // The last look found neither a character nor the title screen.
+    private bool loading;
 
     public Engine(Configuration config) => this.config = config;
 
@@ -81,7 +83,16 @@ internal sealed class Engine
         if (delta > TimeSpan.Zero) Clock += delta;
     }
 
-    // Logout, character select, or plugin unload. The queue is dropped on purpose: a half-fired macro does not resume.
+    // A loading screen can leave you without a character for a moment. Nothing runs, and the waits keep their length.
+    public void Hold()
+    {
+        var dt = Clock - lastPump;
+        lastPump = Clock;
+        foreach (var run in runs)
+            for (var i = run.Cursor; i < run.Items.Count; i++) run.Items[i].Due += dt;
+    }
+
+    // Logout or plugin unload. The queue is dropped on purpose: a half-fired macro does not resume.
     public void Reset()
     {
         SaveValues(true);
@@ -128,16 +139,20 @@ internal sealed class Engine
     {
         if (!force && Clock < nextPoll)
         {
-            Pump(true);
+            if (loading) Hold();
+            else Pump(true);
             return;
         }
         nextPoll = Clock + TimeSpan.FromSeconds(Math.Max(0.15f, config.PollSec));
-        Last = World.Capture();
-        if (!Last.LoggedIn)
+        var now = World.Capture();
+        loading = !now.Known;
+        if (loading)
         {
-            Reset();
+            Hold();
             return;
         }
+        if (Last.LoggedIn && !now.LoggedIn) Reset();
+        Last = now;
 
         if (!config.Enabled)
         {
@@ -149,16 +164,17 @@ internal sealed class Engine
         Pump(true);
 
         // Mid zone line the snapshot is not trustworthy. Nothing starts or stops on it.
-        if (Last.Has("BetweenAreas") || Last.TerritoryId == 0) return;
+        if (Last.LoggedIn && (Last.Has("BetweenAreas") || Last.TerritoryId == 0)) return;
 
         foreach (var flow in Ordered().ToList())
         {
             if (Quiet(flow)) continue;
 
             var gaps = Catalog.Missing(flow);
-            if (!flow.Enabled || gaps.Count > 0)
+            var sitsOut = !Last.LoggedIn && !LoggedOut.Waits(flow);
+            if (!flow.Enabled || gaps.Count > 0 || sitsOut)
             {
-                if (active.Contains(flow.Id)) Stop(flow, true, false, flow.Enabled ? gaps[0] : "you switched it off");
+                if (active.Contains(flow.Id)) Stop(flow, true, false, !flow.Enabled ? "you switched it off" : gaps.Count > 0 ? gaps[0] : "no character is in");
                 pending.Remove(flow.Id);
                 continue;
             }
@@ -354,7 +370,7 @@ internal sealed class Engine
     {
         var was = active.Remove(flow.Id);
         Log.Add(flow, Did.Stopped, why);
-        if (manual && Last.LoggedIn) held.Add(flow.Id);
+        if (manual && Last.Known) held.Add(flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.Do);
         // Something to do to another player waits for its answer even when what set it off is over.
         confirms.RemoveAll(c => c.FlowId == flow.Id && c.Card.Section == Section.Do && (manual || c.Card.Type != CardType.PlayerAction));
@@ -374,7 +390,8 @@ internal sealed class Engine
 
     private string Verdict(FlowItem flow, World world)
     {
-        if (!world.LoggedIn) return "not logged in, so nothing runs.";
+        if (!world.LoggedIn && !LoggedOut.Waits(flow))
+            return "no character is in. Only flows with a Logged Out, Title Screen, Character Select, or Character Creation state run then.";
         if (!config.Enabled) return "Starflow is turned off in the top bar.";
         if (Plugin.Instance is { IsPaused: true }) return "Starflow is paused. /fl resume";
         var missing = Catalog.Missing(flow);
@@ -656,6 +673,13 @@ internal sealed class Engine
         {
             errors[card.Id] = "Skipped by Run Once. This card needs the flow on, so it can be put back.";
             Log.Add(flow, Did.Skipped, card.Title + ": needs the flow on, so it can be put back");
+            return;
+        }
+
+        if (!Last.LoggedIn && !LoggedOut.Runs(card))
+        {
+            errors[card.Id] = "Skipped. This card needs a character logged in.";
+            Log.Add(flow, Did.Skipped, card.Title + ": needs a character logged in");
             return;
         }
 

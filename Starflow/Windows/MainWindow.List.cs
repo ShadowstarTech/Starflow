@@ -27,6 +27,7 @@ public sealed partial class MainWindow
         if (ImGui.BeginPopup("templates"))
         {
             ImGui.TextDisabled("Templates open off. Fill the blank fields to turn them on.");
+            if (ImGui.Selectable("Character Select: Plugins Only There")) Add(cfg, Catalog.LoggedOutTemplate());
             if (ImGui.Selectable("Duty: Swap Plugin Collections")) Add(cfg, Catalog.DutyTemplate());
             if (ImGui.Selectable("Housing: At a Plot")) Add(cfg, Catalog.HousingTemplate());
             if (ImGui.Selectable("Schedule: Weekday Evenings")) Add(cfg, Catalog.ScheduleTemplate());

@@ -40,6 +40,73 @@ namespace Starflow.Tests
             }
         }
 
+        private FlowItem Lobby(string state, bool not = false)
+        {
+            var flow = Flow(0, 0, Card(Section.Do, CardType.Setting, "0"), Card(Section.Do, CardType.Command, "/do"), Card(Section.After, CardType.Command, "/after"));
+            (flow.Cards[0].Value, flow.Cards[0].Not) = (state, not);
+            return flow;
+        }
+
+        [Fact]
+        public void ALoggedOutFlowRunsWithNoCharacterAndStopsOnceOneIsIn()
+        {
+            var flow = Lobby("LoggedOut");
+            Run(1, "Mounted");
+            Assert.False(engine.IsActive(flow.Id));
+
+            Run(1, "LoggedOut", "CharacterSelect");
+            Assert.True(engine.IsActive(flow.Id));
+            Assert.Equal("0", Actions.Bgm);
+            // A command needs a character, so only the setting ran.
+            Assert.Equal(["bgm 0"], Actions.Ran);
+            Assert.Contains("needs a character", engine.Error(flow.Cards[2].Id));
+
+            // Between character select and the game there is no character yet.
+            Run(1, "Loading");
+            Assert.True(engine.IsActive(flow.Id));
+            Run(1);
+            Assert.False(engine.IsActive(flow.Id));
+            Assert.Equal("100", Actions.Bgm);
+            Assert.Contains("/after", Actions.Ran);
+        }
+
+        [Fact]
+        public void OnlyFlowsThatAskForItRunLoggedOut()
+        {
+            // Not mounted is true at the title screen as well.
+            var other = Lobby("Mounted", true);
+            var not = Lobby("LoggedIn", true);
+            Run(1, "LoggedOut", "TitleScreen");
+            Assert.False(engine.IsActive(other.Id));
+            Assert.True(engine.IsActive(not.Id));
+            Assert.Contains(engine.Why(other), l => l.Contains("no character is in"));
+            Run(1);
+            Assert.True(engine.IsActive(other.Id));
+            Assert.False(engine.IsActive(not.Id));
+        }
+
+        [Fact]
+        public void LoggingOutPutsBackAndALoadingScreenDoesNot()
+        {
+            var flow = Lobby("LoggedIn");
+            flow.Cards.Insert(2, Card(Section.Do, CardType.Wait, string.Empty, 3000));
+            Run(1);
+            Assert.Equal(["bgm 0"], Actions.Ran);
+
+            // The wait keeps its length through the loading screen.
+            Run(5, "Loading");
+            Assert.True(engine.IsActive(flow.Id));
+            Run(1);
+            Assert.Equal(["bgm 0"], Actions.Ran);
+            Run(2);
+            Assert.Equal(["bgm 0", "/do"], Actions.Ran);
+
+            Run(1, "LoggedOut");
+            Assert.False(engine.IsActive(flow.Id));
+            Assert.Equal("100", Actions.Bgm);
+            Assert.DoesNotContain("/after", Actions.Ran);
+        }
+
         [Fact]
         public void HoldToStopIgnoresAShortChange()
         {
@@ -317,6 +384,11 @@ namespace Starflow
     {
         internal static string[] Around = [];
         internal static List<HealthLine> Fell = [];
-        internal static World Capture() => new() { LoggedIn = true, TerritoryId = 129, States = [.. Around], Health = [.. Fell] };
+        // "Loading" is a screen with no character yet.
+        internal static World Capture()
+        {
+            var inGame = !Around.Contains("LoggedOut") && !Around.Contains("Loading");
+            return new() { LoggedIn = inGame, TerritoryId = inGame ? 129u : 0u, States = inGame ? [.. Around, "LoggedIn"] : [.. Around], Health = [.. Fell] };
+        }
     }
 }

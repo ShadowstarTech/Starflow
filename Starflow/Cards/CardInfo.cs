@@ -44,6 +44,8 @@ public sealed record CardInfo(string Type, string Label, string Hint, string Gro
     public bool Lasts { get; init; }
     // Reads moment-to-moment play or other people. Its flow can't send combat actions.
     public bool Reactive { get; init; }
+    // Do: works with no character in, at the title screen or character select. Nothing here means it needs one.
+    public Func<Card, bool>? NoCharacter { get; init; }
     // Works with a blank value.
     public bool BlankOk { get; init; }
     // Kept for older flows, not offered in the + Add list.

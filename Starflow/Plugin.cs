@@ -160,15 +160,24 @@ public sealed class Plugin : IDalamudPlugin
             Notify("Pause ended.");
         }
 
-        if (!ClientState.IsLoggedIn || ObjectTable.LocalPlayer is null)
+        // The game says you're leaving a moment before it says you're out. Flows don't start again in between.
+        if (leaving is { } since)
         {
-            if (!ClientState.IsLoggedIn) GameWatch.LoggedOut();
-            Engine.Reset();
-            return;
+            if (ClientState.IsLoggedIn && Engine.Clock - since < TimeSpan.FromSeconds(10)) return;
+            leaving = null;
         }
 
-        RememberCharacter();
-        Backups.Daily(Configuration);
+        if (!ClientState.IsLoggedIn) GameWatch.LoggedOut();
+        else if (ObjectTable.LocalPlayer is null)
+        {
+            Engine.Hold();
+            return;
+        }
+        else
+        {
+            RememberCharacter();
+            Backups.Daily(Configuration);
+        }
         if (paused) return;
         Bridges.SyncEvents(Configuration.Flows);
         Engine.Tick(false);
@@ -242,10 +251,16 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnTerritory(uint _)
     {
-        if (!paused) Engine.Tick(true);
+        if (!paused && leaving is null) Engine.Tick(true);
     }
 
-    private void OnLogout(int type, int code) => Engine.Reset();
+    private TimeSpan? leaving;
+
+    private void OnLogout(int type, int code)
+    {
+        Engine.Reset();
+        leaving = Engine.Clock;
+    }
 
     private void OnCommand(string command, string args)
     {

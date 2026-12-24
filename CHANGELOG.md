@@ -7,6 +7,9 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 - Undo and Redo at the top of the window, for the last 50 changes: deleted, moved, added, or edited cards, flows, and folders. Turning a flow on or off is left alone
 - New When card, Game Window: the inventory, map, Party Finder, market board, or any other game window is open. Open Now lists the ones on screen
 - Command cards have a Repeat tick. The number of times and the time between them show once it is on
+- State has Logged Out, Title Screen, Character Select, and Character Creation. Flows that use one run while no character is in, so a plugin can be on only there. A new template sets that up
+- Fixed: a loading screen could count as logging out, which stopped flows and forgot what to put back
+- Fixed: changes made with Plugin Control and Plugin Function are put back when you log out
 - State has Party Finder Listing Up, for when you're recruiting. Browsing the Party Finder doesn't count
 - Last 10 Events, at the bottom of the + Add list in When and Until: a live list of what just happened, such as tells, invites, emotes, and arrivals. Click one to add a card that catches the next one like it
 - In the + Add list, Just Happened is now When Something Happens, and Recent is now Recently Used

@@ -172,6 +172,23 @@ public static class Catalog
         return flow;
     }
 
+    public static FlowItem LoggedOutTemplate()
+    {
+        var flow = new FlowItem
+        {
+            Name = "Character Select",
+            Enabled = false,
+            Mode = RunMode.Auto,
+            OnStop = StopMode.Revert,
+            Priority = 5,
+            Notes = "Pick the same plugin in both cards, then turn the flow on. The plugin is on at the title screen and character select, and turns off once a character is in.",
+        };
+        flow.Cards.Add(new Card { Section = Section.When, Type = CardType.State, Value = "LoggedOut" });
+        flow.Cards.Add(new Card { Section = Section.Do, Type = CardType.PluginSet, Value = "", Flag = true });
+        flow.Cards.Add(new Card { Section = Section.After, Type = CardType.PluginSet, Value = "", Flag = false });
+        return flow;
+    }
+
     public static FlowItem HousingTemplate()
     {
         var flow = new FlowItem

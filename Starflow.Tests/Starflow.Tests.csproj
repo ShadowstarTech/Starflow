@@ -44,6 +44,7 @@
     <Compile Include="..\Starflow\Core\SavedValues.cs" Link="Source\SavedValues.cs" />
     <Compile Include="..\Starflow\Core\Moodles.cs" Link="Source\Moodles.cs" />
     <Compile Include="..\Starflow\Core\Answers.cs" Link="Source\Answers.cs" />
+    <Compile Include="..\Starflow\Core\LoggedOut.cs" Link="Source\LoggedOut.cs" />
     <Compile Include="..\Starflow\Core\Trash.cs" Link="Source\Trash.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />

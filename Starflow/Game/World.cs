@@ -85,7 +85,12 @@ public sealed partial class World
 
     public string Line()
     {
-        if (!LoggedIn) return "Not logged in";
+        if (!LoggedIn)
+        {
+            return Has("CharacterSelect") ? "Not logged in · Character select"
+                : Has("CharacterCreation") ? "Not logged in · Character creation"
+                : Has("TitleScreen") ? "Not logged in · Title screen" : "Not logged in";
+        }
         var place = PrimaryPlace();
         var visit = Account == "visiting" ? $" (home {HomeWorldName})" : string.Empty;
         var house = Housing.InWard ? " · " + Housing.Line() : string.Empty;
@@ -103,6 +108,9 @@ public sealed partial class World
     }
 
     public bool Has(string state) => States.Contains(state);
+
+    // A character is in, or plainly none is. In a loading screen it can be neither for a moment.
+    public bool Known => LoggedIn || Has("LoggedOut");
 }
 
 public sealed partial class World

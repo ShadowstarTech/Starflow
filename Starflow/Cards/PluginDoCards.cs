@@ -12,6 +12,7 @@ internal static class PluginDoCards
     [
         CardInfo.Do(CardType.Collection, "Plugin Collection", "Turn a plugin collection on or off", Group) with
         {
+            NoCharacter = _ => true,
             Find = "enable disable",
             Gap = c => NeedsValue(c, "collection name"),
             Chip = c => $"{OnOff(c)} Collection {Or(c.Value, "name")}",
@@ -20,6 +21,7 @@ internal static class PluginDoCards
         },
         CardInfo.Do(CardType.PluginSet, "Plugin On or Off", "Turn one plugin on or off", Group) with
         {
+            NoCharacter = _ => true,
             Find = "saved temporary enable disable",
             Gap = c => NeedsValue(c, "plugin name"),
             Chip = c => $"{OnOff(c)} Plugin {Or(c.Value, "name")}{(c.Permanent ? string.Empty : " (Temp)")}",
@@ -28,6 +30,7 @@ internal static class PluginDoCards
         },
         CardInfo.Do(CardType.PluginControl, "Plugin Control", "YesAlready, Pandora's Box, open a window", Group) with
         {
+            NoCharacter = _ => true,
             Find = "switches settings",
             Start = c => { c.Option = "yesalready"; c.Flag = false; c.Number = 10; },
             Gap = ControlGap,
@@ -43,6 +46,7 @@ internal static class PluginDoCards
         },
         CardInfo.Do(CardType.PluginCall, "Plugin Function", "Use something a plugin shares", Group) with
         {
+            NoCharacter = _ => true,
             Find = "set start function ipc",
             Lasts = true,
             Gap = c => NeedsValue(c, "plugin function"),

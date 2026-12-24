@@ -60,6 +60,7 @@ internal static class BasicCards
         },
         CardInfo.Do(CardType.Setting, "Game Setting", "Change a system or UI option", Group) with
         {
+            NoCharacter = _ => true,
             Find = "graphics sound volume",
             Start = c => { c.Option = "System"; c.Value = "SoundMaster"; c.Extra = "100"; },
             Gap = c => Blank(c.Value) ? "option" : OptionGuide.Blocked(c.Value) ? "option Starflow is allowed to write" : null,

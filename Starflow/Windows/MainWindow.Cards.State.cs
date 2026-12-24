@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Dalamud.Bindings.ImGui;
 
@@ -29,7 +30,7 @@ public sealed partial class MainWindow
                 Heading(group);
                 foreach (var row in rows)
                 {
-                    var now = world.LoggedIn && world.Has(row.Key);
+                    var now = world.Known && world.Has(row.Key);
                     if (now) ImGui.PushStyleColor(ImGuiCol.Text, Green);
                     var picked = ImGui.Selectable($"{row.Label}##{row.Key}", row.Key == StateTable.Find(card.Value)?.Key);
                     if (now) ImGui.PopStyleColor();
@@ -41,6 +42,9 @@ public sealed partial class MainWindow
             }
             ImGui.EndCombo();
         }
-        if (StateTable.Find(card.Value) is { } info) ImGui.TextDisabled(info.Hint);
+        if (StateTable.Find(card.Value) is not { } info) return;
+        ImGui.TextDisabled(info.Hint);
+        if (card.Section == Section.When && Array.IndexOf(LoggedOut.States, info.Key) >= 0)
+            Ui.Wrapped(Ui.Grey, "Plugin, game setting, banner, sound, speech, and webhook cards work here. The rest wait for a character, so put them in a flow of their own.");
     }
 }
