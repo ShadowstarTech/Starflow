@@ -31,7 +31,7 @@ public sealed partial class MainWindow
                 MatchText(cfg, "Name", v => card.Value = v, card.Value, "blank for any, or a fishing hole's name");
                 Pick(cfg, "In This Zone", here.FishingHoles.Select(h => h.Name).Distinct().OrderBy(n => n).ToList(), v => card.Value = v);
                 Yalms(cfg, card, "Extra Yalms", 0, 0, Spots.RangeMax);
-                ImGui.TextWrapped("The game keeps each hole as a circle, so this is close to the shoreline but not exact.");
+                ImGui.TextWrapped("Close to the shoreline, but not exact.");
                 return true;
             case CardType.MinionOut:
                 MatchText(cfg, "Minion", v => card.Value = v, card.Value, "any, none, a name, or /regex/");
@@ -69,7 +69,7 @@ public sealed partial class MainWindow
             card.Option = Swap(card.Option, [People.SkipKeys[i]], skip ? People.SkipKeys[i] : null);
             cfg.Save();
         }
-        ImGui.TextWrapped("You are not counted. The game loads a limited number of players at a time, so a very large crowd counts low.");
+        ImGui.TextWrapped("You are not counted. Very large crowds count low, because the game only loads so many players.");
         CrowdHints(cfg, flow);
     }
 
@@ -88,7 +88,7 @@ public sealed partial class MainWindow
         Text(cfg, "How Many", v => card.Value = v, card.Value, ">=1");
         foreach (var p in People.Near(here, card).Take(4)) ImGui.TextDisabled(People.Line(p));
         if (People.Pick(card.Option, People.DoingKeys) == "music")
-            ImGui.TextWrapped("The game has one volume for all bard music. A flow can quiet it while this player is playing, and any other bard goes quiet with them.");
+            ImGui.TextWrapped("The game has one volume for all bards. Turning it down quiets every bard, not only this one.");
         CrowdHints(cfg, flow);
     }
 
@@ -98,10 +98,10 @@ public sealed partial class MainWindow
         if (flow.LingerSec <= 0)
         {
             if (ImGui.SmallButton("Ignore Passersby")) { flow.HoldSec = Math.Max(flow.HoldSec, 3); flow.LingerSec = 5; cfg.Save(); }
-            Ui.Tip("Sets Hold to Start to 3 seconds and Hold to Stop to 5, so people running past do not switch the flow on and off.");
+            Ui.Tip("Sets Hold to Start to 3 sec and Hold to Stop to 5 sec, so people running past are ignored.");
         }
         if (flow.Cards.Exists(c => !c.Off && c.Type == CardType.Setting && c.Section == Section.Do && c.Value.StartsWith("DisplayObjectLimitType", StringComparison.OrdinalIgnoreCase)))
-            Ui.Wrapped(Amber, "This flow also changes how many characters are drawn, which can change this count and switch the flow off again. A longer Hold to Stop helps.");
+            Ui.Wrapped(Amber, "This flow also changes how many characters are shown, which can change this count. A longer Hold to Stop helps.");
     }
 
     private static void EditSpot(Configuration cfg, Card card, World here)
@@ -128,7 +128,7 @@ public sealed partial class MainWindow
         foreach (var thing in here.Things.OrderBy(t => t.Far)) around.TryAdd($"{thing.Name}, {People.Name(Spots.KindKeys, Spots.KindNames, thing.Kind).ToLowerInvariant()}, {thing.Far:0} yalms", thing);
         Pick(cfg, "Around You Now", [.. around.Keys], v => { card.Value = around[v].Name; card.Option = around[v].Kind; });
         Yalms(cfg, card, "Within (Yalms)", Spots.ThingUsual, 1, Spots.RangeMax);
-        ImGui.TextWrapped("Only things the game gives a name are listed. For a garden bed or a corner of a room, use My Spot.");
+        ImGui.TextWrapped("Only named things are listed. For anything else, use My Spot.");
     }
 
     private static void EditMinion(Configuration cfg, Card card)
@@ -138,7 +138,7 @@ public sealed partial class MainWindow
         var one = card.Option == "summon";
         Text(cfg, one ? "Minion" : "Pick From", v => card.Value = v, card.Value, one ? "Wayward Hatchling" : "blank for all of yours, or Name | Other Name");
         Pick(cfg, "Your Minions", Minions.OwnedNames(), v => card.Value = one ? v : AddWord(card.Value, v));
-        ImGui.TextWrapped("A minion that is already out stays out. The one you had before comes back when the flow stops.");
+        ImGui.TextWrapped("The minion you had out comes back when the flow stops.");
     }
 
     private static void EditPlayerAction(Configuration cfg, FlowItem flow, Card card, World here)
@@ -165,7 +165,7 @@ public sealed partial class MainWindow
             ? "Waits in Prompts for your yes each time, with the player's name. It goes away after five minutes."
             : "Runs right away. It waits while you are in combat or PvP.");
         if (flow.CooldownSec > 0) return;
-        Ui.Wrapped(Amber, "Someone else can set this off again and again. A cooldown keeps it from repeating.");
+        Ui.Wrapped(Amber, "Other people can set this off over and over. A Cooldown prevents that.");
         if (ImGui.SmallButton("Use a 30 Second Cooldown")) { flow.CooldownSec = 30; cfg.Save(); }
     }
 

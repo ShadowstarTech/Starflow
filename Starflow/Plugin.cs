@@ -255,7 +255,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             case "help":
                 Notify("/starflow, /flow, or /fl — window. All three work the same.");
-                Notify("/fl Name — run Do once (one-shot, skips slotted cards)");
+                Notify("/fl Name — run Do once, without turning the flow on");
                 Notify("/fl stop Name — After, then revert");
                 Notify("/fl why Name — conditions");
                 Notify("/fl dry Name — Do list");
@@ -338,7 +338,7 @@ public sealed class Plugin : IDalamudPlugin
                     break;
                 }
                 Engine.RunOnce(flow);
-                Notify($"Ran {flow.Name} once. One-shot: nothing latches, and slotted cards are skipped unless the flow is on.");
+                Notify($"Ran {flow.Name} once. Cards that would need to be put back are skipped unless the flow is on.");
                 break;
             }
         }

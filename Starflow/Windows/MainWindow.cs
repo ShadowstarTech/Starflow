@@ -70,13 +70,13 @@ public sealed partial class MainWindow : Window
         if (ImGui.Button("Settings")) plugin.ToggleConfig();
         ImGui.SameLine();
         if (ImGui.Button("Plugins")) plugin.TogglePlugins();
-        Ui.Tip("What every installed plugin is doing and sharing, ready to add as cards.");
+        Ui.Tip("See your installed plugins and add them as cards.");
         ImGui.SameLine();
         if (ImGui.Button("Values")) plugin.OpenValues();
         Ui.Tip("What your flows have saved for later.");
         ImGui.SameLine();
         if (ImGui.Button("Activity")) plugin.OpenActivity(null);
-        Ui.Tip("What each flow did and why, deleted flows, backups, and a check that everything works.");
+        Ui.Tip("What your flows did, deleted flows, backups, and a self-check.");
         ImGui.SameLine();
         if (ImGui.Button("Help")) plugin.ToggleHelp();
         ImGui.SameLine();

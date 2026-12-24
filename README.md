@@ -160,7 +160,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 
 | Section | What it is |
 |:--|:--|
-| **When** | Conditions. All or any. A card can be negated. Empty means the flow stays off. |
+| **When** | Conditions. All or any. A card can be set to Not. Right-click any card to copy, duplicate, or move it. Empty means the flow stays off. |
 | **Do** | What runs on the way in, in order. A command repeats up to 30 times. Wait delays the next card; When and Until are still checked. |
 | **Until** | Optional. Ends the flow while When is still true. It stays off until When goes false. |
 | **After** | What runs on the way out, every time. |
@@ -189,7 +189,7 @@ Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {wor
 <summary><b>Revert, Priority and Card Switches</b></summary>
 <br>
 
-**Revert** runs after After and puts back what slotted cards replaced: game settings, online status, Glamourer, and Penumbra mods. An After card that writes the same thing wins. **Keep** leaves it, for the flow or one card. Higher priority wins a slot; the first owner's original is what comes back.
+**Revert** runs after After and puts things back the way they were: game settings, online status, Glamourer, Penumbra mods, Moodles, minions, and plugins or collections a flow turned on or off. An After card that writes the same thing wins. **Keep** leaves it, for the flow or one card. Higher priority wins a slot; the first owner's original is what comes back.
 
 Each card has a small on/off box. Untick it to keep the card but skip it: it shows greyed out and struck through, and the flow runs as if it were not there. Right-click a card to switch it too. A card can also take a short description; the card shows that in place of its label, and hovering shows both.
 
@@ -225,7 +225,7 @@ Flows shared by Shadowstar.tech and other players are in [flows](flows). In game
 | Command | What it does |
 |:--|:--|
 | `/starflow`, `/flow`, `/fl` | Open the window. All three take everything below |
-| `/fl Name` | Run a flow's Do once (skips slotted cards unless the flow is on) |
+| `/fl Name` | Run a flow's Do once (cards that need to be put back are skipped unless the flow is on) |
 | `/fl stop Name` | Run After and revert |
 | `/fl why Name` | Print each condition and whether it's true |
 | `/fl dry Name` | Print the Do stack without sending it |
@@ -270,7 +270,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 15 files
+│   └── … 17 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -317,7 +317,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Hold and Linger are now called Hold to Start and Hold to Stop, and the flow shows how long until it stops | 3 |
+| `Unreleased` | — | Right-click a card to Copy, Duplicate, or move it between When and Until, or Do and After. + Paste shows next to + Add, in any flow | 9 |
 | `0.0.4.1` | 2026-12-23 | Random picks: run one of a flow's Do or After cards at random each time, with a chance for each card. Click All of These next to Do to switch | 14 |
 | `0.0.4.0` | 2026-12-23 | Alerts for what just happened: a tell, an invite, a friend logging in, party changes, arriving somewhere, commendations, and duty pops, each its own When card | 24 |
 <!-- AUTO:CHANGELOG:END -->
@@ -335,7 +335,7 @@ No. It changes your setup to match what's going on: settings, looks, mods, statu
 <details>
 <summary><b>Will a flow leave my settings changed?</b></summary>
 <br>
-Not by default. When a flow ends, Revert puts back what its slotted cards changed. Tick <b>Keep</b> on a flow or a card to leave the change in place. Unloading the plugin also puts things back.
+Not by default. When a flow ends, Revert puts back what it changed. Tick <b>Keep</b> on a flow or a card to leave the change in place. Unloading the plugin also puts things back.
 </details>
 
 <details>

@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         var keep = card.Permanent;
         if (ImGui.Checkbox("Remember", ref keep)) { card.Permanent = keep; cfg.Save(); }
         ImGui.TextDisabled(keep ? "Saved in the plugin's collection." : "Temporary. Resets when the game restarts.");
-        ImGui.TextWrapped("Dalamud may refuse a plugin that sits in more than one collection. Toggle the collection instead.");
+        ImGui.TextWrapped("If a plugin is in more than one collection, switch the collection instead.");
     }
 
     private void EditControl(Configuration cfg, Card card)
@@ -57,8 +57,8 @@ public sealed partial class MainWindow
         switch (card.Option)
         {
             case Bridges.YesAlreadyPause:
-                Int(cfg, "Seconds", card.Number <= 0 ? 10 : card.Number, v => card.Number = Math.Clamp(v, 1, 600));
-                ImGui.TextDisabled("YesAlready turns itself back on after this. Nothing is put back on stop.");
+                Seconds(cfg, "Pause For", card.Number <= 0 ? 10 : card.Number, 1, 600, v => card.Number = (int)v);
+                ImGui.TextDisabled("YesAlready turns itself back on after this.");
                 return;
             case Bridges.YesAlreadyFeature:
                 Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as YesAlready lists it");
@@ -68,14 +68,14 @@ public sealed partial class MainWindow
                 break;
         }
         Flag(cfg, card, "Turn on##control", "Turns it on.", "Turns it off.");
-        ImGui.TextDisabled("Reads the switch first and puts it back when the flow stops, unless the card is set to keep.");
+        ImGui.TextDisabled("Put back when the flow stops, unless the card is set to keep.");
     }
 
     private void EditPluginRead(Configuration cfg, Card card)
     {
         var popular = PopularPicks.Find(null, IsShared);
         if (popular.Count > 0) Pick(cfg, "Popular", popular.ConvertAll(p => p.Label), label => PopularPicks.Use(card, popular.Find(p => p.Label == label)!));
-        else ImGui.TextDisabled("Popular picks show here when you have a plugin they fit, such as AutoRetainer or Artisan.");
+        else ImGui.TextDisabled("Popular picks show here for plugins you have.");
         PickShared(cfg, "read", e => e.Kind == IpcKind.Function, e =>
         {
             card.Value = e.Name;
@@ -94,7 +94,7 @@ public sealed partial class MainWindow
         {
             Compare(cfg, card, null);
         }
-        ImGui.TextDisabled("Asked about once a second. No answer counts as no match, with or without Not.");
+        ImGui.TextDisabled("Asked about once a second. No answer counts as false, even with Not.");
     }
 
     private void EditPluginSetting(Configuration cfg, Card card)
@@ -111,7 +111,7 @@ public sealed partial class MainWindow
         PickSetting(cfg, card);
         Compare(cfg, card, null);
         if (Bridges.Settings.Read(card.Value, card.Extra) is { Length: > 0 and <= 80 } now && Ui.Current(now, id: "setting")) { card.Option = "=" + now; cfg.Save(); }
-        ImGui.TextDisabled("Reads what the plugin last saved, so a change shows once that plugin saves it. Starflow does not write this file.");
+        ImGui.TextDisabled("Shows what the plugin last saved. Starflow only reads it.");
         ImGui.TextDisabled("Passwords, tokens, and webhook links are left out.");
     }
 
@@ -124,8 +124,8 @@ public sealed partial class MainWindow
             ImGui.TextDisabled(Bridges.Events.Listening(card.Value) ? "Listening." : "Not listening yet. It starts within a few seconds when the plugin is on.");
         }
         Text(cfg, "Saying", v => card.Option = v, card.Option, "blank for anything, a word, or /regex/");
-        Int(cfg, "Stays True (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
-        ImGui.TextDisabled("An event is listed when another plugin already listens to it. That is how Starflow learns its shape.");
+        StaysTrue(cfg, card, 5);
+        ImGui.TextDisabled("Only events that another plugin already listens to are listed.");
     }
 
     private void EditPluginCall(Configuration cfg, Card card, World here)
@@ -138,7 +138,7 @@ public sealed partial class MainWindow
         });
         if (card.Value.Length == 0)
         {
-            ImGui.TextDisabled("Pick a function that a plugin shares. If a plugin shares none, its slash commands go on a Command card.");
+            ImGui.TextDisabled("Nothing listed for a plugin? Use its slash command on a Command card.");
             return;
         }
         var entry = Bridges.Shared.Find(card.Value);
@@ -160,11 +160,11 @@ public sealed partial class MainWindow
         }
         else
         {
-            ImGui.TextDisabled("The plugin shares no way to read the old value, so nothing is put back. Add the opposite card to After.");
+            ImGui.TextDisabled("This is not put back by itself. Add the opposite card to After to undo it.");
         }
         if (Catalog.IsCombatPlugin(card.Value))
-            Ui.Wrapped(Amber, "A combat plugin. A flow that reacts to play, people, or places holds off on this card.");
-        ImGui.TextDisabled("What it does is up to that plugin. Check its own guide if the name isn't clear.");
+            Ui.Wrapped(Amber, "A combat plugin. Flows that react to combat, people, or places can't use it.");
+        ImGui.TextDisabled("Check the plugin's own guide if the name isn't clear.");
     }
 
     // ---------- shared pieces ----------
@@ -217,7 +217,7 @@ public sealed partial class MainWindow
 
     private static void Trust(Configuration cfg, IpcEntry entry)
     {
-        Ui.Wrapped(Amber, "The name doesn't say that this only reads. Starflow asks again and again while a flow is on, so a function that does something would do it over and over.");
+        Ui.Wrapped(Amber, "This function may do something, not only read. Starflow asks it about once a second, so it could happen over and over.");
         var trusted = cfg.TrustedReads.Contains(entry.Name);
         if (!ImGui.Checkbox("I Know This Only Reads", ref trusted)) return;
         if (trusted) cfg.TrustedReads.Add(entry.Name); else cfg.TrustedReads.Remove(entry.Name);
@@ -260,7 +260,7 @@ public sealed partial class MainWindow
 
     private void PickShared(Configuration cfg, string id, Func<IpcEntry, bool> only, Action<IpcEntry> set)
     {
-        if (!Bridges.Shared.Available) Ui.Wrapped(Amber, "Dalamud's list of shared functions can't be read in this version, so there is nothing to pick from.");
+        if (!Bridges.Shared.Available) Ui.Wrapped(Amber, "Shared functions can't be read in this version of Dalamud.");
         Picker(id == "event" ? "Events..." : "Functions...", "shared" + id, 520, search =>
         {
             var groups = Bridges.Shared.All().Where(only)
@@ -320,7 +320,7 @@ public sealed partial class MainWindow
         CardType.PluginRead => Bridges.Ask(card.Value, card.Extra) is var answer && answer.Ok ? (answer.Text.Length == 0 ? "(blank)" : Short(answer.Text.Replace('\n', ' '))) : answer.Error,
         CardType.PluginSetting => Bridges.Settings.Read(card.Value, card.Extra) is { } value ? (value.Length == 0 ? "(blank)" : Short(value))
             : Bridges.Settings.Loading(card.Value) ? "reading..." : "no such setting",
-        CardType.PluginEvent => Bridges.Events.Last(card.Value) is { } heard ? $"last: {(heard.Text.Length == 0 ? "fired" : Short(heard.Text))} ({heard.AgeSec:0} s ago)" : "not heard yet",
+        CardType.PluginEvent => Bridges.Events.Last(card.Value) is { } heard ? $"last: {(heard.Text.Length == 0 ? "fired" : Short(heard.Text))} ({Timing.Say(Math.Floor(heard.AgeSec))} ago)" : "not heard yet",
         _ => string.Empty,
     };
 

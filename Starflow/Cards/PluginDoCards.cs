@@ -10,20 +10,25 @@ internal static class PluginDoCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.Do(CardType.Collection, "Plugin Collection", "Enable or disable a collection", Group) with
+        CardInfo.Do(CardType.Collection, "Plugin Collection", "Turn a plugin collection on or off", Group) with
         {
+            Find = "enable disable",
             Gap = c => NeedsValue(c, "collection name"),
             Chip = c => $"{OnOff(c)} Collection {Or(c.Value, "name")}",
+            Slotted = _ => true,
             Yours = c => Blank(c.Value) ? null : "collection",
         },
-        CardInfo.Do(CardType.PluginSet, "Plugin On or Off", "One plugin, saved or temporary", Group) with
+        CardInfo.Do(CardType.PluginSet, "Plugin On or Off", "Turn one plugin on or off", Group) with
         {
+            Find = "saved temporary enable disable",
             Gap = c => NeedsValue(c, "plugin name"),
             Chip = c => $"{OnOff(c)} Plugin {Or(c.Value, "name")}{(c.Permanent ? string.Empty : " (Temp)")}",
             Needs = c => c.Value,
+            Slotted = _ => true,
         },
-        CardInfo.Do(CardType.PluginControl, "Plugin Control", "YesAlready and Pandora's Box switches, or open a plugin's window", Group) with
+        CardInfo.Do(CardType.PluginControl, "Plugin Control", "YesAlready, Pandora's Box, open a window", Group) with
         {
+            Find = "switches settings",
             Start = c => { c.Option = "yesalready"; c.Flag = false; c.Number = 10; },
             Gap = ControlGap,
             Chip = Control,
@@ -36,8 +41,10 @@ internal static class PluginDoCards
             // A pause or an opened window has nothing to put back.
             Slotted = c => c.Option is "yesalready" or "yesalready-feature" or "pandora-feature",
         },
-        CardInfo.Do(CardType.PluginCall, "Plugin Function", "Set or start something in a plugin, through what it shares", Group) with
+        CardInfo.Do(CardType.PluginCall, "Plugin Function", "Use something a plugin shares", Group) with
         {
+            Find = "set start function ipc",
+            Lasts = true,
             Gap = c => NeedsValue(c, "plugin function"),
             Chip = c => $"{Share(c.Value, "Plugin Function")}{Args(c.Extra)}",
             Needs = c => IpcNames.Prefix(c.Value),
@@ -68,7 +75,7 @@ internal static class PluginDoCards
         {
             "yesalready" => $"YesAlready {state}",
             "yesalready-feature" => $"YesAlready {Or(c.Value, "feature")} {state}",
-            "yesalready-pause" => $"YesAlready Pause {Seconds(c, 10)} s",
+            "yesalready-pause" => "YesAlready Pause " + Timing.Say(Seconds(c, 10)),
             "pandora-feature" => $"Pandora {Or(c.Value, "feature")} {state}",
             "open-main" => $"Open {Or(c.Value, "a Plugin")}",
             "open-config" => $"Open {(Blank(c.Value) ? "a Plugin's" : c.Value.Trim())} Settings",

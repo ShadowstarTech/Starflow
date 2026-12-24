@@ -16,44 +16,51 @@ internal static class AlertCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.Do(CardType.Notice, "Chat Notice", "Print text in your chat log, only you see it", Group) with
+        CardInfo.Do(CardType.Notice, "Chat Notice", "Text in your chat log, only for you", Group) with
         {
+            Find = "print notify message",
             Chip = c => Blank(c.Value) ? "Chat Notice" : $"Notice {c.Value.Trim()}",
             Typed = TypedText.Value,
         },
-        CardInfo.Do(CardType.Toast, "Toast", "A short message over the game, or a pop-up in the corner", Group) with
+        CardInfo.Do(CardType.Toast, "Toast", "A short message over the game", Group) with
         {
+            Find = "pop-up corner notification",
             Start = c => c.Option = "normal",
             Gap = c => NeedsValue(c, "text to show"),
             Chip = c => $"Toast \"{Or(c.Value, "text")}\"",
             Typed = TypedText.Value,
         },
-        CardInfo.Do(CardType.Banner, "Banner", "Big text across the screen for a few seconds", Group) with
+        CardInfo.Do(CardType.Banner, "Banner", "Big text across the screen", Group) with
         {
+            Find = "full screen notification seconds",
             Start = c => { c.Option = "gold"; c.Number = 4; },
             Gap = c => NeedsValue(c, "text to show"),
             Chip = c => $"Banner \"{Or(c.Value, "text")}\"",
             Typed = TypedText.Value,
         },
-        CardInfo.Do(CardType.Flash, "Flash the Taskbar", "When the game is behind another window", Group) with
+        CardInfo.Do(CardType.Flash, "Flash the Taskbar", "When you're in another window", Group) with
         {
+            Find = "alert behind",
             Chip = _ => "Flash the Taskbar",
         },
-        CardInfo.Do(CardType.Sound, "Sound", "A chat sound effect only you hear", Group) with
+        CardInfo.Do(CardType.Sound, "Sound", "A chat sound only you hear", Group) with
         {
+            Find = "effect play se",
             Start = c => c.Number = 1,
             Gap = c => c.Number is < 1 or > 16 ? "sound from 1 to 16" : null,
             Chip = c => $"Sound <se.{c.Number}>",
         },
-        CardInfo.Do(CardType.Speak, "Say Out Loud", "Spoken text only you hear, with tokens", Group) with
+        CardInfo.Do(CardType.Speak, "Say Out Loud", "Reads text aloud, only for you", Group) with
         {
+            Find = "speech voice spoken tokens tts",
             Start = c => { c.Value = "{chatsender} sent you a tell"; c.Number = 100; },
             Gap = c => NeedsValue(c, "text to say"),
             Chip = c => $"Say \"{Or(c.Value, "text")}\"",
             Typed = TypedText.Value,
         },
-        CardInfo.Do(CardType.Webhook, "Webhook", "POST to Discord or any URL", Group) with
+        CardInfo.Do(CardType.Webhook, "Webhook", "Send to Discord or any URL", Group) with
         {
+            Find = "post",
             Start = c => { c.Option = "application/json"; c.Extra = WebhookText.DiscordTemplate; },
             Gap = c => WebhookText.ValidUrl(c.Value, out _) ? null : "webhook URL",
             Chip = c => "Webhook " + WebhookText.Host(c.Value),

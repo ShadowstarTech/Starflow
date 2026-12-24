@@ -156,6 +156,14 @@ public sealed class Card
 
     public const int NoteMax = 60;
 
+    // The same card again, as a card of its own.
+    public Card Copy()
+    {
+        var card = (Card)MemberwiseClone();
+        card.Id = Guid.NewGuid().ToString("N");
+        return card;
+    }
+
     // What the card shows: your note if there is one, else the label.
     [JsonIgnore] public string Title => string.IsNullOrWhiteSpace(Note) ? Label : Note.Trim();
 

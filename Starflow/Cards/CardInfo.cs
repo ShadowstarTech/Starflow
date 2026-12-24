@@ -22,6 +22,8 @@ public enum TypedText
 // No Dalamud types, so it can be tested.
 public sealed record CardInfo(string Type, string Label, string Hint, string Group, bool Condition)
 {
+    // More words the + Add search finds this card by. Not shown, so the line under the name stays short.
+    public string Find { get; init; } = string.Empty;
     // When and Until: true now. Value comes trimmed.
     public Func<World, Card, string, bool>? Match { get; init; }
     // Fills in a new card.
@@ -36,6 +38,8 @@ public sealed record CardInfo(string Type, string Label, string Hint, string Gro
     public Func<Card, string?>? Needs { get; init; }
     // Whether the card, as filled in, has something to put back.
     public Func<Card, bool>? Slotted { get; init; }
+    // Changes something that Revert can't undo, when it isn't slotted.
+    public bool Lasts { get; init; }
     // Reads moment-to-moment play or other people. Its flow can't send combat actions.
     public bool Reactive { get; init; }
     // Works with a blank value.

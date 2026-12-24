@@ -14,6 +14,31 @@ internal static partial class Bridges
 
     public static bool PluginLoaded(string name) => FindPlugin(name) is { Loaded: true };
 
+    // What Starflow last asked for, by plugin or collection. Dalamud switches them a moment later, so until then this
+    // is the better answer to "is it on".
+    private static readonly Dictionary<string, (bool On, long At)> asked = new(StringComparer.OrdinalIgnoreCase);
+
+    private static bool? Asked(string key) => asked.TryGetValue(key, out var last) && Environment.TickCount64 - last.At < 15000 ? last.On : null;
+
+    public static bool? PluginOn(string name) => Asked("plugin:" + name.Trim()) ?? FindPlugin(name)?.Loaded;
+
+    public static bool? CollectionOn(string name) => Asked("collection:" + name.Trim()) ?? PluginCollections.IsOn(Plugin.PluginInterface.ConfigFile.Directory?.Parent?.FullName, name.Trim());
+
+    // Back to how it was: "on" or "off", then "temp" or "saved" for a plugin, then the name as Dalamud knows it.
+    public static bool PutBackSwitch(string key, string original, out string error)
+    {
+        error = string.Empty;
+        var bits = original.Split('|', 3);
+        if (bits.Length < 3)
+        {
+            error = "How it was before is not known.";
+            return false;
+        }
+        var on = bits[0] == "on";
+        if (key.StartsWith("collection:", StringComparison.Ordinal)) return CollectionOn(bits[2]) == on || SetCollection(bits[2], on, out error);
+        return PluginOn(bits[2]) == on || SetPlugin(bits[2], on, bits[1] == "temp", out error);
+    }
+
     public static bool SetCollection(string profile, bool enable, out string error)
     {
         var name = (profile ?? string.Empty).Trim();
@@ -25,7 +50,9 @@ internal static partial class Bridges
         }
         var primary = enable ? "/xlenablecollection" : "/xldisablecollection";
         var legacy = enable ? "/xlenableprofile" : "/xldisableprofile";
-        return Dispatch(primary, legacy, name, out error);
+        if (!Dispatch(primary, legacy, name, out error)) return false;
+        asked["collection:" + name] = (enable, Environment.TickCount64);
+        return true;
     }
 
     public static bool SetPlugin(string pluginName, bool enable, bool temporary, out string error)
@@ -40,7 +67,9 @@ internal static partial class Bridges
         var primary = temporary
             ? enable ? "/xlenableplugintemp" : "/xldisableplugintemp"
             : enable ? "/xlenableplugin" : "/xldisableplugin";
-        return Dispatch(primary, primary, name, out error);
+        if (!Dispatch(primary, primary, name, out error)) return false;
+        asked["plugin:" + name] = (enable, Environment.TickCount64);
+        return true;
     }
 
     private static bool Dispatch(string primary, string legacy, string name, out string error)

@@ -13,6 +13,9 @@ internal sealed class Engine
     // How long a prompt about another player waits before it goes away by itself.
     private static readonly TimeSpan AskFor = TimeSpan.FromMinutes(5);
 
+    // What can be put back without a character logged in.
+    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:"];
+
     private readonly Configuration config;
     private readonly Dictionary<string, TimeSpan> trueSince = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TimeSpan> askLost = new(StringComparer.Ordinal);
@@ -79,9 +82,9 @@ internal sealed class Engine
         {
             var owner = config.Flows.Find(f => f.Id == slot.OwnerId);
             if (owner is null || owner.OnStop == StopMode.Keep || slot.Keep || slot.Overridden) continue;
-            // Game settings and Penumbra are local and can be put back here. Status and glamour need a character.
-            if (!key.StartsWith("setting:", StringComparison.Ordinal) && !key.StartsWith("penumbra:", StringComparison.Ordinal)) continue;
-            if (Actions.Restore(key, slot.Original, out var error)) Log.Add(owner, Did.PutBack, SlotName(key) + ", on the way out");
+            // These are on this PC and can be put back here. Status and glamour need a character.
+            if (!Local.Any(l => key.StartsWith(l, StringComparison.Ordinal))) continue;
+            if (Actions.Restore(key, slot.Original, out var error)) Log.Add(owner, Did.PutBack, SlotName(key) + ", as you logged out or Starflow closed");
             else Plugin.Log.Warning("Restore of {Key} on logout or unload failed: {Error}", key, error);
         }
 
@@ -358,7 +361,7 @@ internal sealed class Engine
         var missing = Catalog.Missing(flow);
         if (missing.Count > 0) return $"it is not ready to run: {missing[0]}.";
         if (!flow.Enabled) return "this flow is switched off. Tick On to let it run.";
-        if (StopsIn(flow) is { } left0) return $"it is on, but When is false. It stops in {left0:0} s unless When comes true again.";
+        if (StopsIn(flow) is { } left0) return $"it is on, but When is false. It stops in {Timing.Say(Math.Ceiling(left0))} unless When comes true again.";
         if (active.Contains(flow.Id)) return "it is on. When matched, and Until has not tripped.";
         if (Quiet(world) && !flow.IgnoreQuiet) return "a quiet option in Settings is holding it right now.";
         if (flow.Active(Section.When).Count == 0) return flow.In(Section.When).Count == 0 ? "When is empty, so it does not start on its own." : "Every When card is off, so it does not start on its own.";
@@ -367,8 +370,8 @@ internal sealed class Engine
         if (held.Contains(flow.Id)) return "it was stopped (by Until, Stop, or a skipped prompt) and waits for When to go false once before it can start again.";
         if (pending.Contains(flow.Id)) return "it is waiting for a yes in Prompts.";
         if (flow.HoldSec > 0 && trueSince.TryGetValue(flow.Id, out var since) && (Clock - since).TotalSeconds < flow.HoldSec)
-            return $"When is true, but Hold to Start wants {flow.HoldSec:0.#} s of it first.";
-        if (CooldownLeft(flow) is > 0 and var left) return $"When is true, but its cooldown has {left:0} s to go.";
+            return $"When is true, but Hold to Start waits {Timing.Say(flow.HoldSec)} first.";
+        if (CooldownLeft(flow) is > 0 and var left) return $"When is true, but its cooldown has {Timing.Say(Math.Ceiling(left))} to go.";
         return "When is true. It starts on the next check.";
     }
 
@@ -382,7 +385,7 @@ internal sealed class Engine
         var slotted = flow.Active(Section.Do).Where(c => CardType.IsSlotted(c) && !c.Keep).ToList();
         yield return "Stage 3 · Revert";
         if (flow.OnStop == StopMode.Keep) yield return "  Stop is Keep. Nothing is put back.";
-        else if (slotted.Count == 0) yield return "  No slotted cards in Do. Nothing to put back.";
+        else if (slotted.Count == 0) yield return "  Nothing in Do can be put back.";
         else foreach (var card in slotted) yield return "  put back what was there before: " + card.Label;
         yield return "Dry run. Nothing was sent.";
     }
@@ -404,7 +407,7 @@ internal sealed class Engine
             if (card.Type == CardType.Wait)
             {
                 at += Math.Max(0, card.WaitMs);
-                yield return $"{Stamp(at)}  {key}  wait {Math.Max(0, card.WaitMs)} ms";
+                yield return $"{Stamp(at)}  {key}  wait {Timing.SayMs(card.WaitMs)}";
                 continue;
             }
 
@@ -417,7 +420,7 @@ internal sealed class Engine
                 CardType.SaveValue when SavedValues.How(card) == SaveHow.Text => $"{card.Label}, now \"{Tokens.Fill(card.Value, world)}\"",
                 _ => card.Described,
             };
-            var repeat = times > 1 ? $"  ×{times}, {gap} ms apart" : string.Empty;
+            var repeat = times > 1 ? $"  ×{times}, {Timing.SayMs(gap)} apart" : string.Empty;
             var slot = section != Section.Do || !CardType.IsSlotted(card) ? string.Empty
                 : card.Keep || flow.OnStop == StopMode.Keep ? "  [slot, keep]" : "  [slot, reverts]";
             if (Picks.Group(card) is { Length: > 0 } group)
@@ -459,7 +462,7 @@ internal sealed class Engine
         Release(flow);
     }
 
-    private static string Stamp(int ms) => ms < 1000 ? $"+{ms} ms" : $"+{ms / 1000.0:0.0} s";
+    private static string Stamp(int ms) => "+" + Timing.SayMs(ms);
 
     private void Start(FlowItem flow, bool announce)
     {
@@ -570,9 +573,10 @@ internal sealed class Engine
 
     private void Apply(FlowItem flow, Run run, Card card)
     {
-        if (run.OneShot && CardType.IsSlotted(card))
+        // A plugin can be switched by hand with Run Once. It stays that way, since there is no stop to put it back.
+        if (run.OneShot && CardType.IsSlotted(card) && card.Type is not (CardType.PluginSet or CardType.Collection))
         {
-            errors[card.Id] = "Skipped in a one-shot run. Slotted cards need the flow on, so they can be put back.";
+            errors[card.Id] = "Skipped by Run Once. This card needs the flow on, so it can be put back.";
             Log.Add(flow, Did.Skipped, card.Title + ": needs the flow on, so it can be put back");
             return;
         }
@@ -665,7 +669,12 @@ internal sealed class Engine
                 Plugin.Notify($"{flow.Name}: could not put back {SlotName(key)}. {error}");
                 Log.Add(flow, Did.Failed, $"could not put back {SlotName(key)}: {error}");
             }
-            else Log.Add(flow, Did.PutBack, SlotName(key));
+            else
+            {
+                Log.Add(flow, Did.PutBack, SlotName(key));
+                if (Actions.LookBack(key, slot.Original) is { } look && flow.Cards.Find(c => SlotKey(c) == key) is { } card)
+                    later.Add((Clock + TimeSpan.FromSeconds(5), flow, card, look));
+            }
         }
     }
 
@@ -718,6 +727,7 @@ internal sealed class Engine
             "pandora" => "Pandora's Box " + bits[^1],
             "moodle" => "Moodles",
             "minion" => "your minion",
+            "plugin" or "collection" => key[(bits[0].Length + 1)..],
             "call" => key["call:".Length..].Split('\n')[0],
             _ => key,
         };
@@ -732,6 +742,8 @@ internal sealed class Engine
         CardType.PluginControl => ControlSlot(card),
         CardType.Moodle => Moodles.Slot(card, card.Extra, card.Value),
         CardType.Minion => "minion",
+        CardType.PluginSet => "plugin:" + card.Value.Trim().ToLowerInvariant(),
+        CardType.Collection => "collection:" + card.Value.Trim(),
         CardType.PluginCall when CardType.IsSlotted(card) => CallSlot(card),
         _ => null,
     };

@@ -10,8 +10,9 @@ internal static class NearCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.When(CardType.Spot, "My Spot", "Close to a spot you saved: a garden, a door, a pier", Group) with
+        CardInfo.When(CardType.Spot, "My Spot", "Near a spot you saved", Group) with
         {
+            Find = "garden door pier place close",
             BlankOk = true,
             Reactive = true,
             Match = (w, c, _) => Spots.AtSpot(w, c),
@@ -22,14 +23,16 @@ internal static class NearCards
             Yours = c => Blank(c.Extra) ? null : "spot",
             Typed = TypedText.Value,
         },
-        CardInfo.When(CardType.Area, "Area", "A named part of the zone: a camp, a farm, a landmark", Group) with
+        CardInfo.When(CardType.Area, "Area", "A named part of a zone", Group) with
         {
+            Find = "camp farm landmark",
             Match = (w, _, v) => Spots.InArea(w, v),
             Chip = c => $"Area {Or(c.Value, "name")}",
             Now = (w, _) => w.Area.Length + w.SubArea.Length == 0 ? "no named area here" : string.Join(", ", new[] { w.Area, w.SubArea }.Where(a => a.Length > 0)),
         },
-        CardInfo.When(CardType.NearThing, "Near Something", "An aetheryte, door, bell, NPC, and more", Group) with
+        CardInfo.When(CardType.NearThing, "Near Something", "A bell, door, aetheryte, NPC, and more", Group) with
         {
+            Find = "object close market board",
             Start = c => { c.Option = "aetheryte"; c.Number = Spots.ThingUsual; },
             BlankOk = true,
             Reactive = true,
@@ -39,6 +42,7 @@ internal static class NearCards
         },
         CardInfo.When(CardType.FishingHole, "Near Fishing", "At or near a fishing hole", Group) with
         {
+            Find = "water",
             Start = c => c.Number = 0,
             BlankOk = true,
             Reactive = true,

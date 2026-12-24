@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using static Starflow.CardTable;
 
@@ -10,16 +11,18 @@ internal static class ReactionCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.When(CardType.Vitals, "HP, MP, GP, CP", "Yours, your target's, or the party's, as a number or percent", Group) with
+        CardInfo.When(CardType.Vitals, "HP, MP, GP, CP", "Yours, your target's, or the party's", Group) with
         {
+            Find = "number percent health",
             Reactive = true,
             Start = c => { c.Option = "hp"; c.Extra = "me"; c.Value = "<50%"; },
             Match = Eval.Vitals,
             Chip = c => $"{Who(c.Extra)}{Or(c.Option, "hp").ToUpperInvariant()} {Or(c.Value, "<50%")}",
             Now = (w, c) => Vital(c, w),
         },
-        CardInfo.When(CardType.Effect, "Effect", "A buff or debuff on you, your target, or the party", Group) with
+        CardInfo.When(CardType.Effect, "Effect", "A buff or debuff on someone", Group) with
         {
+            Find = "you target party status",
             Reactive = true,
             Start = c => c.Extra = "me",
             Match = Eval.Effect,
@@ -40,8 +43,9 @@ internal static class ReactionCards
             Chip = c => $"Enmity {Or(c.Value, ">=1")}",
             Now = (w, _) => w.EnemiesOnMe == 0 ? "no enemy is targeting you" : $"{w.EnemiesOnMe} targeting you",
         },
-        CardInfo.When(CardType.Hurt, "Took Damage", "Your HP just dropped, from a player or an NPC", Group) with
+        CardInfo.When(CardType.Hurt, "Took Damage", "Your HP just dropped", Group) with
         {
+            Find = "player npc hit",
             Reactive = true,
             BlankOk = true,
             Start = c => { c.Option = "any"; c.Number = 3; },
@@ -49,7 +53,7 @@ internal static class ReactionCards
             Chip = c => "Took Damage" + (c.Option is "player" or "npc" ? $" by {(c.Option == "npc" ? "NPC" : "Player")}" : string.Empty)
                 + (Blank(c.Value) ? string.Empty : $" {c.Value.Trim()}+") + $" {Seconds(c, 3)}s",
             Now = (w, _) => w.HurtAgoSec > 600 ? "no damage seen yet"
-                : $"last hit {w.HurtAgoSec:0} s ago" + (w.HurtAmount > 0 ? $", {w.HurtAmount} HP" : string.Empty) + (w.HurtByPlayer ? ", by a player" : ", by an NPC"),
+                : $"last hit {Timing.Say(Math.Floor(w.HurtAgoSec))} ago" + (w.HurtAmount > 0 ? $", {w.HurtAmount} HP" : string.Empty) + (w.HurtByPlayer ? ", by a player" : ", by an NPC"),
         },
         CardInfo.When(CardType.PartyDown, "Party Down", "Party members at 0 HP", Group) with
         {
@@ -60,15 +64,16 @@ internal static class ReactionCards
             Chip = c => $"Party Down {Or(c.Value, ">=1")}",
             Now = (w, _) => $"{w.PartyDown} down",
         },
-        CardInfo.When(CardType.Chat, "Chat Message", "Someone said something, in channels you pick", Group) with
+        CardInfo.When(CardType.Chat, "Chat Message", "Someone said something in chat", Group) with
         {
+            Find = "channels message words",
             Reactive = true,
             BlankOk = true,
             Start = c => { c.Option = "tell"; c.Number = 5; c.Permanent = false; },
             Match = Eval.Chat,
             Gap = c => Blank(c.Option) ? "channel" : null,
             Chip = c => $"Chat {Or(c.Option, "any")}" + From(c.Extra) + (Blank(c.Value) ? string.Empty : $" \"{c.Value.Trim()}\""),
-            Now = (w, _) => w.LastChat is { } line ? $"last: [{line.Channel}] {line.Sender}: {Clip(line.Text)} ({line.AgeSec:0} s ago)" : "no chat yet",
+            Now = (w, _) => w.LastChat is { } line ? $"last: [{line.Channel}] {line.Sender}: {Clip(line.Text)} ({Timing.Say(Math.Floor(line.AgeSec))} ago)" : "no chat yet",
             Typed = TypedText.Value | TypedText.Names,
         },
         CardInfo.When(CardType.Emote, "Emote", "An emote at you, by you, or nearby", Group) with
@@ -80,7 +85,7 @@ internal static class ReactionCards
             Chip = c => "Emote " + (c.Option switch { "by-me" => "by You", "near" => "Nearby", _ => "at You" })
                 + (Blank(c.Value) ? string.Empty : $" {c.Value.Trim()}") + (c.Option == "by-me" ? string.Empty : From(c.Extra)),
             Now = (w, _) => w.Emotes.Count == 0 ? (Eval.EmotesWatched() ? "no emotes seen yet" : "emote watching is off")
-                : w.Emotes.OrderBy(e => e.AgeSec).First() is var e ? $"last: {(e.ByMe ? "you" : e.Who)} {e.Name}{(e.OnMe && !e.ByMe ? " on you" : string.Empty)} ({e.AgeSec:0} s ago)" : string.Empty,
+                : w.Emotes.OrderBy(e => e.AgeSec).First() is var e ? $"last: {(e.ByMe ? "you" : e.Who)} {e.Name}{(e.OnMe && !e.ByMe ? " on you" : string.Empty)} ({Timing.Say(Math.Floor(e.AgeSec))} ago)" : string.Empty,
             Typed = TypedText.Names,
         },
     ];

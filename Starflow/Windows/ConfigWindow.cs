@@ -33,11 +33,11 @@ public sealed class ConfigWindow : Window
         if (ImGui.Checkbox("Wrap Column Contents to Fit", ref wrap)) { cfg.WrapColumns = wrap; changed = true; }
         ImGui.TextDisabled(wrap ? "Narrow columns wrap and squeeze their contents." : "Narrow columns keep one line and scroll sideways.");
         changed |= Flag("Remember On and Off per Character", cfg.PerCharacterOnOff, v => cfg.PerCharacterOnOff = v);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Remembers which flows are on for each character. Switching characters switches flows to how you left them on that character.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Each character keeps its own flows switched on.");
         if (cfg.PerCharacterOnOff) ImGui.TextDisabled($"Remembered for {cfg.CharacterOnOff.Count} character{(cfg.CharacterOnOff.Count == 1 ? string.Empty : "s")}. A new character starts from how flows are now.");
         ImGui.Separator();
-        ImGui.TextDisabled("Hold a flow while any of these are true. It will not start, stop, or send its queue.");
-        ImGui.TextDisabled("A flow set to ignore quiet options runs anyway. Duty flows usually should.");
+        ImGui.TextDisabled("Pause flows during any of these:");
+        ImGui.TextDisabled("A flow set to Ignore Quiet Options still runs.");
         changed |= Flag("Cutscene", cfg.QuietInCutscene, v => cfg.QuietInCutscene = v);
         changed |= Flag("Between Areas", cfg.QuietBetweenAreas, v => cfg.QuietBetweenAreas = v);
         changed |= Flag("Occupied", cfg.QuietWhenOccupied, v => cfg.QuietWhenOccupied = v);
@@ -58,19 +58,19 @@ public sealed class ConfigWindow : Window
             cfg.PromptSound = Math.Clamp(sound, 0, 16);
             changed = true;
         }
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Play") && cfg.PromptSound > 0) Alerts.Sound(cfg.PromptSound);
+        Ui.Tip("Only you hear it.");
         ImGui.Separator();
         ImGui.TextDisabled("When you come back from Away, or from another window:");
         changed |= Flag("Show the Tells I Missed", cfg.MissedBox, v => cfg.MissedBox = v);
-        ImGui.TextWrapped("While you are set to Busy the game turns tells away, so none reach you or Starflow.");
-        ImGui.SameLine();
-        if (ImGui.SmallButton("Play") && cfg.PromptSound > 0) Alerts.Sound(cfg.PromptSound);
-        ImGui.TextDisabled("The sound plays only for you.");
+        ImGui.TextWrapped("This does not work while you are Busy. The game turns those tells away.");
         ImGui.Separator();
         changed |= DrawTemplates(cfg);
         ImGui.Separator();
-        ImGui.TextDisabled("Logging out drops the queue. A half-sent macro does not resume.");
+        ImGui.TextDisabled("How often Starflow checks your flows. Logging out stops anything still running.");
         var poll = cfg.PollSec;
-        if (ImGui.SliderFloat("Check Every", ref poll, 0.15f, 5f, "%.2f s"))
+        if (ImGui.SliderFloat("Check Every", ref poll, 0.15f, 5f, "%.2f sec"))
         {
             cfg.PollSec = poll;
             changed = true;

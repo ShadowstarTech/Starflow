@@ -14,12 +14,12 @@ public sealed partial class MainWindow
     {
         Text(cfg, "Command", v => card.Value = v, card.Value, "/echo {zone}");
         if (ImGui.Button("Browse Commands...")) ImGui.OpenPopup("commands");
-        Tip("Every game command, emote, and plugin command. Job change, mounts, minions, and emotes are all here.");
+        Tip("Every game, emote, and plugin command.");
         CommandBrowser(cfg, card);
         Int(cfg, "Repeat", card.Repeat, v => card.Repeat = Math.Clamp(v, 1, 30));
-        Int(cfg, "Gap (ms)", card.WaitMs, v => card.WaitMs = Math.Max(0, v));
+        Seconds(cfg, "Pause After", card.WaitMs / 1000f, 0, 86400, v => card.WaitMs = (int)MathF.Round(v * 1000), false, "Time between repeats, and before the next card.");
         if (Catalog.IsReactive(flow) && Catalog.IsCombatCommand(card.Value))
-            Ui.Wrapped(Red, "This flow reacts to play, people, or places, so it holds off on actions and macros. It stays off until this card changes.");
+            Ui.Wrapped(Red, "A flow that reacts to combat, people, or places can't use actions or macros. Change this card to use the flow.");
         TokenHint(card.Value, here);
 
         var audience = GameData.Audience(card.Value);
@@ -82,7 +82,7 @@ public sealed partial class MainWindow
         var jsonError = WebhookText.JsonError(filled, type);
         if (jsonError is not null) Ui.Wrapped(Red, "Not valid JSON after tokens fill: " + jsonError);
         TokenHint(card.Extra ?? string.Empty, here);
-        ImGui.TextDisabled("The URL is a secret. Anyone with it can post there; do not share flows that contain it.");
+        ImGui.TextDisabled("Keep this URL private. Anyone who has it can post there.");
     }
 
     private void EditSetting(Configuration cfg, Card card)
@@ -133,10 +133,10 @@ public sealed partial class MainWindow
                 var access = Actions.Probe(card.Option, card.Value, out var detail);
                 probeMessage = $"{access}: {detail}";
             }
-            Tip("Writes the value that is already there and reads it back. Nothing changes.");
+            Tip("Checks that this option can be changed. Nothing changes.");
             Ui.Next(Ui.ButtonWidth("Check Every Option"));
             if (ImGui.SmallButton("Check Every Option") && ImGui.GetIO().KeyShift) probeMessage = Actions.ProbeAll();
-            Tip("Hold Shift and click. Writes every option's own value back and saves a report. Nothing changes, but graphics options may flicker once.");
+            Tip("Hold Shift and click. Tests every option and saves a report. Nothing changes, but the screen may flicker.");
             if (probeMessage.Length > 0) ImGui.TextWrapped(probeMessage);
         }
         if (card.Value.Length > 0)

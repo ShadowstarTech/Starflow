@@ -47,7 +47,7 @@ public sealed partial class MainWindow
         ImGui.TextColored(Teal, "Publish This Flow");
         ImGui.SameLine();
         if (ImGui.SmallButton("Close")) side = Side.Card;
-        ImGui.TextWrapped("Share it with other players. Once it's approved, it shows in Templates, Shared Flows from GitHub. No account needed.");
+        ImGui.TextWrapped("Share it with everyone. Once approved, it shows under Templates, Shared Flows from GitHub.");
         ImGui.Separator();
 
         var changed = false;
@@ -118,11 +118,11 @@ public sealed partial class MainWindow
         {
             ImGui.Spacing();
             ImGui.TextUnformatted("Left Out");
-            ImGui.TextDisabled("These are yours. Others get the card switched off and pick their own.");
+            ImGui.TextDisabled("These are personal, so others get the card switched off and pick their own.");
             foreach (var left in draft.LeftOut) ImGui.TextWrapped("- " + Short(left.Replace('\n', ' ')));
         }
         ImGui.Spacing();
-        Ui.Wrapped(Ui.Grey, "Sent to a Google Form that Starflow's maker reads. Your folder, flow notes, and card descriptions are left out.");
+        Ui.Wrapped(Ui.Grey, "Sent to Starflow's maker through a Google Form. Folders, notes, and card descriptions are left out.");
     }
 
     private void RefreshPublish(Configuration cfg, FlowItem flow, long now)

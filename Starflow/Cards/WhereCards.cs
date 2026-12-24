@@ -11,8 +11,9 @@ internal static class WhereCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.When(CardType.Duty, "Duty", "In a duty, or a kind of duty", Group) with
+        CardInfo.When(CardType.Duty, "Duty", "In any duty, or one kind", Group) with
         {
+            Find = "dungeon trial raid",
             Start = c => c.Value = "in",
             Match = (w, _, v) => Eval.Duty(w, v),
             Chip = c => $"Duty {Or(c.Value, "in")}",
@@ -26,13 +27,14 @@ internal static class WhereCards
             Chip = c => $"Place {Spaced(Or(c.Value, "place"))}",
             Now = (w, _) => string.Join(", ", w.Places.OrderBy(s => s).Select(Spaced)) is { Length: > 0 } p ? p : "Overworld",
         },
-        CardInfo.When(CardType.Zone, "Zone", "Zone name or #id", Group) with
+        CardInfo.When(CardType.Zone, "Zone", "A zone, by name", Group) with
         {
+            Find = "id place",
             Match = (w, _, v) => Eval.Zone(w, v),
             Chip = c => $"Zone {Or(c.Value, "name")}",
             Now = (w, _) => $"{w.TerritoryName} (#{w.TerritoryId})",
         },
-        CardInfo.When(CardType.Region, "Region", "Region name", Group) with
+        CardInfo.When(CardType.Region, "Region", "A region, by name", Group) with
         {
             Match = (w, _, v) => Match.AnyTerm(w.RegionName, v),
             Chip = c => $"Region {Or(c.Value, "name")}",
@@ -54,22 +56,25 @@ internal static class WhereCards
             Now = (w, _) => w.Account == "visiting" ? $"{w.WorldName} (home {w.HomeWorldName})" : w.WorldName,
             Yours = c => Blank(c.Value) ? null : "world",
         },
-        CardInfo.When(CardType.Account, "Home or Visiting", "Home world versus current world", Group) with
+        CardInfo.When(CardType.Account, "Home or Visiting", "On your home world, or visiting", Group) with
         {
+            Find = "versus current",
             Start = c => c.Value = "home",
             Match = (w, _, v) => v.Equals(w.Account, StringComparison.OrdinalIgnoreCase),
             Chip = c => c.Value.Trim().Equals("visiting", StringComparison.OrdinalIgnoreCase) ? "Visiting Another World" : "On Home World",
             Now = (w, _) => w.Account == "visiting" ? $"visiting {w.WorldName}, home {w.HomeWorldName}" : $"home, {w.WorldName}",
         },
-        CardInfo.When(CardType.DataCenter, "Data Center", "Data center name", Group) with
+        CardInfo.When(CardType.DataCenter, "Data Center", "A data center, by name", Group) with
         {
+            Find = "dc",
             Match = (w, _, v) => Match.AnyTerm(w.DataCenterName, v),
             Chip = c => $"Data Center {Or(c.Value, "name")}",
             Now = (w, _) => w.DataCenterName,
             Yours = c => Blank(c.Value) ? null : "data center",
         },
-        CardInfo.When(CardType.Weather, "Weather", "Weather name or id", Group) with
+        CardInfo.When(CardType.Weather, "Weather", "The weather right now", Group) with
         {
+            Find = "rain id",
             Match = (w, _, v) => Eval.Weather(w, v),
             Chip = c => $"Weather {Or(c.Value, "name")}",
             Now = (w, _) => WeatherNow(w),

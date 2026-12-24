@@ -30,7 +30,7 @@ public sealed partial class MainWindow
         if (ImGui.SmallButton("Open Folder")) Util.OpenLink(SharedIndex.Page);
         ImGui.SameLine();
         if (ImGui.SmallButton("Close")) side = Side.Card;
-        ImGui.TextDisabled("From the flows folder on GitHub, made by me and other players. They come in off. To add yours, open a flow and press Publish.");
+        ImGui.TextDisabled("Added flows come in switched off. To share yours, open a flow and press Publish.");
         ImGui.Separator();
 
         if (SharedFlows.Error.Length > 0) Ui.Wrapped(Amber, SharedFlows.Error);
@@ -112,7 +112,7 @@ public sealed partial class MainWindow
             var picks = flow.Cards.Where(c => c.Off && c.Note.Trim().Length > 0).Select(c => c.Note.Trim()).Distinct().ToList();
             if (picks.Count > 0) Ui.Wrapped(Amber, "After adding it: " + string.Join(", ", picks) + ", then switch that card on.");
             if (Catalog.IsReactive(flow) || flow.Cards.Any(c => c.Type == CardType.Chat))
-                Ui.Wrapped(Amber, "Reacts to chat, combat, or other players. Check who can set it off before turning it on.");
+                Ui.Wrapped(Amber, "Reacts to chat, combat, or other players. Check who can set it off first.");
             var touches = flow.Cards.Where(c => c.Type is CardType.PluginSet or CardType.Collection).Select(c => c.Value)
                 .Concat(flow.Cards.Where(c => c.Type == CardType.PluginControl).Select(Bridges.ControlPlugin)).Where(v => v.Length > 0).Distinct().ToList();
             if (touches.Count > 0) ImGui.TextDisabled("Touches plugins: " + string.Join(", ", touches));

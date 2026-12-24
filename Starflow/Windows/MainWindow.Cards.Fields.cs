@@ -40,7 +40,7 @@ public sealed partial class MainWindow
 
     private static void TokenHint(string text, World here)
     {
-        ImGui.TextDisabled("Tokens such as {zone} {job} {world} fill when it runs. Help lists all of them.");
+        ImGui.TextDisabled("You can use tokens like {zone} and {job}. Help lists them all.");
         if ((text ?? string.Empty).Contains('{')) ImGui.TextWrapped("Now: " + Tokens.Fill(text ?? string.Empty, here));
     }
 
@@ -110,6 +110,18 @@ public sealed partial class MainWindow
         set(value);
         cfg.Save();
     }
+
+    private static void Seconds(Configuration cfg, string label, float current, float min, float max, Action<float> set, bool whole = true, string tip = "")
+    {
+        var value = current;
+        if (!Ui.Seconds(label, ref value, max, min, whole, tip)) return;
+        set(value);
+        cfg.Save();
+    }
+
+    // How long a card about something that just happened stays true.
+    private static void StaysTrue(Configuration cfg, Card card, int usual = 5) =>
+        Seconds(cfg, "Stays True For", card.Number <= 0 ? usual : card.Number, 1, 120, v => card.Number = (int)v, tip: "How long this card counts as true after it happens.");
 
     private static void Combo(Configuration cfg, string label, string[] items, Action<string> set, string current)
     {

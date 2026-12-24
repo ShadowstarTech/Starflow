@@ -44,12 +44,14 @@ public sealed class HelpWindow : Window
         if (ImGui.BeginTabItem("Basics"))
         {
             Para("A flow is four sections, read top to bottom.");
-            Bullet("When", "Conditions. All of them, or any of them. Right-click a card to negate it. The dot fills when that card is true right now.");
+            Bullet("When", "Conditions. All of them, or any of them. Right-click a card and pick Set to Not to match when it is false. The dot fills when that card is true right now.");
             Bullet("Do", "Runs once, in order, when When becomes true.");
             Bullet("Until", "Optional. Ends the flow early while When is still true. After that it waits for When to go false once before it can start again. Leave it empty and the flow simply ends when When goes false.");
             Bullet("After", "Runs once, in order, when the flow ends for any reason.");
-            Para("Revert puts back what slotted Do cards replaced (game settings, online status, Glamourer, Penumbra mods), after After runs. Keep leaves them.");
+            Para("Revert puts things back the way they were before the flow started, once After is done: game settings, online status, looks, Penumbra mods, Moodles, minions, and plugins or collections turned on or off. Something that was already on stays on. Keep leaves everything as it is.");
+            Para("Commands, search comments, and your Penumbra collection are not put back. Add a card to After for those. The card tells you which kind it is.");
             Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
+            Para("Right-click a card to Copy, Duplicate, or move it: between When and Until, or between Do and After. After a Copy, + Paste shows next to + Add, in any flow.");
             Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
             Para("Hold to Start: When must stay true this long before Do runs. Hold to Stop: When must stay false this long before the flow stops, so a short change does nothing. Cooldown leaves time between one start and the next.");
             Para("A Wait card only delays the next card. When and Until are checked the whole time. If the flow stops during a Wait in Do, the rest of Do is dropped. If When comes true again during a Wait in After, the rest of After is dropped and nothing is put back.");
@@ -239,7 +241,7 @@ public sealed class HelpWindow : Window
         if (ImGui.BeginTabItem("Commands"))
         {
             Code("/starflow, /flow, or /fl", "open Starflow. All three take everything below");
-            Code("/fl Name", "run that flow's Do once (one-shot)");
+            Code("/fl Name", "run that flow's Do once");
             Code("/fl stop Name", "run After, then revert");
             Code("/fl why Name", "why it is on or off");
             Code("/fl dry Name", "every stage, without sending");

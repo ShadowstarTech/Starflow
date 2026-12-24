@@ -17,7 +17,7 @@ public sealed partial class MainWindow
                 var tag = card.Flag;
                 if (ImGui.Checkbox("Start with [Starflow]", ref tag)) { card.Flag = tag; cfg.Save(); }
                 TokenHint(card.Value, here);
-                ImGui.TextDisabled("Only you see it. To say something in a channel, use a Command card such as /p or /fc.");
+                ImGui.TextDisabled("Only you see it. To talk in a channel, use a Command card with /p or /fc.");
                 if (!cfg.NotifyInChat) Ui.Wrapped(Amber, "Chat Notices is off in Settings, so this prints nothing.");
                 return true;
             case CardType.Toast:
@@ -29,13 +29,13 @@ public sealed partial class MainWindow
             case CardType.Banner:
                 Text(cfg, "Text", v => card.Value = v, card.Value, "Welcome to {zone}");
                 Choice(cfg, "Color", AlertCards.BannerKeys, AlertCards.BannerNames, v => card.Option = v, card.Option);
-                Int(cfg, "Seconds", card.Number <= 0 ? 4 : card.Number, v => card.Number = Math.Clamp(v, 1, 30));
+                Seconds(cfg, "Show For", card.Number <= 0 ? 4 : card.Number, 1, 30, v => card.Number = (int)v);
                 if (ImGui.SmallButton("Test##banner")) Banner.Show(Tokens.Fill(card.Value, here), card.Option, card.Number);
                 TokenHint(card.Value, here);
-                ImGui.TextDisabled("Only you see it. Clicks go through it, and it hides with the rest of the UI.");
+                ImGui.TextDisabled("Only you see it, and you can click through it.");
                 return true;
             case CardType.Flash:
-                ImGui.TextWrapped("Flashes the game's taskbar button when the game is behind another window. Does nothing while you are looking at the game.");
+                ImGui.TextWrapped("Flashes the game's taskbar button while you're in another window.");
                 return true;
             case CardType.Sound:
             {
@@ -44,7 +44,7 @@ public sealed partial class MainWindow
                 ImGui.SameLine();
                 if (ImGui.SmallButton("Play")) Alerts.Sound(effect);
                 ImGui.TextDisabled("Plays only for you.");
-                ImGui.TextDisabled($"For others to hear it, use a Command card that sends <se.{effect}> in party or a linkshell.");
+                ImGui.TextDisabled($"To let others hear it, use a Command card with <se.{effect}> in party or a linkshell.");
                 return true;
             }
             case CardType.Answer:
@@ -67,12 +67,12 @@ public sealed partial class MainWindow
         else if (card.Option is Answers.Ready or Answers.NotReady)
         {
             ImGui.TextDisabled("Pair it with When, Invited or Asked, Ready Check.");
-            Ui.Wrapped(Amber, "Your party takes this as you being at the keyboard. Prompt mode asks you first.");
+            Ui.Wrapped(Amber, "Your party will think you are at the keyboard. Prompt mode asks you first.");
         }
         else
         {
-            ImGui.TextDisabled("The game keeps this until you change it, and does not say which way it is set now. Add the opposite card to After to undo it.");
+            ImGui.TextDisabled("This is not put back by itself. Add the opposite card to After to undo it.");
         }
-        ImGui.TextDisabled("Sends the game's own text command. It does not enter duties, trade, or spend anything.");
+        ImGui.TextDisabled("It does not enter duties, trade, or spend anything.");
     }
 }

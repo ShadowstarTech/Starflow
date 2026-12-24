@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using static Starflow.CardTable;
 
@@ -21,19 +22,21 @@ internal static class HappenedCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.When(CardType.Tell, "Tell (DM) Received", "A private message, from anyone or people you pick", Group) with
+        CardInfo.When(CardType.Tell, "Tell (DM) Received", "Someone sent you a private message", Group) with
         {
+            Find = "dm whisper anyone",
             Reactive = true,
             BlankOk = true,
             Start = c => c.Number = 5,
             Match = (w, c, v) => Eval.ChatLines(w, "tell", c.Extra, v, Seconds(c), false),
             Chip = c => "Tell" + From(c.Extra) + (Blank(c.Value) ? string.Empty : $" \"{c.Value.Trim()}\""),
             Now = (w, _) => w.Chat.Where(l => l.Channel == "tell" && !l.Mine).OrderBy(l => l.AgeSec).FirstOrDefault() is { } line
-                ? $"last: {line.Sender}: {Clip(line.Text)} ({line.AgeSec:0} s ago)" : "no tells in the last two minutes",
+                ? $"last: {line.Sender}: {Clip(line.Text)} ({Timing.Say(Math.Floor(line.AgeSec))} ago)" : "no tells in the last two minutes",
             Typed = TypedText.Value | TypedText.Names,
         },
-        CardInfo.When(CardType.MissedTells, "Missed Tells", "Messages (DM) that came while you were Away or in another window", Group) with
+        CardInfo.When(CardType.MissedTells, "Missed Tells", "Tells that came while you were away", Group) with
         {
+            Find = "messages dm private window",
             Reactive = true,
             BlankOk = true,
             Start = c => c.Value = ">=1",
@@ -41,8 +44,9 @@ internal static class HappenedCards
             Chip = c => $"Missed Tells {Or(c.Value, ">=1")}",
             Now = (w, _) => w.MissedTells == 0 ? "none missed" : $"{w.MissedTells} from {string.Join(", ", w.MissedFrom)}",
         },
-        CardInfo.When(CardType.Invited, "Invited or Asked", "Party, alliance, linkshell, or friend invite, trade, duel, ready check", Group) with
+        CardInfo.When(CardType.Invited, "Invited or Asked", "An invite, trade, duel, or ready check", Group) with
         {
+            Find = "party alliance linkshell friend request",
             Reactive = true,
             BlankOk = true,
             Start = c => { c.Option = "party"; c.Number = 10; },
@@ -51,8 +55,9 @@ internal static class HappenedCards
             Now = (w, _) => Last(w, Moments.Invited, m => $"{Name(InviteKeys, InviteNames, m.What)}{From(m.Who)}"),
             Typed = TypedText.Names,
         },
-        CardInfo.When(CardType.Friend, "Friend Online", "A friend or Free Company member logs in or out", Group) with
+        CardInfo.When(CardType.Friend, "Friend Online", "A friend or FC member logs in or out", Group) with
         {
+            Find = "free company offline",
             Reactive = true,
             BlankOk = true,
             Start = c => { c.Option = "on"; c.Number = 10; },
@@ -61,8 +66,9 @@ internal static class HappenedCards
             Now = (w, _) => Last(w, Moments.Friend, m => $"{m.Who} logged {(m.What == "on" ? "in" : "out")}"),
             Typed = TypedText.Names,
         },
-        CardInfo.When(CardType.PartyChange, "Party Change", "Made the party leader, joined, left, or disbanded", Group) with
+        CardInfo.When(CardType.PartyChange, "Party Change", "Someone joined or left, or you lead now", Group) with
         {
+            Find = "leader made disbanded",
             Reactive = true,
             BlankOk = true,
             Start = c => { c.Option = "leader"; c.Number = 5; },
@@ -70,24 +76,27 @@ internal static class HappenedCards
             Chip = c => Name(PartyKeys, PartyNames, c.Option),
             Now = (w, _) => Last(w, Moments.Party, m => Name(PartyKeys, PartyNames, m.What) + (m.Who.Length > 0 ? $" ({m.Who})" : string.Empty)),
         },
-        CardInfo.When(CardType.Arrived, "Just Arrived", "Logged in, changed zone, or world (server) travel", Group) with
+        CardInfo.When(CardType.Arrived, "Just Arrived", "Logged in, or changed zone or world", Group) with
         {
+            Find = "world server travel login teleport",
             BlankOk = true,
             Start = c => { c.Option = "zone"; c.Number = 5; },
             Match = (w, c, _) => Eval.Happened(w, c, Moments.Arrived, null),
             Chip = c => Name(ArrivedKeys, ArrivedNames, c.Option),
             Now = (w, _) => Last(w, Moments.Arrived, m => $"{Name(ArrivedKeys, ArrivedNames, m.What)}: {m.Who}"),
         },
-        CardInfo.When(CardType.Commended, "Commendation", "You received player commendations, any or a number", Group) with
+        CardInfo.When(CardType.Commended, "Commendation", "You received commendations", Group) with
         {
+            Find = "player any number",
             BlankOk = true,
             Start = c => { c.Value = ">=1"; c.Number = 10; },
             Match = (w, c, v) => Eval.CommendsWithin(w, Seconds(c, 10)) is > 0 and var got && Match.Number(got, Or(v, ">=1")),
             Chip = c => $"Commendations {Or(c.Value, ">=1")}",
             Now = (w, _) => Last(w, Moments.Commended, m => $"{m.Count} received") + (w.Commends > 0 ? $", {w.Commends} in all" : string.Empty),
         },
-        CardInfo.When(CardType.DutyMoment, "Duty Moment", "The queue pops, or a duty starts, completes, or wipes", Group) with
+        CardInfo.When(CardType.DutyMoment, "Duty Moment", "Queue pop, start, finish, or wipe", Group) with
         {
+            Find = "duty completes",
             Reactive = true,
             BlankOk = true,
             Start = c => { c.Option = "pop"; c.Number = 10; },
@@ -101,5 +110,5 @@ internal static class HappenedCards
         System.Array.FindIndex(keys, k => k.Equals((key ?? string.Empty).Trim(), System.StringComparison.OrdinalIgnoreCase)) is >= 0 and var i ? names[i] : names[0];
 
     private static string Last(World w, string kind, System.Func<Moment, string> words) =>
-        w.Last(kind) is { } moment ? $"last: {words(moment)} ({moment.AgeSec:0} s ago)" : "nothing yet";
+        w.Last(kind) is { } moment ? $"last: {words(moment)} ({Timing.Say(Math.Floor(moment.AgeSec))} ago)" : "nothing yet";
 }

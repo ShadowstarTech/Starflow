@@ -60,7 +60,7 @@ internal static partial class Bridges
             {
                 var seconds = Math.Clamp(card.Number <= 0 ? 10 : card.Number, 1, 600);
                 if (!Act("YesAlready.PausePlugin", seconds * 1000, out detail)) return false;
-                detail = $"YesAlready paused {seconds} s";
+                detail = "YesAlready paused " + Timing.Say(seconds);
                 return true;
             }
             case PandoraFeature:

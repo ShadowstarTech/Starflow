@@ -177,6 +177,8 @@ namespace Starflow
             return true;
         }
 
+        public static Func<string?>? LookBack(string key, string original) => null;
+
         public static bool Follow(Card card, World world, string by) => false;
     }
 

@@ -17,7 +17,7 @@ public sealed partial class MainWindow
                 ValueName(cfg, card, here);
                 MatchText(cfg, "Is", v => card.Value = v, card.Value, "blank for any value, >=4, =exact, a word, /regex/");
                 if (here.SavedText(card.Option) is { Length: > 0 and <= 80 } now && Ui.Current(now, id: "saved")) { card.Value = "=" + now; cfg.Save(); }
-                ImGui.TextDisabled("Tick Not with a blank Is to match when nothing is saved yet. Tokens work too, such as ={job}.");
+                ImGui.TextDisabled("Leave Is blank and tick Not to match when nothing is saved. Tokens work too, such as ={job}.");
                 return true;
             case CardType.Moodle: EditMoodle(cfg, card, here); return true;
             case CardType.MoodleOn:
@@ -95,7 +95,7 @@ public sealed partial class MainWindow
         Choice(cfg, "Do", Moodles.Keys, Moodles.Names, v => { card.Option = v; card.Value = card.Extra = string.Empty; }, card.Option);
         if (card.Option == Moodles.ClearAll)
         {
-            ImGui.TextDisabled("Takes off everything Moodles put on you. It is not put back on stop.");
+            ImGui.TextDisabled("Takes off all your Moodles. They are not put back.");
             MoodlesNote();
             return;
         }
@@ -111,7 +111,7 @@ public sealed partial class MainWindow
 
     private void EditMoodleKeep(Configuration cfg, Card card, World here)
     {
-        ImGui.TextWrapped("While this flow is on, Starflow remembers which of these you have on. After you log in, change zones, or visit another world, it puts the same ones back and takes off the rest of the list.");
+        ImGui.TextWrapped("While this flow is on, Starflow remembers which of these you have on. It puts them back after a login, zone change, or world visit.");
         var group = Moodles.Group(card.Extra);
         void Save(IEnumerable<(string, string)> now) { card.Extra = Moodles.Pack(now); cfg.Save(); }
         PickMoodle(cfg, "keep", () => Bridges.AllMoodles().Where(m => group.All(g => g.Id != m.Id)).ToList(), m => Save(group.Append((m.Id, m.Name))));
@@ -130,7 +130,7 @@ public sealed partial class MainWindow
         Text(cfg, "Saved As", v => card.Value = v, card.Value, "battery");
         if (SavedValues.Find(cfg.Saved, card.Value, here.CharacterKey) is { } saved)
             ImGui.TextWrapped($"Remembered for this character: {(saved.Value.Length > 0 ? saved.Value : "none on")}, since {saved.At.ToLocalTime():MMM d, HH:mm}.");
-        ImGui.TextDisabled($"The names are also in {SavedValues.Token(card.Value)}. One with a timer starts over when it goes back on.");
+        ImGui.TextDisabled($"The names are also in {SavedValues.Token(card.Value)}. Timers start over.");
         MoodlesNote();
     }
 
@@ -152,6 +152,6 @@ public sealed partial class MainWindow
 
     private static void MoodlesNote()
     {
-        if (Bridges.MyMoodles() is null) Ui.Wrapped(Amber, "Moodles is not answering, so this card waits until it is on.");
+        if (Bridges.MyMoodles() is null) Ui.Wrapped(Amber, "The Moodles plugin is not on, so this card waits.");
     }
 }

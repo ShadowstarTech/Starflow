@@ -81,6 +81,9 @@ internal static class Actions
             return ChatSender.TrySend(cmd, out error);
         }
 
+        if (key.StartsWith("plugin:", StringComparison.Ordinal) || key.StartsWith("collection:", StringComparison.Ordinal))
+            return Bridges.PutBackSwitch(key, original, out error);
+
         if (key == "minion") return Minions.PutBack(original, out error);
 
         if (key == "glamour") return Bridges.RevertGlamour(out error);
@@ -226,18 +229,36 @@ internal static class Actions
 
     private static ActResult Collection(Card card)
     {
-        var ok = Bridges.SetCollection(card.Value, card.Flag, out var error);
-        return new ActResult(ok, ok ? card.Label : error);
+        var name = card.Value.Trim();
+        var before = Bridges.CollectionOn(name);
+        if (before == card.Flag) return new ActResult(true, $"{name} was already {(card.Flag ? "on" : "off")}", Engine.SlotKey(card), Switch(before, "saved", name));
+        var ok = Bridges.SetCollection(name, card.Flag, out var error);
+        if (!ok) return new ActResult(false, error);
+        return before is null
+            ? new ActResult(true, card.Label + ". Whether it was on before could not be read, so it is not put back")
+            : new ActResult(true, card.Label, Engine.SlotKey(card), Switch(before, "saved", name));
     }
 
     private static ActResult PluginSet(Card card)
     {
-        var ok = Bridges.SetPlugin(card.Value, card.Flag, !card.Permanent, out var error);
-        var (name, want) = (card.Value, card.Flag);
-        // Dalamud takes a moment, and another plugin can stand in the way.
-        return new ActResult(ok, ok ? card.Label : error, Look: () =>
-            Bridges.FindPlugin(name) is { } now && now.Loaded != want ? $"{name} is still {(want ? "off" : "on")}. Something refused or blocked it." : null);
+        if (Bridges.FindPlugin(card.Value) is not { } plugin) return new ActResult(false, $"{card.Value.Trim()} isn't installed.");
+        var (name, want, how) = (plugin.InternalName, card.Flag, card.Permanent ? "saved" : "temp");
+        var before = Bridges.PluginOn(name);
+        var original = Switch(before, how, name);
+        if (before == want) return new ActResult(true, $"{plugin.Name} was already {(want ? "on" : "off")}", Engine.SlotKey(card), original);
+        var ok = Bridges.SetPlugin(name, want, !card.Permanent, out var error);
+        return ok ? new ActResult(true, card.Label, Engine.SlotKey(card), original, Look: () => StillWrong(name, want)) : new ActResult(false, error);
     }
+
+    private static string Switch(bool? on, string how, string name) => $"{(on == true ? "on" : "off")}|{how}|{name}";
+
+    // Dalamud takes a moment, and another plugin can stand in the way.
+    private static string? StillWrong(string name, bool want) =>
+        Bridges.FindPlugin(name) is { } now && now.Loaded != want ? $"{name} is still {(want ? "off" : "on")}. Something refused or blocked it." : null;
+
+    // What to look at a few seconds after something was put back, or null when there is nothing to check.
+    public static Func<string?>? LookBack(string key, string original) =>
+        key.StartsWith("plugin:", StringComparison.Ordinal) && original.Split('|', 3) is { Length: 3 } bits ? () => StillWrong(bits[2], bits[0] == "on") : null;
 
     private static ActResult Glamour(Card card)
     {

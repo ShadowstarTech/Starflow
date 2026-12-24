@@ -93,9 +93,11 @@ public sealed partial class MainWindow
         if (CardType.IsSlotted(card) && card.Section == Section.Do)
             ImGui.TextDisabled(card.Keep || flow.OnStop == StopMode.Keep
                 ? "Left as it is when the flow stops."
-                : "Put back when the flow stops, after After runs.");
+                : "Put back when the flow stops.");
+        else if (card.Section == Section.Do && CardTable.Find(card.Type) is { Lasts: true })
+            ImGui.TextDisabled("Not put back when the flow stops. Add a card to After to undo it.");
         if (CardType.IsSlotted(card) && card.Section == Section.After)
-            ImGui.TextDisabled("Written on the way out. Revert will not undo it.");
+            ImGui.TextDisabled("Stays this way after the flow stops.");
 
         ImGui.Spacing();
         if (ImGui.CollapsingHeader("Why This Flow Is, or Is Not, Running", ImGuiTreeNodeFlags.DefaultOpen)) Why(flow, false);
@@ -107,7 +109,7 @@ public sealed partial class MainWindow
         ImGui.TextUnformatted("Edit");
         var cardOn = !card.Off;
         if (ImGui.Checkbox("On##card", ref cardOn)) { card.Off = !cardOn; cfg.Save(); }
-        Ui.Tip("Untick to keep this card in the flow but skip it. Tick to use it again.");
+        Ui.Tip("Untick to skip this card without deleting it.");
         if (CardType.IsCondition(card.Type))
         {
             ImGui.SameLine();
@@ -120,7 +122,7 @@ public sealed partial class MainWindow
             ImGui.SameLine();
             var keep = card.Keep;
             if (ImGui.Checkbox("Keep This One", ref keep)) { card.Keep = keep; cfg.Save(); }
-            Tip("Leave this value as it is when the flow stops, instead of putting the old one back.");
+            Tip("Leaves this as it is when the flow stops.");
         }
         if (!CardType.IsCondition(card.Type)) EditPick(cfg, flow, card);
 
@@ -145,13 +147,13 @@ public sealed partial class MainWindow
         var at = Array.IndexOf(Picks.Groups, group) + 1;
         ImGui.SetNextItemWidth(170);
         if (Ui.Combo("##pick", ref at, names, names.Length)) { card.Pick = at == 0 ? string.Empty : Picks.Groups[at - 1]; cfg.Save(); }
-        Tip("Cards with the same letter are one random pick: one of them runs each time, and the others sit out.");
+        Tip("Cards with the same letter share a pick. One of them runs each time.");
         if (group.Length == 0) return;
         ImGui.SameLine();
         ImGui.SetNextItemWidth(90);
         var weight = Picks.Weight(card);
         if (ImGui.SliderInt("Chance", ref weight, 1, Picks.WeightMax)) { card.Weight = Math.Clamp(weight, 1, Picks.WeightMax); cfg.Save(); }
-        Tip("How often this card is picked next to the others. 2 comes up twice as often as 1.");
+        Tip("How often this card is picked. 2 comes up twice as often as 1.");
         ImGui.SameLine();
         ImGui.TextDisabled(Picks.Odds(flow.In(card.Section), card));
     }
@@ -220,7 +222,7 @@ public sealed partial class MainWindow
                     Pick(cfg, "Seen", cfg.Characters, v => card.Value = v);
                 }
                 ImGui.TextDisabled("@World is the home world. Leave it off to match the name on any world.");
-                ImGui.TextDisabled("For a flow that belongs to one character, Duplicate it and keep the copies in a folder per character.");
+                ImGui.TextDisabled("For one flow per character, use Duplicate.");
                 break;
             case CardType.Weekday:
             {
@@ -260,8 +262,8 @@ public sealed partial class MainWindow
 
             case CardType.Command: EditCommand(cfg, flow, card, here); break;
             case CardType.Wait:
-                Int(cfg, "Milliseconds", card.WaitMs, v => card.WaitMs = Math.Max(0, v));
-                Ui.Tip("Only the next card waits. When and Until are still checked the whole time. To ignore a short change in When, use Hold to Stop on the flow.");
+                Seconds(cfg, "Wait", card.WaitMs / 1000f, 0, 86400, v => card.WaitMs = (int)MathF.Round(v * 1000), false);
+                ImGui.TextDisabled("Only the next card waits. When and Until are still checked.");
                 break;
             case CardType.SearchComment:
                 Text(cfg, "Comment", v => card.Value = v, card.Value, "In {zone} on {world}");
@@ -274,22 +276,21 @@ public sealed partial class MainWindow
                 TokenHint(card.Value, here);
                 var filled = Tokens.Fill(card.Value, here);
                 if (filled.Length > ChatSender.CommentMax) ImGui.TextColored(Amber, $"Cut to {ChatSender.CommentMax} characters.");
-                Ui.Wrapped(Amber, "This is your character's search info comment, the one other players see in /search and on your profile. It is not put back by itself. To get the old one back, start Do with a Set Value card that saves {comment}, and add a Search Comment card with that value to After.");
+                Ui.Wrapped(Amber, "Other players see this in /search and on your profile. It is not put back by itself. To get the old one back, save {comment} with a Set Value card first, and put it in a Search Comment card in After.");
                 break;
             case CardType.Online:
                 Combo(cfg, "Status", Catalog.StatusTokens, v => card.Value = v, card.Value);
-                ImGui.TextDisabled("Put back on stop. Statuses with no command, such as mentor, are not put back.");
+                ImGui.TextDisabled("Put back when the flow stops, except statuses with no command, such as Mentor.");
                 break;
             case CardType.Collection:
                 Text(cfg, "Collection", v => card.Value = v, card.Value, "Collection name");
                 Flag(cfg, card, "Enable", "Enables the collection.", "Disables the collection.");
-                ImGui.TextDisabled("Edge action. Add the opposite card to After to undo it.");
                 break;
             case CardType.Setting: EditSetting(cfg, card); break;
             case CardType.Glamour:
                 Text(cfg, "Design", v => card.Value = v, card.Value, "Design name or id");
                 Pick(cfg, "Designs", Bridges.GlamourNames().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Value = v);
-                ImGui.TextDisabled("Applies to you. Revert on stop asks Glamourer to revert your state.");
+                ImGui.TextDisabled("Applies to you. Glamourer puts your look back when the flow stops.");
                 break;
             case CardType.GlamourRevert:
                 ImGui.TextDisabled("Asks Glamourer to revert your appearance.");
@@ -298,7 +299,7 @@ public sealed partial class MainWindow
             case CardType.PenumbraCollection:
                 Text(cfg, "Collection", v => card.Value = v, card.Value, "collection name");
                 Pick(cfg, "Collections", Bridges.PenumbraCollections().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Value = v);
-                ImGui.TextDisabled("Edge action. Assigns your individual collection.");
+                ImGui.TextDisabled("Changes your own character's collection.");
                 break;
             case CardType.PenumbraReset:
                 Text(cfg, "Directory", v => card.Option = v, card.Option, "blank resets every temp change Starflow made");

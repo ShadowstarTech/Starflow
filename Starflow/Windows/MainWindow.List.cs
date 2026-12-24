@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             if (ImGui.Selectable("Town: Search Comment in Town")) Add(cfg, Catalog.TownTemplate());
             ImGui.Separator();
             if (ImGui.Selectable("Shared Flows from GitHub...")) OpenShared();
-            Tip("Flows from the flows folder in Starflow's GitHub repo. Starflow fetches the list when you open this.");
+            Tip("Ready-made flows from other players.");
             ImGui.EndPopup();
         }
         NextButton("Import");

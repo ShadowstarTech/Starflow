@@ -31,7 +31,7 @@ public sealed partial class MainWindow
                 Choice(cfg, "Stat", StatKeys, StatNames, v => card.Option = v, card.Option);
                 Choice(cfg, "Whose", VitalWhoKeys, VitalWhoNames, v => card.Extra = v, card.Extra);
                 Text(cfg, "Compare", v => card.Value = v, card.Value, "<50%  >=8000  =0  20-40%");
-                ImGui.TextDisabled("A % compares against the maximum. GP and CP are only known for you.");
+                ImGui.TextDisabled("Use % for a share of the maximum. GP and CP only work for you.");
                 return true;
             case CardType.Effect:
                 Choice(cfg, "On", EffectWhoKeys, EffectWhoNames, v => card.Extra = v, card.Extra);
@@ -43,13 +43,13 @@ public sealed partial class MainWindow
                 return true;
             case CardType.Enmity:
                 Text(cfg, "Enemies", v => card.Value = v, card.Value, ">=1  =0  >=3");
-                ImGui.TextDisabled("Counts enemies (and hostile players in PvP) whose target is you.");
+                ImGui.TextDisabled("Counts enemies targeting you, and hostile players in PvP.");
                 return true;
             case CardType.Hurt:
                 Choice(cfg, "From", HurtKeys, HurtNames, v => card.Option = v, card.Option);
-                Int(cfg, "Within (s)", card.Number <= 0 ? 3 : card.Number, v => card.Number = Math.Clamp(v, 1, 60));
+                Seconds(cfg, "In the Last", card.Number <= 0 ? 3 : card.Number, 1, 60, v => card.Number = (int)v);
                 Text(cfg, "At Least", v => card.Value = v, card.Value, "blank, 5000, or 10% of max HP");
-                ImGui.TextDisabled("True for a few seconds after a hit. The combat log names the source; without it, only PvP counts as a player.");
+                ImGui.TextDisabled("Outside PvP, hits usually count as from an NPC.");
                 return true;
             case CardType.PartyDown:
                 Text(cfg, "Down", v => card.Value = v, card.Value, ">=1  =0  >=2");
@@ -73,7 +73,7 @@ public sealed partial class MainWindow
 
     private void EditChat(Configuration cfg, Card card, World here)
     {
-        Ui.Wrapped(Amber, "Other people can trigger this flow by typing. Whatever its Do and After cards do, anyone who can post in these channels can make it happen: emotes, speech, looks, travel. Keep the channels and senders narrow, and use Prompt mode unless you trust everyone who can reach you. How you use it is up to you.");
+        Ui.Wrapped(Amber, "Other people can set this off by typing. Anyone in these channels can make your Do and After cards run, such as emotes, speech, or travel. Pick only the channels and people you trust, or use Prompt mode.");
         ImGui.TextDisabled("Channels");
         var picked = Words(card.Option);
         var changed = false;
@@ -93,16 +93,16 @@ public sealed partial class MainWindow
         var senders = here.Chat.Where(c => !c.Mine && c.Sender.Length > 0).Select(c => c.Sender).Distinct().OrderBy(n => n).ToList();
         Pick(cfg, "Recent Senders", senders, v => card.Extra = AddWord(card.Extra, v));
         MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any message, a word, or /regex/");
-        Int(cfg, "Stays True (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
+        StaysTrue(cfg, card, 5);
         var mine = card.Permanent;
         if (ImGui.Checkbox("Count My Own Messages", ref mine)) { card.Permanent = mine; cfg.Save(); }
-        ImGui.TextDisabled("Tokens {chatsender}, {chatmessage}, and {chatchannel} hold the latest line from someone else.");
+        ImGui.TextDisabled("{chatsender}, {chatmessage}, and {chatchannel} are the latest message from someone else.");
     }
 
     private void EditEmote(Configuration cfg, Card card, World here)
     {
         if (!EmoteWatch.Available)
-            Ui.Wrapped(Amber, "Emote watching is off: the game's emote function was not found, usually after a patch. A Chat card on the Emote channel still works.");
+            Ui.Wrapped(Amber, "Emotes can't be read right now, usually after a game patch. A Chat card on the Emote channel still works.");
         Choice(cfg, "When", EmoteWhoKeys, EmoteWhoNames, v => card.Option = v, card.Option);
         MatchText(cfg, "Emotes", v => card.Value = v, card.Value, "blank for any, Dance | hug | /wave");
         Pick(cfg, "All Emotes", EmoteWatch.Names(), v => card.Value = AddWord(card.Value, v));
@@ -112,10 +112,10 @@ public sealed partial class MainWindow
             var seen = here.Emotes.Where(e => !e.ByMe && e.Who.Length > 0).Select(e => e.Who).Distinct().OrderBy(n => n).ToList();
             Pick(cfg, "Recent", seen, v => card.Extra = AddWord(card.Extra, v));
             if (string.IsNullOrWhiteSpace(card.Extra))
-                Ui.Wrapped(Amber, "Anyone nearby can set this off with an emote. Keep Do and After harmless, or use Prompt mode.");
+                Ui.Wrapped(Amber, "Anyone nearby can set this off with an emote. Use Prompt mode if Do or After does more than notify you.");
         }
-        Int(cfg, "Stays True (s)", card.Number <= 0 ? 5 : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
-        ImGui.TextDisabled("Tokens {emoter} and {emote} hold the last emote used on you.");
+        StaysTrue(cfg, card, 5);
+        ImGui.TextDisabled("{emoter} and {emote} are the last emote used on you.");
     }
 
     private void EditSpeak(Configuration cfg, Card card, World here)
@@ -126,7 +126,7 @@ public sealed partial class MainWindow
         if (ImGui.SliderInt("Volume", ref volume, 1, 100)) { card.Number = volume; cfg.Save(); }
         ImGui.SameLine();
         if (ImGui.SmallButton("Test##speak") && !Speech.Say(Tokens.Fill(card.Value, here), volume, out var error)) Plugin.Notify(error);
-        ImGui.TextDisabled("Windows speech, only you hear it. Where speech is missing, a chat sound plays instead.");
+        ImGui.TextDisabled("Only you hear it. Without Windows speech, a chat sound plays instead.");
     }
 
     private void EditTravel(Configuration cfg, Card card, World here)
@@ -142,7 +142,7 @@ public sealed partial class MainWindow
         }
         Text(cfg, "Destination", v => card.Value = v, card.Value ?? string.Empty, "home, fc, a world, an aethernet shard, {home}");
         if (here.HomeWorldName.Length > 0 && Ui.Current(here.HomeWorldName, "home world " + here.HomeWorldName, "lshome")) { card.Value = here.HomeWorldName; cfg.Save(); }
-        ImGui.TextDisabled("Sent to Lifestream as /li <destination>. Lifestream decides the route and refuses while you are busy.");
+        ImGui.TextDisabled("Lifestream picks the route, and refuses while you are busy.");
         TokenHint(card.Value ?? string.Empty, here);
     }
 

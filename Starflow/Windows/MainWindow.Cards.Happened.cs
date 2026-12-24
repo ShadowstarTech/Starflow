@@ -15,43 +15,43 @@ public sealed partial class MainWindow
                 Who(cfg, card, here.Chat.Where(l => l.Channel == "tell" && !l.Mine).Select(l => l.Sender));
                 MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any message, a word, or /regex/");
                 StaysTrue(cfg, card);
-                ImGui.TextDisabled("Tokens {tellsender} and {tellmessage} hold the latest one.");
+                ImGui.TextDisabled("{tellsender} and {tellmessage} are the latest one.");
                 Ui.Wrapped(Amber, BusyNote);
-                if (string.IsNullOrWhiteSpace(card.Extra)) Ui.Wrapped(Amber, "Anyone who sends you a tell sets this off. Keep Do and After harmless, or use Prompt mode.");
+                if (string.IsNullOrWhiteSpace(card.Extra)) Ui.Wrapped(Amber, "Anyone who sends you a tell can set this off. Use Prompt mode if Do or After does more than notify you.");
                 return true;
             case CardType.MissedTells:
                 Text(cfg, "How Many", v => card.Value = v, card.Value, ">=1  >=3");
-                ImGui.TextWrapped("Counts tells that come while your status is Away, or while the game is behind another window. It starts over when you go away again, and clears when you send a tell or close the Missed Tells box.");
-                ImGui.TextDisabled("Tokens {missed} and {missedfrom} say how many and from whom.");
+                ImGui.TextWrapped("Counts tells that come while you are Away or in another window. Sending a tell clears it.");
+                ImGui.TextDisabled("{missed} is how many, and {missedfrom} is from whom.");
                 Ui.Wrapped(Amber, BusyNote);
                 return true;
             case CardType.Invited:
                 Choice(cfg, "To", HappenedCards.InviteKeys, HappenedCards.InviteNames, v => card.Option = v, card.Option);
                 Who(cfg, card, here.Happened.Where(m => m.Kind == Moments.Invited).Select(m => m.Who));
                 StaysTrue(cfg, card, 10);
-                ImGui.TextDisabled("Tokens {inviter} and {invite} say who, and to what. To accept or decline, add an Answer card to Do.");
+                ImGui.TextDisabled("{inviter} is who, and {invite} is to what. To accept or decline, add an Answer card to Do.");
                 return true;
             case CardType.Friend:
                 Choice(cfg, "When", HappenedCards.FriendKeys, HappenedCards.FriendNames, v => card.Option = v, card.Option);
                 Who(cfg, card, here.Happened.Where(m => m.Kind == Moments.Friend).Select(m => m.Who));
                 StaysTrue(cfg, card, 10);
-                ImGui.TextWrapped("Free Company members show as they log in or out, if the game's own notice for that is on. Friends show when the game refreshes your friend list, such as when you open it. Starflow does not refresh it for you.");
+                ImGui.TextWrapped("FC members show right away if the game's login notice is on. Friends show when your friend list refreshes, such as when you open it.");
                 ImGui.TextDisabled("Token {friend} holds who it was.");
                 return true;
             case CardType.PartyChange:
                 Choice(cfg, "When", HappenedCards.PartyKeys, HappenedCards.PartyNames, v => card.Option = v, card.Option);
                 StaysTrue(cfg, card);
-                ImGui.TextDisabled("Token {partner} holds who joined or left. For as long as you lead the party, use State, Party Leader.");
+                ImGui.TextDisabled("{partner} is who joined or left. To check that you are the leader, use State, Party Leader.");
                 return true;
             case CardType.Arrived:
                 Choice(cfg, "When", HappenedCards.ArrivedKeys, HappenedCards.ArrivedNames, v => card.Option = v, card.Option);
                 StaysTrue(cfg, card);
-                ImGui.TextDisabled("Waits for the loading screen to end. Add a Zone or World card to pick which one.");
+                ImGui.TextDisabled("Add a Zone or World card to pick which one.");
                 return true;
             case CardType.Commended:
                 Text(cfg, "How Many", v => card.Value = v, card.Value, ">=1  >=3  =7");
                 StaysTrue(cfg, card, 10);
-                ImGui.TextDisabled("Tokens {commends} and {allcommends} hold how many just now and in all.");
+                ImGui.TextDisabled("{commends} is how many just now, and {allcommends} is in all.");
                 return true;
             case CardType.DutyMoment:
                 Choice(cfg, "When", HappenedCards.DutyKeys, HappenedCards.DutyNames, v => card.Option = v, card.Option);
@@ -71,6 +71,4 @@ public sealed partial class MainWindow
         Pick(cfg, "Recent", seen.Where(n => n.Length > 0).Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Extra = AddWord(card.Extra, v));
     }
 
-    private static void StaysTrue(Configuration cfg, Card card, int usual = 5) =>
-        Int(cfg, "Stays True (s)", card.Number <= 0 ? usual : card.Number, v => card.Number = Math.Clamp(v, 1, 120));
 }

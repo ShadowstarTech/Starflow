@@ -10,20 +10,24 @@ internal static class BasicCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.Do(CardType.Command, "Command or Macro", "Repeats up to 30 times", Group) with
+        CardInfo.Do(CardType.Command, "Command or Macro", "Any slash command, once or repeated", Group) with
         {
+            Find = "repeat times emote macro gearset",
+            Lasts = true,
             Start = c => { c.Repeat = 1; c.WaitMs = 400; },
             Gap = c => Blank(c.Value) ? "command" : Tokens.HeadIsToken(c.Value) ? "command word that is not a token" : null,
             Chip = c => Or(c.Value, "/command") + (Math.Clamp(c.Repeat, 1, 30) is > 1 and var times ? $" ×{times}" : string.Empty),
             Typed = TypedText.Value,
         },
-        CardInfo.Do(CardType.Wait, "Wait", "Delay before the next card", Group) with
+        CardInfo.Do(CardType.Wait, "Wait", "Seconds before the next card", Group) with
         {
+            Find = "delay pause time",
             Start = c => c.WaitMs = 500,
-            Chip = c => c.WaitMs <= 0 ? "Wait" : $"Wait {c.WaitMs} ms",
+            Chip = c => c.WaitMs <= 0 ? "Wait" : "Wait " + Timing.SayMs(c.WaitMs),
         },
-        CardInfo.Do(CardType.SaveValue, "Set Value", "Remember something for later: text, a count, what a plugin says", Group) with
+        CardInfo.Do(CardType.SaveValue, "Set Value", "Remember something to use later", Group) with
         {
+            Find = "text count plugin variable",
             Start = c => c.Flag = false,
             Gap = c => SavedValues.Clean(c.Option).Length == 0 ? "name" : SavedValues.How(c) switch
             {
@@ -45,14 +49,16 @@ internal static class BasicCards
             Yours = c => SavedValues.How(c) == SaveHow.Setting && (c.Extra.Contains('@') || PublishForm.LooksLikeName(c.Extra)) ? "setting" : null,
             Typed = TypedText.Value | TypedText.Option | TypedText.Extra,
         },
-        CardInfo.Do(CardType.Answer, "Answer or Refuse", "Accept or decline a party invite, ready check, refuse duels", Group) with
+        CardInfo.Do(CardType.Answer, "Answer or Refuse", "Party invites, ready checks, duels", Group) with
         {
+            Find = "accept decline refuse",
             Start = c => c.Option = Answers.Decline,
             Chip = c => Answers.Name(c.Option) + (Answers.TakesNames(c.Option) ? From(c.Extra) : string.Empty),
             Typed = TypedText.Names,
         },
-        CardInfo.Do(CardType.Setting, "Game Setting", "A system or UI option", Group) with
+        CardInfo.Do(CardType.Setting, "Game Setting", "Change a system or UI option", Group) with
         {
+            Find = "graphics sound volume",
             Start = c => { c.Option = "System"; c.Value = "SoundMaster"; c.Extra = "100"; },
             Gap = c => Blank(c.Value) ? "option" : OptionGuide.Blocked(c.Value) ? "option Starflow is allowed to write" : null,
             Chip = c => $"{Or(c.Value, "option")} = {Or(c.Extra, "?")}",

@@ -9,22 +9,25 @@ internal static class PluginWhenCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.When(CardType.Plugin, "Plugin State", "On, off, installed, not installed, out of date", Group) with
+        CardInfo.When(CardType.Plugin, "Plugin State", "On, off, installed, or out of date", Group) with
         {
+            Find = "not installed testing dev",
             Match = (_, c, v) => Blank(c.Option) ? Eval.PluginLoaded(v) : v.Length > 0 && PluginStates.Matches(Eval.PluginFind(v), c.Option),
             Gap = c => NeedsValue(c, "plugin name"),
             Chip = c => $"Plugin {Or(c.Value, "name")} {PluginStates.Short(c.Option)}",
         },
-        CardInfo.When(CardType.PluginRead, "Plugin Status", "What a plugin says about itself: busy, enabled, a number", Group) with
+        CardInfo.When(CardType.PluginRead, "Plugin Status", "What a plugin reports, such as busy", Group) with
         {
+            Find = "enabled number says",
             Match = Answers,
             Gap = c => NeedsValue(c, "plugin function"),
             Chip = c => $"{Share(c.Value, "Plugin Status")}{Args(c.Extra)} {Or(c.Option, "on")}",
             Needs = c => IpcNames.Prefix(c.Value),
             Typed = TypedText.Option | TypedText.Extra,
         },
-        CardInfo.When(CardType.PluginSetting, "Plugin Setting", "A setting saved by a plugin is on, off, or a value", Group) with
+        CardInfo.When(CardType.PluginSetting, "Plugin Setting", "A value in a plugin's settings", Group) with
         {
+            Find = "saved on off",
             Match = Answers,
             Gap = c => Blank(c.Value) ? "plugin name" : Blank(c.Extra) ? "setting" : null,
             Chip = c => $"{Or(c.Value, "Plugin")} {Or(Or(c.Extra, "setting").Split('/')[^1], "setting")} {Or(c.Option, "on")}",

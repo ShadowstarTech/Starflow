@@ -4,9 +4,15 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Right-click a card to Copy, Duplicate, or move it between When and Until, or Do and After. + Paste shows next to + Add, in any flow
 - Hold and Linger are now called Hold to Start and Hold to Stop, and the flow shows how long until it stops
 - A flow that comes true again while After is still waiting drops the rest of After and puts nothing back until it stops again
 - Help and the Wait card say what is still checked during a Wait
+- Revert now puts back plugins and plugin collections a flow turned on or off. One that was already on stays on
+- Cards that Revert can't undo say so, and hovering Revert lists the ones in this flow
+- Every time is in seconds, with the unit in the box, and long ones also show in minutes
+- Shorter lines in the + Add list, tips, and Settings. Search still finds cards by the longer words
+- The Play button in Settings is back beside the Sound slider
 
 ## [0.0.4.1] - 2026-12-23
 

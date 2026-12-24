@@ -28,7 +28,7 @@ public sealed class ValuesWindow : Window
     {
         var cfg = plugin.Configuration;
         var here = plugin.Engine.Last.CharacterKey;
-        ImGui.TextWrapped("Flows save these with a Set Value card, and use them as {v:name} in any text or with a Saved Value card. They stay on this PC, through logging out and closing the game.");
+        ImGui.TextWrapped("Saved by Set Value cards. Use one as {v:name} in any text, or check it with a Saved Value card. They stay after you log out.");
         ImGui.SetNextItemWidth(200);
         ImGui.InputTextWithHint("##search", "Search", ref search, 60);
         ImGui.Separator();

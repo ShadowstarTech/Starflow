@@ -16,11 +16,13 @@
     <Compile Include="..\Starflow\Core\Engine.cs" Link="Source\Engine.cs" />
     <Compile Include="..\Starflow\Game\World.cs" Link="Source\World.cs" />
     <Compile Include="..\Starflow\Core\Picks.cs" Link="Source\Picks.cs" />
+    <Compile Include="..\Starflow\Core\CardMoves.cs" Link="Source\CardMoves.cs" />
     <Compile Include="..\Starflow\Core\PlayerActs.cs" Link="Source\PlayerActs.cs" />
     <Compile Include="..\Starflow\Game\People.cs" Link="Source\People.cs" />
     <Compile Include="..\Starflow\Game\Spots.cs" Link="Source\Spots.cs" />
     <Compile Include="..\Starflow\Game\Address.cs" Link="Source\Address.cs" />
     <Compile Include="..\Starflow\Core\Tokens.cs" Link="Source\Tokens.cs" />
+    <Compile Include="..\Starflow\Core\Timing.cs" Link="Source\Timing.cs" />
     <Compile Include="..\Starflow\Bridges\ModOptions.cs" Link="Source\ModOptions.cs" />
     <Compile Include="..\Starflow\Cards\*.cs" LinkBase="Source\Cards" />
     <Compile Include="..\Starflow\Bridges\Shared\*.cs" LinkBase="Source\Shared" />

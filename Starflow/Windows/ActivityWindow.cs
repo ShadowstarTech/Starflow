@@ -79,7 +79,7 @@ public sealed class ActivityWindow : Window
             ImGui.SameLine();
         }
         if (ImGui.Button("Copy")) ImGui.SetClipboardText(string.Join('\n', log.Find(search, flowId).Reverse().Select(l => l.Line)));
-        Ui.Tip("Copies the lines shown, oldest first. They can hold names and messages, so look before you post them.");
+        Ui.Tip("Copies the lines shown. They can include names and messages, so check before you post them.");
         ImGui.SameLine();
         if (ImGui.Button("Clear")) log.Clear();
         ImGui.TextDisabled(one is null ? "Newest first. Kept until the game closes, on this PC only." : $"Only {one.Name}. Newest first.");
@@ -134,7 +134,7 @@ public sealed class ActivityWindow : Window
         if (cfg.Deleted.Count == 0) return;
         ImGui.Spacing();
         if (ImGui.Button("Empty") && ImGui.GetIO().KeyShift) { cfg.Deleted.Clear(); cfg.Save(); }
-        Ui.Tip("Hold Shift and click. These can't be brought back after that, except from a backup.");
+        Ui.Tip("Hold Shift and click. After this, only a backup can bring them back.");
     }
 
     // ---------- backups ----------
@@ -142,7 +142,7 @@ public sealed class ActivityWindow : Window
     private void DrawBackups()
     {
         var cfg = plugin.Configuration;
-        ImGui.TextDisabled($"One copy of all your flows a day, kept for {BackupNames.KeepDaily} days, in Starflow's own settings folder.");
+        ImGui.TextDisabled($"A copy of all your flows, once a day, kept for {BackupNames.KeepDaily} days.");
         if (ImGui.Button("Back Up Now")) { Backups.Now(cfg, out message); backups = Backups.List(); }
         ImGui.SameLine();
         if (ImGui.Button("Refresh") || (backups.Count == 0 && ImGui.IsWindowAppearing())) backups = Backups.List();
@@ -194,7 +194,7 @@ public sealed class ActivityWindow : Window
             opened = null;
             return;
         }
-        Ui.Tip("Hold Shift and click. Replaces your whole list with this one. What you have now is backed up first.");
+        Ui.Tip("Hold Shift and click. Replaces all your flows with this copy. Your current ones are backed up first.");
         foreach (var flow in inside)
         {
             ImGui.PushID(flow.Id);
@@ -226,7 +226,7 @@ public sealed class ActivityWindow : Window
 
     private void DrawCheck()
     {
-        ImGui.TextDisabled("Looks at each part of Starflow on this PC, without changing anything. Handy after a game patch.");
+        ImGui.TextDisabled("Checks that each part of Starflow works. Handy after a game patch.");
         if (ImGui.Button("Check Again") || SelfCheck.Results.Count == 0) SelfCheck.Run(plugin);
         ImGui.SameLine();
         if (ImGui.Button("Copy Results")) ImGui.SetClipboardText(string.Join('\n', SelfCheck.Results.Select(r => $"{r.Word}\t{r.Name}\t{r.Detail}")));

@@ -76,6 +76,21 @@ internal static class Ui
         ImGui.EndTooltip();
     }
 
+    // Every length of time a player sets. Always in seconds, with the unit in the box, and in minutes too once it is long.
+    public static bool Seconds(string label, ref float seconds, float max, float min = 0, bool whole = false, string tip = "")
+    {
+        var fine = !whole && Math.Abs(seconds * 10 - MathF.Round(seconds * 10)) > 0.01f;
+        var changed = ImGui.DragFloat(label, ref seconds, whole ? 0.2f : 0.1f, min, max, whole ? "%.0f sec" : fine ? "%.2f sec" : "%.1f sec");
+        if (changed)
+        {
+            seconds = Math.Clamp(seconds, min, max);
+            if (whole) seconds = MathF.Round(seconds);
+        }
+        var typed = seconds >= 60 ? $"Now {Timing.Say(seconds)}. " : string.Empty;
+        Tip((tip.Length > 0 ? tip + "\n" : string.Empty) + typed + "Drag, or double-click to type.");
+        return changed;
+    }
+
     // "Current: Limsa Lominsa". Fills the field with what the game says right now.
     public static bool Current(string value, string? shown = null, string id = "")
     {

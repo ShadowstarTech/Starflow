@@ -40,7 +40,7 @@ public sealed class PluginsWindow : Window
         if (flow is null) ImGui.TextDisabled("Open a flow in the main window to add cards from here.");
         else ImGui.TextDisabled($"Cards you add go to \"{flow.Name}\".");
         if (!Bridges.Shared.Available)
-            Ui.Wrapped(Ui.Amber, "Dalamud's list of shared functions can't be read in this version. Plugin states, commands, and saved settings still work.");
+            Ui.Wrapped(Ui.Amber, "Shared functions can't be read in this version of Dalamud. Everything else here still works.");
 
         if (!ImGui.BeginTable("plugins", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV, ImGui.GetContentRegionAvail())) return;
         ImGui.TableSetupColumn("List", ImGuiTableColumnFlags.WidthFixed, 280);
@@ -180,7 +180,7 @@ public sealed class PluginsWindow : Window
 
     private void DrawSettings(PluginInfo info, bool canAdd)
     {
-        ImGui.TextDisabled("What it last saved. Read only. Passwords, tokens, and webhook links are left out.");
+        ImGui.TextDisabled("What it last saved. Read only, with passwords and tokens left out.");
         var list = Bridges.Settings.List(info.InternalName);
         if (list.Count == 0) ImGui.TextDisabled(Bridges.Settings.Loading(info.InternalName) ? "Reading..." : "No saved settings found.");
         var rows = 0;

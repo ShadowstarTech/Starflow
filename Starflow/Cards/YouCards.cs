@@ -10,8 +10,9 @@ internal static class YouCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.When(CardType.State, "State", "In combat, in duty, mounted, crafting, party leader", Group) with
+        CardInfo.When(CardType.State, "State", "In combat, mounted, crafting, and more", Group) with
         {
+            Find = "duty party leader targeted afk",
             Start = c => c.Value = "InDuty",
             Match = (w, _, v) => w.Has(v),
             Chip = c => Spaced(Or(c.Value, "State")),
@@ -30,8 +31,9 @@ internal static class YouCards
             Chip = c => $"Role {Or(c.Value, "role")}",
             Now = (w, _) => w.Role,
         },
-        CardInfo.When(CardType.Level, "Level", "Compare the level", Group) with
+        CardInfo.When(CardType.Level, "Level", "Above, below, or at a level", Group) with
         {
+            Find = "compare",
             Start = c => c.Value = ">=1",
             Match = (w, _, v) => Match.Number(w.Level, v),
             Chip = c => $"Level {Or(c.Value, ">=1")}",
@@ -44,8 +46,9 @@ internal static class YouCards
             Now = (w, _) => w.CharacterKey,
             Yours = c => Blank(c.Value) ? null : "character",
         },
-        CardInfo.When(CardType.Saved, "Saved Value", "Something a Set Value card remembered", Group) with
+        CardInfo.When(CardType.Saved, "Saved Value", "What a Set Value card remembered", Group) with
         {
+            Find = "something variable",
             BlankOk = true,
             // A value can carry what another flow reacted to, so the same limit on combat actions applies.
             Reactive = true,
@@ -55,8 +58,9 @@ internal static class YouCards
             Now = (w, c) => w.SavedText(c.Option) is { Length: > 0 } saved ? Clip(saved) : "nothing saved",
             Typed = TypedText.Value | TypedText.Option,
         },
-        CardInfo.When(CardType.MoodleOn, "Moodle On", "A Moodle you have on, from the Moodles plugin", Group) with
+        CardInfo.When(CardType.MoodleOn, "Moodle On", "A Moodle you have on", Group) with
         {
+            Find = "moodles plugin",
             BlankOk = true,
             Match = (w, c, v) => w.Moodles is { } on && Moodles.On(on, c.Extra, Tokens.Fill(v, w)),
             Chip = c => $"Moodle {Or(c.Value, "any")}",

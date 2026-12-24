@@ -10,6 +10,8 @@ namespace Starflow.Windows;
 public sealed partial class MainWindow
 {
     private string copyMessage = string.Empty;
+    // The card you copied. It stays until the game closes or you copy another, and works in every flow.
+    private Card? copied;
 
     private void DrawSection(Configuration cfg, FlowItem flow, Section section, List<(Vector2 Top, Vector2 Bottom)> boxes)
     {
@@ -49,7 +51,7 @@ public sealed partial class MainWindow
                 foreach (var card in cards) card.Pick = pick;
                 cfg.Save();
             }
-            Ui.Tip("Click to switch between running every card and picking one at random. To mix the two, set Random Pick on each card.");
+            Ui.Tip("Click to run every card, or one at random each time.");
         }
         if (condition && cards.Count > 0 && world.LoggedIn)
         {
@@ -68,15 +70,21 @@ public sealed partial class MainWindow
             DrawAddList(cfg, flow, section, condition);
             ImGui.EndPopup();
         }
+        if (copied is not null && CardMoves.Fits(copied, section))
+        {
+            NextButton("+ Paste");
+            if (ImGui.SmallButton("+ Paste")) Picked(cfg, CardMoves.Paste(flow, copied, section));
+            Ui.Tip($"Adds a copy of {copied.Title}.");
+        }
 
         if (cards.Count == 0)
         {
             ImGui.TextDisabled(section switch
             {
                 Section.When => "Empty, so the flow stays off.",
-                Section.Until => "Empty. The flow ends when When goes false.",
-                Section.Do => "Empty. Nothing runs on the way in.",
-                _ => "Empty. Revert still puts slotted values back.",
+                Section.Until => "Empty. The flow stops when When goes false.",
+                Section.Do => "Empty. Nothing runs when the flow starts.",
+                _ => "Empty. Revert still puts things back.",
             });
         }
 
@@ -119,7 +127,7 @@ public sealed partial class MainWindow
     }
 
     // [● name][<][>][x]. The dot fills when the condition is true right now. "not" leads the name when negated.
-    // Arrows show only where the card can move. Right-click for the same controls plus negate.
+    // Arrows show only where the card can move. Right-click for the same controls, Not, Copy, Duplicate, and Move to the other section.
     private void Chip(Configuration cfg, FlowItem flow, Card card, bool condition, World world, int index, int count)
     {
         ImGui.PushID(card.Id);
@@ -160,16 +168,26 @@ public sealed partial class MainWindow
             if (card.Off) ImGui.SetTooltip($"{key} is off and skipped. Tick the box or right-click to switch it on.");
             else if (error is not null) ImGui.SetTooltip($"{key}: {error}");
             else if (missing) ImGui.SetTooltip($"{key} needs a {Catalog.Missing(card)}");
-            else ImGui.SetTooltip(key + (condition ? " · right-click to negate, move, or delete" : " · right-click to move or delete"));
+            else ImGui.SetTooltip(key + (condition ? " · right-click to copy, move, or set to Not" : " · right-click to copy or move"));
         }
         if (ImGui.BeginPopupContextItem("chip"))
         {
-            if (ImGui.Selectable(card.Off ? "Switch on" : "Switch Off (Keep, but Skip)")) { card.Off = !card.Off; cfg.Save(); }
-            if (condition && ImGui.Selectable(card.Not ? "Match Normally" : "Negate (Not)")) { card.Not = !card.Not; cfg.Save(); }
+            if (ImGui.Selectable(card.Off ? "Switch On" : "Switch Off")) { card.Off = !card.Off; cfg.Save(); }
+            if (condition && ImGui.Selectable(card.Not ? "Remove Not" : "Set to Not")) { card.Not = !card.Not; cfg.Save(); }
+            if (!condition && ImGui.Selectable(Picks.Group(card).Length > 0 ? "Run Every Time" : "Add to the Random Pick"))
+            {
+                card.Pick = Picks.Group(card).Length > 0 ? string.Empty : Picks.Groups[0];
+                cfg.Save();
+            }
+            ImGui.Separator();
+            if (ImGui.Selectable("Copy")) copied = card.Copy();
+            if (ImGui.Selectable("Duplicate")) Picked(cfg, CardMoves.Duplicate(flow, card));
+            var other = CardMoves.Other(card.Section);
+            if (ImGui.Selectable($"Move to {other}")) { CardMoves.MoveTo(flow, card, other); cfg.Save(); }
             if (index > 0 && ImGui.Selectable("Move Left")) Move(cfg, flow, card, -1);
             if (index < count - 1 && ImGui.Selectable("Move Right")) Move(cfg, flow, card, 1);
+            ImGui.Separator();
             if (ImGui.Selectable("Delete")) Remove(cfg, flow, card);
-            if (!condition && ImGui.Selectable(Picks.Group(card).Length > 0 ? "Run Every Time" : "Add to the Random Pick")) { card.Pick = Picks.Group(card).Length > 0 ? string.Empty : Picks.Groups[0]; cfg.Save(); }
             ImGui.EndPopup();
         }
 
@@ -198,6 +216,15 @@ public sealed partial class MainWindow
         var textWidth = Math.Min(ImGui.CalcTextSize(label).X, max.X - min.X - pad * 2);
         var y = (min.Y + max.Y) * 0.5f;
         ImGui.GetWindowDrawList().AddLine(new Vector2(min.X + pad, y), new Vector2(min.X + pad + textWidth, y), ImGui.GetColorU32(ImGuiCol.TextDisabled), 1.5f);
+    }
+
+    // Saves a new card and opens it on the right.
+    private void Picked(Configuration cfg, Card? card)
+    {
+        if (card is null) return;
+        selectedCard = card.Id;
+        side = Side.Card;
+        cfg.Save();
     }
 
     private void Remove(Configuration cfg, FlowItem flow, Card card)

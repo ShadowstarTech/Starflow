@@ -86,7 +86,7 @@ public sealed partial class MainWindow
         Text(cfg, "Count", v => card.Value = v, card.Value ?? string.Empty, ">=4  <8  =1  1-4");
         var pets = card.Option == "pets";
         if (ImGui.Checkbox("Count My Chocobo and Pet", ref pets)) { card.Option = pets ? "pets" : string.Empty; cfg.Save(); }
-        ImGui.TextDisabled("The party list leaves out your chocobo companion and summoned pet. Tick to add them.");
+        ImGui.TextDisabled("Tick to count your chocobo or pet too.");
     }
 
     private static string DayChecks(string current, out bool changed)
@@ -144,7 +144,7 @@ public sealed partial class MainWindow
         if (kind != "always")
         {
             changed |= ImGui.InputTextWithHint("Hours", "blank is all day, or 20:00-23:00", ref range, 16);
-            ImGui.TextDisabled("Local time. A window past midnight belongs to the day it starts.");
+            ImGui.TextDisabled("Your local time. A time past midnight counts for the day it started.");
         }
 
         if (changed)

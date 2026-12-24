@@ -66,7 +66,7 @@ public static class Catalog
         var hits = new List<(int Rank, CardInfo Card)>();
         foreach (var card in all)
         {
-            var haystack = $"{card.Label} {card.Hint} {card.Group}";
+            var haystack = $"{card.Label} {card.Hint} {card.Group} {card.Find}";
             if (!Array.TrueForAll(words, w => haystack.Contains(w, StringComparison.OrdinalIgnoreCase))) continue;
             var rank = card.Label.StartsWith(words[0], StringComparison.OrdinalIgnoreCase) ? 0
                 : card.Label.Contains(words[0], StringComparison.OrdinalIgnoreCase) ? 1 : 2;
