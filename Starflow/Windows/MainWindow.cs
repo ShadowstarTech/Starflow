@@ -58,6 +58,7 @@ public sealed partial class MainWindow : Window
         WindowName = $"Starflow v{Plugin.AppVersion}###FlowMain";
         var cfg = plugin.Configuration;
         Ui.Wrap = cfg.WrapColumns;
+        files.Draw();
         NoteChanges(cfg);
         var enabled = cfg.Enabled;
         if (ImGui.Checkbox("Enabled", ref enabled)) { cfg.Enabled = enabled; cfg.Save(); }

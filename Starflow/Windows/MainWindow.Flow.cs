@@ -142,12 +142,12 @@ public sealed partial class MainWindow
         if (ImGui.Button("Copy Code"))
         {
             ImGui.SetClipboardText(Share.Code([flow], out var blanked));
-            copyMessage = blanked > 0 ? $"Copied. {blanked} webhook URL{(blanked == 1 ? " was" : "s were")} left out." : "Copied a one-line share code.";
+            copyMessage = blanked > 0 ? $"Copied. {blanked} private link{(blanked == 1 ? " or file was" : "s or files were")} left out." : "Copied a one-line share code.";
         }
-        Tip("One line to paste in a post or message. Webhook URLs are left out.");
+        Tip("One line to paste in a post or message. Webhook URLs and paths to your sound files are left out.");
         ImGui.SameLine();
         if (ImGui.Button("Copy JSON")) { ImGui.SetClipboardText(Share.One(flow)); copyMessage = "Copied JSON."; }
-        Tip("A readable copy, good for a backup. Webhook URLs are kept, so keep it private.");
+        Tip("A readable copy, good for a backup. Webhook URLs and file paths are kept, so keep it private.");
         ImGui.SameLine();
         if (ImGui.Button("Duplicate") && Share.TryRead(Share.One(flow), out var copies, out _))
         {

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.ImGuiFileDialog;
 
 namespace Starflow.Windows;
 
@@ -38,20 +39,67 @@ public sealed partial class MainWindow
                 ImGui.TextWrapped("Flashes the game's taskbar button while you're in another window.");
                 return true;
             case CardType.Sound:
-            {
-                var effect = Math.Clamp(card.Number, 1, 16);
-                if (ImGui.SliderInt("Sound", ref effect, 1, 16, "<se.%d>")) { card.Number = effect; cfg.Save(); }
-                ImGui.SameLine();
-                if (ImGui.SmallButton("Play")) Alerts.Sound(effect);
-                ImGui.TextDisabled("Plays only for you.");
-                ImGui.TextDisabled($"To let others hear it, use a Command card with <se.{effect}> in party or a linkshell.");
+                EditSound(cfg, card);
                 return true;
-            }
             case CardType.Answer:
                 EditAnswer(cfg, card, here);
                 return true;
         }
         return false;
+    }
+
+    // Opened from a Sound card. Drawn with the main window.
+    private readonly FileDialogManager files = new();
+
+    private void EditSound(Configuration cfg, Card card)
+    {
+        var kind = Sounds.Kind(card);
+        Choice(cfg, "Play", Sounds.Keys, Sounds.Names, v => { if (v != kind) Sounds.Change(card, v); }, kind);
+        switch (kind)
+        {
+            case Sounds.Chat:
+            {
+                var effect = Math.Clamp(card.Number, 1, 16);
+                if (ImGui.SliderInt("Sound", ref effect, 1, 16, "<se.%d>")) { card.Number = effect; cfg.Save(); }
+                if (ImGui.SmallButton("Preview")) Alerts.Sound(effect);
+                ImGui.TextDisabled($"To let others hear it, use a Command card with <se.{effect}> in party or a linkshell.");
+                break;
+            }
+            case Sounds.Ui:
+            {
+                var index = Math.Max(0, Sounds.Menu.ToList().IndexOf(card.Number));
+                var names = Sounds.Menu.Select(Sounds.MenuName).ToArray();
+                if (Ui.Combo("Sound", ref index, names, names.Length)) { card.Number = Sounds.Menu[index]; cfg.Save(); Alerts.MenuSound(card.Number); }
+                Tip("Plays as you pick. Hold Ctrl and scroll to go through them.");
+                if (ImGui.SmallButton("Preview")) Alerts.MenuSound(card.Number);
+                ImGui.TextDisabled("As loud as System Sounds in the game's settings.");
+                break;
+            }
+            case Sounds.File:
+            {
+                Text(cfg, "File", v => card.Value = v, card.Value, @"C:\Sounds\bell.wav");
+                if (ImGui.Button("Browse..."))
+                    files.OpenFileDialog("Pick a Sound", "Sounds{" + string.Join(',', Sounds.Endings) + "}", (ok, path) =>
+                    {
+                        if (!ok) return;
+                        card.Value = path.Replace('/', '\\');
+                        cfg.Save();
+                    });
+                var volume = Sounds.Volume(card);
+                if (ImGui.SliderInt("Volume", ref volume, 0, 100, "%d%%")) { card.Number = Math.Clamp(volume, 0, 100); cfg.Save(); }
+                if (ImGui.SmallButton("Preview")) SoundFiles.Play(card.Value, volume, out _);
+                ImGui.SameLine();
+                if (ImGui.SmallButton("Stop")) SoundFiles.Quiet();
+                if (card.Value.Trim().Length > 0 && (Sounds.Problem(card.Value) ?? SoundFiles.Problem(card.Value)) is { } wrong) Ui.Wrapped(Red, wrong);
+                ImGui.TextWrapped("The game's own volume does not change it. It plays to the end, even when the flow stops. For a long one, add a Sound card with Stop Your Files to After.");
+                ImGui.TextWrapped("The path stays on this PC. Publish and share codes leave it out.");
+                break;
+            }
+            default:
+                ImGui.TextWrapped("Stops every sound file Starflow is playing.");
+                return;
+        }
+        ImGui.TextDisabled("Plays only for you.");
     }
 
     private static void EditAnswer(Configuration cfg, Card card, World here)

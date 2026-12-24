@@ -195,9 +195,18 @@ internal static class Actions
 
     private static ActResult PlaySound(Card card)
     {
-        if (card.Number is < 1 or > 16) return new ActResult(false, "Pick a sound from 1 to 16.");
-        Alerts.Sound(card.Number);
-        return new ActResult(true, $"<se.{card.Number}>");
+        if (Sounds.Gap(card) is { } gap) return new ActResult(false, $"It needs a {gap}.");
+        switch (Sounds.Kind(card))
+        {
+            case Sounds.Ui: Alerts.MenuSound(card.Number); break;
+            case Sounds.Stop: SoundFiles.Quiet(); break;
+            case Sounds.File:
+                // The file is opened on another thread, so what went wrong is only known a moment later.
+                var path = card.Value;
+                return SoundFiles.Play(path, Sounds.Volume(card), out var error) ? new ActResult(true, card.Label, Look: () => SoundFiles.Problem(path)) : new ActResult(false, error);
+            default: Alerts.Sound(card.Number); break;
+        }
+        return new ActResult(true, card.Label);
     }
 
     private static ActResult Note(Card card, string text)

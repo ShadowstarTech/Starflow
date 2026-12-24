@@ -46,13 +46,14 @@ internal static class AlertCards
             Find = "alert behind",
             Chip = _ => "Flash the Taskbar",
         },
-        CardInfo.Do(CardType.Sound, "Sound", "A chat sound only you hear", Group) with
+        CardInfo.Do(CardType.Sound, "Sound", "A game sound or your own file", Group) with
         {
             NoCharacter = _ => true,
-            Find = "effect play se",
+            Find = "effect play se chat ui menu wav mp3 music volume stop",
             Start = c => c.Number = 1,
-            Gap = c => c.Number is < 1 or > 16 ? "sound from 1 to 16" : null,
-            Chip = c => $"Sound <se.{c.Number}>",
+            Gap = Sounds.Gap,
+            Chip = Sounds.Chip,
+            Yours = c => Sounds.HasPath(c) ? "sound file" : null,
         },
         CardInfo.Do(CardType.Speak, "Say Out Loud", "Reads text aloud, only for you", Group) with
         {

@@ -32,8 +32,8 @@ public static class Share
         Converters = { new JsonStringEnumConverter() },
     };
 
-    // One line for a post or a message: SF1. then the flows, compressed. Webhook URLs are left blank,
-    // since they work like passwords; blanked counts how many were taken out.
+    // One line for a post or a message: SF1. then the flows, compressed. Webhook URLs are left blank, since they work
+    // like passwords, and so are paths to your own sound files. blanked counts how many were taken out.
     public static string Code(IEnumerable<FlowItem> flows, out int blanked)
     {
         blanked = 0;
@@ -43,7 +43,7 @@ public static class Share
             if (!TryRead(One(flow), out var copy, out _)) continue;
             foreach (var card in copy[0].Cards)
             {
-                if (card.Type != CardType.Webhook || string.IsNullOrWhiteSpace(card.Value)) continue;
+                if (!Sounds.HasPath(card) && (card.Type != CardType.Webhook || string.IsNullOrWhiteSpace(card.Value))) continue;
                 card.Value = string.Empty;
                 blanked++;
             }

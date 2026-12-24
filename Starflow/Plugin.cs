@@ -116,6 +116,7 @@ public sealed class Plugin : IDalamudPlugin
         EmoteWatch.Stop();
         GameWatch.Stop();
         Speech.Stop();
+        SoundFiles.Close();
         Bridges.Events.Dispose();
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.Draw -= Banner.Draw;

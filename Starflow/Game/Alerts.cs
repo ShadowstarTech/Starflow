@@ -35,6 +35,14 @@ internal static class Alerts
         catch (Exception ex) { Plugin.Log.Verbose(ex, "Sound failed"); }
     }
 
+    // One of the game's own menu sounds. The numbers are in Core/Sounds.cs.
+    public static unsafe void MenuSound(int effect)
+    {
+        if (!System.Linq.Enumerable.Contains(Sounds.Menu, effect)) return;
+        try { UIGlobals.PlaySoundEffect((uint)effect); }
+        catch (Exception ex) { Plugin.Log.Verbose(ex, "Sound failed"); }
+    }
+
     // A line in your own chat log. Styles are the keys on the Chat Notice card.
     public static void Print(string text, string style, bool tag)
     {
