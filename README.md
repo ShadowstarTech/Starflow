@@ -317,7 +317,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | The State card has more modes: GPose, Build Mode, Typing, Walking, First Person, HUD Hidden, Idle Camera, At a Summoning Bell, and others. The list is grouped and searchable, and the ones that are true now are green | 18 |
+| `Unreleased` | — | Last 10 Events, at the bottom of the + Add list in When and Until: a live list of what just happened, such as tells, invites, emotes, and arrivals. Click one to add a card that catches the next one like it | 20 |
 | `0.0.4.1` | 2026-12-23 | Random picks: run one of a flow's Do or After cards at random each time, with a chance for each card. Click All of These next to Do to switch | 14 |
 | `0.0.4.0` | 2026-12-23 | Alerts for what just happened: a tell, an invite, a friend logging in, party changes, arriving somewhere, commendations, and duty pops, each its own When card | 24 |
 <!-- AUTO:CHANGELOG:END -->

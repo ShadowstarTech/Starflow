@@ -4,6 +4,8 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Last 10 Events, at the bottom of the + Add list in When and Until: a live list of what just happened, such as tells, invites, emotes, and arrivals. Click one to add a card that catches the next one like it
+- In the + Add list, Just Happened is now When Something Happens, and Recent is now Recently Used
 - The State card has more modes: GPose, Build Mode, Typing, Walking, First Person, HUD Hidden, Idle Camera, At a Summoning Bell, and others. The list is grouped and searchable, and the ones that are true now are green
 - Type a mode such as `gpose` in + Add to get a State card already set to it
 - A cutscene no longer includes GPose. Settings has a separate GPose pause, on by default

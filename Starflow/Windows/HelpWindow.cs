@@ -108,7 +108,8 @@ public sealed class HelpWindow : Window
         }
         if (Tab("Alerts", "alerts"))
         {
-            Para("Just Happened cards are true for a few seconds after something happens, then false again. Each has its own time on the card.");
+            Para("When Something Happens cards are true for a few seconds after it happens, then false again. Each has its own time on the card.");
+            Para("Last 10 Events, at the bottom of the + Add list in When and Until, is live: what really happened in the last few minutes. Click one to add a card that catches the next one like it.");
             Bullet("Tell (DM) Received", "A private message, from anyone or the people you name.");
             Bullet("Missed Tells", "How many tells came in while you were Away or in another window. The count starts over the next time you go away.");
             Ui.Wrapped(Ui.Amber, "While you're set to Busy, the game turns tells away before they reach you, so nothing can count them. The shared flow Still Busy Reminder tells you when you forgot to switch it off.");

@@ -4,7 +4,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace Starflow.Windows;
 
-// Editors for the Just Happened cards: tells, invites, friends, party changes, arrivals, commendations, duties.
+// Editors for the When Something Happens cards: tells, invites, friends, party changes, arrivals, commendations, duties.
 public sealed partial class MainWindow
 {
     private bool EditHappenedCard(Configuration cfg, Card card, World here)

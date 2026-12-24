@@ -5,11 +5,14 @@ using Dalamud.Bindings.ImGui;
 
 namespace Starflow.Windows;
 
-// The + Add list: a search box, recently used cards, then every card under its group heading.
+// The + Add list: a search box, recently used cards, every card under its group heading, then the last events, live.
 public sealed partial class MainWindow
 {
     private const int RecentMax = 6;
+    private const int FeedRows = 5;
     private string addSearch = string.Empty;
+    private List<FeedLine> feed = [];
+    private bool feedHeld;
 
     private void DrawAddList(Configuration cfg, FlowItem flow, Section section, bool condition)
     {
@@ -35,7 +38,8 @@ public sealed partial class MainWindow
 
         var popular = condition && addSearch.Trim().Length > 0 ? PopularPicks.Find(addSearch, IsShared) : [];
         var rowHeight = ImGui.GetTextLineHeightWithSpacing();
-        ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(420, (hits.Count + states.Count + popular.Count + 8) * rowHeight)), false);
+        var live = condition && addSearch.Trim().Length == 0;
+        ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(live ? 360 : 420, (hits.Count + states.Count + popular.Count + 8) * rowHeight)), false);
         if (addSearch.Trim().Length > 0)
         {
             if (hits.Count + states.Count + popular.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word.");
@@ -69,7 +73,7 @@ public sealed partial class MainWindow
                 .ToList();
             if (recent.Count > 0)
             {
-                Heading("Recent");
+                Heading("Recently Used");
                 foreach (var desc in recent) AddRow(cfg, flow, section, desc!, false, "recent");
             }
             foreach (var group in Catalog.Headings(section))
@@ -80,6 +84,40 @@ public sealed partial class MainWindow
                 foreach (var desc in inGroup) AddRow(cfg, flow, section, desc, false);
             }
         }
+        ImGui.EndChild();
+        if (live) DrawFeed(cfg, flow, section);
+    }
+
+    // What really happened, newest first, always in view under the list.
+    private void DrawFeed(Configuration cfg, FlowItem flow, Section section)
+    {
+        var here = plugin.Engine.Last;
+        // It holds still while you point at it, so a new event doesn't move the one you are about to click.
+        if (ImGui.IsWindowAppearing()) feedHeld = false;
+        if (!feedHeld) feed = Feed.Latest(here);
+        ImGui.Spacing();
+        ImGui.TextColored(!here.LoggedIn ? Ui.Grey : feedHeld ? Ui.Amber : Ui.Green, feedHeld ? "PAUSED" : "LIVE");
+        ImGui.SameLine();
+        ImGui.TextColored(Ui.Grey, $"LAST {Feed.Max} EVENTS");
+        ImGui.SameLine();
+        ImGui.TextDisabled("  click one to add its card");
+        ImGui.Separator();
+        ImGui.BeginChild("addFeed", new Vector2(460, FeedRows * ImGui.GetTextLineHeightWithSpacing()), false);
+        if (!here.LoggedIn) ImGui.TextDisabled("Shows up once you're logged in and Starflow is on.");
+        else if (feed.Count == 0) ImGui.TextDisabled("Nothing in the last few minutes. Try an emote, or change zone.");
+        for (var i = 0; here.LoggedIn && i < feed.Count; i++)
+        {
+            var line = feed[i];
+            if (ImGui.Selectable($"{line.Text}##feed{i}"))
+            {
+                AddCard(cfg, flow, section, line.Type, line.Make(section));
+                ImGui.CloseCurrentPopup();
+            }
+            Tip($"Adds: {line.Make(section).Label}");
+            ImGui.SameLine(360);
+            ImGui.TextDisabled(line.Ago);
+        }
+        feedHeld = here.LoggedIn && feed.Count > 0 && ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
         ImGui.EndChild();
     }
 
@@ -108,9 +146,9 @@ public sealed partial class MainWindow
         ImGui.TextDisabled(showGroup && desc.Group.Length > 0 ? $"{desc.Hint}  ·  {desc.Group}" : desc.Hint);
     }
 
-    private Card AddCard(Configuration cfg, FlowItem flow, Section section, string type)
+    private Card AddCard(Configuration cfg, FlowItem flow, Section section, string type, Card? ready = null)
     {
-        var card = Catalog.Make(section, type);
+        var card = ready ?? Catalog.Make(section, type);
         flow.Cards.Add(card);
         selectedCard = card.Id;
         side = Side.Card;

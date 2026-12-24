@@ -7,7 +7,7 @@ namespace Starflow;
 // When: something that just happened. True for a few seconds, then false again.
 internal static class HappenedCards
 {
-    private const string Group = "Just Happened";
+    private const string Group = "When Something Happens";
 
     public static readonly string[] InviteKeys = ["any", "party", "alliance", "fc", "ls", "cwls", "fellowship", "pvpteam", "match", "friend", "trade", "duel", "ready"];
     public static readonly string[] InviteNames = ["Anything", "Party", "Alliance", "Free Company", "Linkshell", "Cross-World LS", "Fellowship", "PvP Team", "Custom Match", "Friend Request", "Trade", "Duel", "Ready Check"];

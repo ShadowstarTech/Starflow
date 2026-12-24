@@ -91,6 +91,35 @@ public sealed class ModeTests
     [InlineData("hit|me", "", "You Take a Big Hit 30%+")]
     public void HealthChipsReadPlainly(string option, string names, string label) => Assert.Equal(label, Change(option, names: names).Label);
 
+    [Fact]
+    public void TheFeedIsNewestFirstAndEachLineMakesACardThatFits()
+    {
+        var world = new World
+        {
+            LoggedIn = true,
+            Chat = [new ChatLine("tell", "Fay Fir@Gilgamesh", "a secret", 2, false), new ChatLine("tell", "Fay Fir", "mine", 1, true), new ChatLine("say", "Gus Gum", "hi", 1, false)],
+            Emotes = [new EmoteLine("Blow Kiss", "/blowkiss", "Ann Ash@Gilgamesh", true, false, 1), new EmoteLine("Wave", "/wave", "Me Myself", false, true, 4), new EmoteLine("Bow", "/bow", "Bob Birch", false, false, 0)],
+            Health = [new HealthLine("down", "party", "Eve Elm@Gilgamesh", 100, 3), new HealthLine("hit", "me", "Me Myself", 35, 0.5), new HealthLine("hit", "me", "Me Myself", 12, 0), new HealthLine("hit", "near", "Gus Gum", 90, 0)],
+            Happened =
+            [
+                new Moment(Moments.Invited, "party", "Ann Ash@Gilgamesh", 0.8), new Moment(Moments.Friend, "off", "Bob Birch", 4.1),
+                new Moment(Moments.Party, "leader", "", 4.2), new Moment(Moments.Arrived, "zone", "Limsa Lominsa", 4.3),
+                new Moment(Moments.Commended, "", "", 4.4, 3), new Moment(Moments.Duty, "pop", "The Vault", 4.5), new Moment(Moments.Arrived, "login", "Me Myself", 400),
+            ],
+        };
+        var feed = Feed.Latest(world);
+        Assert.Equal(["You lost 35% of your HP", "Party invite from Ann Ash", "Ann Ash used Blow Kiss on you", "Tell from Fay Fir", "Eve Elm went down", "You used Wave",
+            "Bob Birch logged out", "You Became the Leader", "Arrived in Limsa Lominsa", "3 commendations"], feed.Select(l => l.Text));
+        Assert.Equal(12, Feed.Latest(world, 50).Count);
+        Assert.Equal("6 min ago", Feed.Latest(world, 50)[^1].Ago);
+        Assert.All(Feed.Latest(world, 11), l =>
+        {
+            var card = l.Make(Section.When);
+            Assert.Null(Catalog.Missing(card));
+            Assert.True(Eval.CardMatches(card, world), $"{l.Text} -> {card.Label}");
+        });
+    }
+
     private static Person P(string name, float far, bool target = false, int hp = 100) => new(name, "Gilgamesh", 1, Vector3.Zero, far) { IsTarget = target, Hp = hp, MaxHp = 100 };
 
     [Fact]
