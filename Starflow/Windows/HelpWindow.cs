@@ -51,7 +51,8 @@ public sealed class HelpWindow : Window
             Para("Revert puts back what slotted Do cards replaced (game settings, online status, Glamourer, Penumbra mods), after After runs. Keep leaves them.");
             Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
             Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
-            Para("Hold waits before a flow starts, Linger waits before it stops, and Cooldown leaves time between one start and the next.");
+            Para("Hold to Start: When must stay true this long before Do runs. Hold to Stop: When must stay false this long before the flow stops, so a short change does nothing. Cooldown leaves time between one start and the next.");
+            Para("A Wait card only delays the next card. When and Until are checked the whole time. If the flow stops during a Wait in Do, the rest of Do is dropped. If When comes true again during a Wait in After, the rest of After is dropped and nothing is put back.");
             Para("Dry run lists each stage, Do, After, and Revert, with timings. Why says in one line why a flow is on or off, then shows every condition.");
             ImGui.EndTabItem();
         }
@@ -96,7 +97,7 @@ public sealed class HelpWindow : Window
             Para("Nearby Player: someone close by, and what they are doing: playing music, dancing, sitting, targeting you, and more. Pick who, how close, and how many.");
             Para("Nearby Count: how many people there are in how tight a space, around you, your target, a musician, or a player you name. The Tightest Group finds the most people standing close together, even off to the side.");
             Para("My Spot: stand in your garden, at a door, or on a pier, and press Use Where I'm Standing. Near Something looks for an aetheryte, bell, board, door, or NPC. Area is a named part of a zone, and Near Fishing is a fishing hole.");
-            Para("People run past, so give these flows a little Hold and Linger. Ignore Passersby on the card sets both.");
+            Para("People run past, so give these flows a little Hold to Start and Hold to Stop. Ignore Passersby on the card sets both.");
             Para("Player Action does something to one player: your target, whoever targeted you, whoever emoted at you, whoever sent you a tell, or the nearest one. Tells, invites, friend requests, meld requests, and the blacklist ask you first each time.");
             Para("The game has one volume for all bard music. A flow can turn it down when the closest bard is far away, or while one player is playing, but not for one bard while another plays on.");
             Para("Minion: summon one, a random one from all of yours or a list, or send it away. The one you had comes back when the flow stops.");

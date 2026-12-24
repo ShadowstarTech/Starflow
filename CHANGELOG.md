@@ -4,6 +4,10 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Hold and Linger are now called Hold to Start and Hold to Stop, and the flow shows how long until it stops
+- A flow that comes true again while After is still waiting drops the rest of After and puts nothing back until it stops again
+- Help and the Wait card say what is still checked during a Wait
+
 ## [0.0.4.1] - 2026-12-23
 
 - Random picks: run one of a flow's Do or After cards at random each time, with a chance for each card. Click All of These next to Do to switch

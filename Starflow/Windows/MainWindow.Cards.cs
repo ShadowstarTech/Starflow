@@ -259,7 +259,10 @@ public sealed partial class MainWindow
             case CardType.Housing: EditHousing(cfg, card, here); break;
 
             case CardType.Command: EditCommand(cfg, flow, card, here); break;
-            case CardType.Wait: Int(cfg, "Milliseconds", card.WaitMs, v => card.WaitMs = Math.Max(0, v)); break;
+            case CardType.Wait:
+                Int(cfg, "Milliseconds", card.WaitMs, v => card.WaitMs = Math.Max(0, v));
+                Ui.Tip("Only the next card waits. When and Until are still checked the whole time. To ignore a short change in When, use Hold to Stop on the flow.");
+                break;
             case CardType.SearchComment:
                 Text(cfg, "Comment", v => card.Value = v, card.Value, "In {zone} on {world}");
                 if (cfg.CommentTemplates.Count > 0) Pick(cfg, "Templates", cfg.CommentTemplates, v => card.Value = v);

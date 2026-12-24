@@ -13,6 +13,7 @@
     <Compile Include="..\Starflow\Core\Match.cs" Link="Source\Match.cs" />
     <Compile Include="..\Starflow\Core\OwnCommands.cs" Link="Source\OwnCommands.cs" />
     <Compile Include="..\Starflow\Core\Eval.cs" Link="Source\Eval.cs" />
+    <Compile Include="..\Starflow\Core\Engine.cs" Link="Source\Engine.cs" />
     <Compile Include="..\Starflow\Game\World.cs" Link="Source\World.cs" />
     <Compile Include="..\Starflow\Core\Picks.cs" Link="Source\Picks.cs" />
     <Compile Include="..\Starflow\Core\PlayerActs.cs" Link="Source\PlayerActs.cs" />

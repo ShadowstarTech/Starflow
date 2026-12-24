@@ -161,7 +161,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 | Section | What it is |
 |:--|:--|
 | **When** | Conditions. All or any. A card can be negated. Empty means the flow stays off. |
-| **Do** | What runs on the way in, in order. A command repeats up to 30 times. Wait is a delay. |
+| **Do** | What runs on the way in, in order. A command repeats up to 30 times. Wait delays the next card; When and Until are still checked. |
 | **Until** | Optional. Ends the flow while When is still true. It stays off until When goes false. |
 | **After** | What runs on the way out, every time. |
 
@@ -270,7 +270,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 14 files
+│   └── … 15 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -307,7 +307,7 @@ Starflow/
 - [x] Activity log, deleted flows, and daily backups
 - [x] Shared flow library with search
 - [ ] Honorific titles
-- [x] Random picks, cooldowns, and lingering flows
+- [x] Random picks, cooldowns, and holds before starting and stopping
 - [x] Nearby players, crowds, spots, and fishing holes
 - [x] Minion and player action cards
 <!-- ROADMAP:END -->
@@ -317,9 +317,9 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
+| `Unreleased` | — | Hold and Linger are now called Hold to Start and Hold to Stop, and the flow shows how long until it stops | 3 |
 | `0.0.4.1` | 2026-12-23 | Random picks: run one of a flow's Do or After cards at random each time, with a chance for each card. Click All of These next to Do to switch | 14 |
 | `0.0.4.0` | 2026-12-23 | Alerts for what just happened: a tell, an invite, a friend logging in, party changes, arriving somewhere, commendations, and duty pops, each its own When card | 24 |
-| `0.0.3.0` | 2026-12-10 | Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote} | 10 |
 <!-- AUTO:CHANGELOG:END -->
 
 <sub>Full history in [CHANGELOG.md](CHANGELOG.md).</sub>

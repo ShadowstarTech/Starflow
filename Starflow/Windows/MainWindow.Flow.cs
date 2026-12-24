@@ -57,7 +57,8 @@ public sealed partial class MainWindow
         Ui.Tip("Shows what each stage would send, in order, with timings. Nothing is sent.");
 
         var on = engine.IsActive(flow.Id);
-        var state = on ? ("On", Green)
+        var state = engine.StopsIn(flow) is { } left ? ($"On, stops in {left:0} s unless When comes true again", Amber)
+            : on ? ("On", Green)
             : engine.Pending.Contains(flow.Id) ? ("Waiting for a yes in Prompts", Amber)
             : engine.IsHeld(flow.Id) ? ("Held until When goes false", Amber)
             : engine.IsRunning(flow.Id) ? ("Finishing", Teal)
@@ -85,15 +86,15 @@ public sealed partial class MainWindow
         var folder = flow.Folder;
         ImGui.SetNextItemWidth(Field("Folder", 220));
         if (ImGui.InputText("Folder", ref folder, 80)) { flow.Folder = folder; cfg.Save(); }
-        Next(120 + ImGui.CalcTextSize("Hold").X + 8);
+        Next(120 + ImGui.CalcTextSize("Hold to Start").X + 8);
         var hold = flow.HoldSec;
-        ImGui.SetNextItemWidth(Field("Hold", 120));
-        if (ImGui.DragFloat("Hold", ref hold, 0.5f, 0, 7200, "%.1f s")) { flow.HoldSec = System.Math.Clamp(hold, 0, 7200); cfg.Save(); }
+        ImGui.SetNextItemWidth(Field("Hold to Start", 120));
+        if (ImGui.DragFloat("Hold to Start", ref hold, 0.5f, 0, 7200, "%.1f s")) { flow.HoldSec = System.Math.Clamp(hold, 0, 7200); cfg.Save(); }
         Ui.Tip("When must stay true this long before Do runs. Drag, or double-click to type. 900 is 15 minutes.");
         var linger = flow.LingerSec;
-        ImGui.SetNextItemWidth(Field("Linger", 120));
-        if (ImGui.DragFloat("Linger", ref linger, 0.5f, 0, 7200, "%.1f s")) { flow.LingerSec = System.Math.Clamp(linger, 0, 7200); cfg.Save(); }
-        Ui.Tip("When must stay false this long before the flow stops. A few seconds keeps it from switching off and on at the edge of a crowd or a distance.");
+        ImGui.SetNextItemWidth(Field("Hold to Stop", 120));
+        if (ImGui.DragFloat("Hold to Stop", ref linger, 0.5f, 0, 7200, "%.1f s")) { flow.LingerSec = System.Math.Clamp(linger, 0, 7200); cfg.Save(); }
+        Ui.Tip("When must stay false this long before the flow stops. If it comes true again in that time, nothing happens: After does not run, nothing is put back, and Do does not start over. Until still stops the flow right away.");
         Next(120 + ImGui.CalcTextSize("Cooldown").X + 8);
         var cooldown = flow.CooldownSec;
         ImGui.SetNextItemWidth(Field("Cooldown", 120));

@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Xunit;
+
+namespace Starflow.Tests
+{
+    // The engine on its own clock. What the game would do is written down instead: "bgm" is a setting, the rest are commands.
+    public sealed class EngineTests
+    {
+        private readonly Configuration config = new() { NotifyInChat = false, PollSec = 0.15f };
+        private readonly Engine engine;
+
+        public EngineTests()
+        {
+            Actions.Ran.Clear();
+            Actions.Bgm = "100";
+            engine = new Engine(config);
+        }
+
+        private static Card Card(Section section, string type, string value, int wait = 0) => new() { Section = section, Type = type, Value = value, WaitMs = wait };
+
+        private FlowItem Flow(float toStart = 0, float toStop = 0, params Card[] cards)
+        {
+            var flow = new FlowItem { Name = "Test", Enabled = true, Mode = RunMode.Auto, HoldSec = toStart, LingerSec = toStop };
+            flow.Cards.Add(Card(Section.When, CardType.State, "Mounted"));
+            flow.Cards.AddRange(cards);
+            config.Flows.Add(flow);
+            return flow;
+        }
+
+        private void Run(double seconds, params string[] states)
+        {
+            World.Around = states;
+            for (var i = 0; i < (int)Math.Round(seconds * 10); i++)
+            {
+                engine.Advance(TimeSpan.FromMilliseconds(100));
+                engine.Tick(false);
+            }
+        }
+
+        [Fact]
+        public void HoldToStopIgnoresAShortChange()
+        {
+            var flow = Flow(0, 5, Card(Section.Do, CardType.Setting, "0"), Card(Section.After, CardType.Command, "/after"));
+            Run(2, "Mounted");
+            Assert.Equal("0", Actions.Bgm);
+
+            Run(3);
+            Assert.True(engine.IsActive(flow.Id));
+            Assert.InRange(engine.StopsIn(flow)!.Value, 1, 3);
+
+            Run(2, "Mounted");
+            Assert.Null(engine.StopsIn(flow));
+            Assert.Equal(["bgm 0"], Actions.Ran);
+
+            // The count starts over, so two short changes do not add up.
+            Run(4);
+            Assert.True(engine.IsActive(flow.Id));
+            Run(3);
+            Assert.False(engine.IsActive(flow.Id));
+            Assert.Equal(["bgm 0", "/after", "bgm back to 100"], Actions.Ran);
+        }
+
+        [Fact]
+        public void HoldToStartWantsItTrueTheWholeTime()
+        {
+            var flow = Flow(5, 0, Card(Section.Do, CardType.Command, "/do"));
+            Run(4, "Mounted");
+            Run(1);
+            Run(4, "Mounted");
+            Assert.False(engine.IsActive(flow.Id));
+            Run(2, "Mounted");
+            Assert.Equal(["/do"], Actions.Ran);
+        }
+
+        [Fact]
+        public void UntilStopsRightAwayEvenWithHoldToStop()
+        {
+            var flow = Flow(0, 60, Card(Section.Do, CardType.Command, "/do"), Card(Section.Until, CardType.State, "InCombat"), Card(Section.After, CardType.Command, "/after"));
+            Run(1, "Mounted");
+            Run(1, "Mounted", "InCombat");
+            Assert.False(engine.IsActive(flow.Id));
+            Assert.Equal(["/do", "/after"], Actions.Ran);
+        }
+
+        [Fact]
+        public void AWaitInDoDoesNotStopTheChecks()
+        {
+            Flow(0, 0, Card(Section.Do, CardType.Command, "/first"), Card(Section.Do, CardType.Wait, "", 5000), Card(Section.Do, CardType.Command, "/second"),
+                Card(Section.After, CardType.Command, "/after"));
+            Run(2, "Mounted");
+            Run(6);
+            Assert.Equal(["/first", "/after"], Actions.Ran);
+        }
+
+        [Fact]
+        public void TrueAgainDuringAfterDropsTheRestOfAfter()
+        {
+            var flow = Flow(0, 0, Card(Section.Do, CardType.Setting, "0"), Card(Section.After, CardType.Command, "/first"),
+                Card(Section.After, CardType.Wait, "", 5000), Card(Section.After, CardType.Command, "/second"));
+            Run(1, "Mounted");
+            Run(2);
+            Run(10, "Mounted");
+            Assert.True(engine.IsActive(flow.Id));
+            Assert.Equal("0", Actions.Bgm);
+            Assert.DoesNotContain("/second", Actions.Ran);
+
+            // What it was before the first start is what comes back, not what the flow set.
+            Run(8);
+            Assert.Contains("/second", Actions.Ran);
+            Assert.Equal("100", Actions.Bgm);
+        }
+
+        [Fact]
+        public void AfterFinishesWhenItStaysFalse()
+        {
+            Flow(0, 0, Card(Section.Do, CardType.Setting, "0"), Card(Section.After, CardType.Wait, "", 2000), Card(Section.After, CardType.Command, "/done"));
+            Run(1, "Mounted");
+            Run(1);
+            Assert.Equal("0", Actions.Bgm);
+            Run(3);
+            Assert.Equal(["bgm 0", "/done", "bgm back to 100"], Actions.Ran);
+        }
+    }
+}
+
+// Stand-ins for the parts of Starflow that need the game.
+namespace Starflow
+{
+    // Every quiet option is off here.
+    internal sealed class Configuration
+    {
+        public bool Enabled = true, NotifyInChat;
+        public bool QuietBetweenAreas { get; set; }
+        public bool QuietInCombat { get; set; }
+        public bool QuietInCutscene { get; set; }
+        public bool QuietInDuty { get; set; }
+        public bool QuietWhenDead { get; set; }
+        public bool QuietWhenEmoting { get; set; }
+        public bool QuietWhenOccupied { get; set; }
+        public bool QuietWhenPluginBusy { get; set; }
+        public bool QuietWhenTargeted { get; set; }
+        public bool QuietWhenTargeting { get; set; }
+        public float PollSec = 0.4f;
+        public List<FlowItem> Flows = [];
+        public List<SavedValue> Saved = [];
+        public void Save() { }
+    }
+
+    internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false, Func<string?>? Look = null, Card? Ask = null);
+
+    internal static class Actions
+    {
+        public static readonly List<string> Ran = [];
+        public static string Bgm = "100";
+
+        public static ActResult Run(Card card, World world, bool confirmed = false, string by = "")
+        {
+            if (card.Type == CardType.Wait) return new ActResult(true, "Wait");
+            if (card.Type != CardType.Setting)
+            {
+                Ran.Add(card.Value);
+                return new ActResult(true, card.Value);
+            }
+            var before = Bgm;
+            Bgm = card.Value;
+            Ran.Add("bgm " + card.Value);
+            return new ActResult(true, "bgm", Engine.SlotKey(card), before);
+        }
+
+        public static bool Restore(string key, string original, out string error)
+        {
+            error = string.Empty;
+            Bgm = original;
+            Ran.Add("bgm back to " + original);
+            return true;
+        }
+
+        public static bool Follow(Card card, World world, string by) => false;
+    }
+
+    internal static class ChatSender
+    {
+        public static string Comment(string text) => text;
+    }
+
+    internal static class Bridges
+    {
+        public static bool SwapMoodles(IReadOnlyCollection<string> group, IReadOnlyCollection<string> wanted, out string error)
+        {
+            error = string.Empty;
+            return true;
+        }
+    }
+
+    internal static class GameWatch
+    {
+        public static readonly Moments Moments = new();
+    }
+
+    internal sealed class Plugin
+    {
+        public static readonly Plugin? Instance = null;
+        public static readonly Quietly Log = new();
+        public bool IsPaused => false;
+        public static void Notify(string text) { }
+
+        internal sealed class Quietly
+        {
+            public void Information(string text, params object?[] args) { }
+            public void Warning(string text, params object?[] args) { }
+        }
+    }
+
+    public sealed partial class World
+    {
+        internal static string[] Around = [];
+        internal static World Capture() => new() { LoggedIn = true, TerritoryId = 129, States = [.. Around] };
+    }
+}

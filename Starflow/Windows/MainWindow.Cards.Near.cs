@@ -98,10 +98,10 @@ public sealed partial class MainWindow
         if (flow.LingerSec <= 0)
         {
             if (ImGui.SmallButton("Ignore Passersby")) { flow.HoldSec = Math.Max(flow.HoldSec, 3); flow.LingerSec = 5; cfg.Save(); }
-            Ui.Tip("Sets Hold to 3 seconds and Linger to 5, so people running past do not switch the flow on and off.");
+            Ui.Tip("Sets Hold to Start to 3 seconds and Hold to Stop to 5, so people running past do not switch the flow on and off.");
         }
         if (flow.Cards.Exists(c => !c.Off && c.Type == CardType.Setting && c.Section == Section.Do && c.Value.StartsWith("DisplayObjectLimitType", StringComparison.OrdinalIgnoreCase)))
-            Ui.Wrapped(Amber, "This flow also changes how many characters are drawn, which can change this count and switch the flow off again. A longer Linger helps.");
+            Ui.Wrapped(Amber, "This flow also changes how many characters are drawn, which can change this count and switch the flow off again. A longer Hold to Stop helps.");
     }
 
     private static void EditSpot(Configuration cfg, Card card, World here)

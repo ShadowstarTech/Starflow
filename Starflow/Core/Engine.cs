@@ -52,6 +52,9 @@ internal sealed class Engine
 
     public bool IsActive(string id) => active.Contains(id);
     public bool IsHeld(string id) => held.Contains(id);
+    // Seconds until a flow that is on stops, while When is false and Hold to Stop is counting. Null when it is not.
+    public double? StopsIn(FlowItem flow) => active.Contains(flow.Id) && falseSince.TryGetValue(flow.Id, out var since)
+        ? Math.Max(0, flow.LingerSec - (Clock - since).TotalSeconds) : null;
     public bool IsRunning(string id) => runs.Exists(r => r.FlowId == id);
     public string? Error(string cardId) => errors.TryGetValue(cardId, out var e) ? e : null;
 
@@ -355,6 +358,7 @@ internal sealed class Engine
         var missing = Catalog.Missing(flow);
         if (missing.Count > 0) return $"it is not ready to run: {missing[0]}.";
         if (!flow.Enabled) return "this flow is switched off. Tick On to let it run.";
+        if (StopsIn(flow) is { } left0) return $"it is on, but When is false. It stops in {left0:0} s unless When comes true again.";
         if (active.Contains(flow.Id)) return "it is on. When matched, and Until has not tripped.";
         if (Quiet(world) && !flow.IgnoreQuiet) return "a quiet option in Settings is holding it right now.";
         if (flow.Active(Section.When).Count == 0) return flow.In(Section.When).Count == 0 ? "When is empty, so it does not start on its own." : "Every When card is off, so it does not start on its own.";
@@ -363,7 +367,7 @@ internal sealed class Engine
         if (held.Contains(flow.Id)) return "it was stopped (by Until, Stop, or a skipped prompt) and waits for When to go false once before it can start again.";
         if (pending.Contains(flow.Id)) return "it is waiting for a yes in Prompts.";
         if (flow.HoldSec > 0 && trueSince.TryGetValue(flow.Id, out var since) && (Clock - since).TotalSeconds < flow.HoldSec)
-            return $"When is true, but Hold wants {flow.HoldSec:0.#} s of it first.";
+            return $"When is true, but Hold to Start wants {flow.HoldSec:0.#} s of it first.";
         if (CooldownLeft(flow) is > 0 and var left) return $"When is true, but its cooldown has {left:0} s to go.";
         return "When is true. It starts on the next check.";
     }
@@ -462,6 +466,14 @@ internal sealed class Engine
         if (active.Contains(flow.Id)) return;
         active.Add(flow.Id);
         lastStart[flow.Id] = Clock;
+        // It came true again while After was still waiting. The rest of After is dropped, and nothing is put back yet:
+        // the flow still owns what it changed, with the value from before it first started.
+        if (runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.After) > 0)
+        {
+            foreach (var slot in slots.Values.Where(s => s.OwnerId == flow.Id)) slot.Overridden = false;
+            confirms.RemoveAll(c => c.FlowId == flow.Id && c.Card.Section == Section.After && c.Card.Type != CardType.PlayerAction);
+            Log.Add(flow, Did.Skipped, "the rest of After: When is true again");
+        }
         Log.Add(flow, Did.Started, Eval.Because(flow, Section.When, Last, true));
         Enqueue(flow, Section.Do, false, true, false);
         if (announce && config.NotifyInChat) Plugin.Notify($"Started {flow.Name}");
