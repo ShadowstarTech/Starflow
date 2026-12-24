@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using Dalamud.Game.ClientState.Conditions;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
-using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
-using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Housing;
+
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
 
@@ -73,11 +72,8 @@ public sealed partial class World
         return new GameWindows(names, titled);
     }
 
-    private static unsafe bool PlacingFurniture()
-    {
-        var world = LayoutWorld.Instance();
-        return world != null && world->HousingLayoutController != null && world->HousingLayoutController->LayoutMode != LayoutMode.None;
-    }
+    // The furnishing list is on screen the whole time you place, move, or store things.
+    private static bool PlacingFurniture() => Plugin.GameGui.GetAddonByName("HousingGoods", 1) is { IsNull: false, IsReady: true, IsVisible: true };
 
     private static unsafe bool InFirstPerson()
     {
