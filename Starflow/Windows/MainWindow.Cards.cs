@@ -258,6 +258,7 @@ public sealed partial class MainWindow
             case CardType.Mount:
                 MatchText(cfg, "Mount", v => card.Value = v, card.Value, "any, none, flying, a name, or /regex/");
                 if (here.Mount.Length > 0) Fill(cfg, card, here.Mount);
+                Pick(cfg, "Your Mounts", OwnedThing.Mounts.OwnedNames(), v => card.Value = v);
                 break;
             case CardType.Status:
                 statusNames ??= StatusNames();

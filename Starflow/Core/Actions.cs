@@ -46,7 +46,9 @@ internal static class Actions
                 CardType.PluginControl => Control(card),
                 CardType.Speak => Speak(card, world),
                 CardType.PluginCall => Call(card, world),
-                CardType.Minion => new ActResult(Minions.Run(card, out var minion, out var was), minion, "minion", was),
+                CardType.Minion => OwnedThing.Minions.Run(card),
+                CardType.MountUse => OwnedThing.Mounts.Run(card),
+                CardType.AccessoryUse => OwnedThing.Accessories.Run(card),
                 CardType.PlayerAction => PlayerActions.Run(card, world, confirmed),
                 _ => new ActResult(false, "Unknown card " + card.Type),
             };
@@ -84,7 +86,7 @@ internal static class Actions
         if (key.StartsWith("plugin:", StringComparison.Ordinal) || key.StartsWith("collection:", StringComparison.Ordinal))
             return Bridges.PutBackSwitch(key, original, out error);
 
-        if (key == "minion") return Minions.PutBack(original, out error);
+        if (Array.Find(OwnedThing.All, t => t.Slot == key) is { } thing) return thing.PutBack(original, out error);
 
         if (key == "glamour") return Bridges.RevertGlamour(out error);
 

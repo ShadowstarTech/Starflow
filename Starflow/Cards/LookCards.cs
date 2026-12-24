@@ -25,15 +25,9 @@ internal static class LookCards
             Needs = _ => "Glamourer",
             Slotted = _ => true,
         },
-        CardInfo.Do(CardType.Minion, "Minion", "Summon one, or a random one", Group) with
-        {
-            Find = "send away dismiss pet",
-            Start = c => c.Option = "random",
-            BlankOk = true,
-            Gap = c => c.Option == "summon" ? NeedsValue(c, "minion") : null,
-            Chip = c => c.Option switch { "summon" => $"Minion {Or(c.Value, "name")}", "dismiss" => "Send Minion Away", _ => Blank(c.Value) ? "Random Minion" : "Random Minion from a List" },
-            Slotted = _ => true,
-        },
+        Owned(CardType.Minion, "Minion", "Summon one, or a random one", "send away dismiss pet", "minion", "Send Minion Away"),
+        Owned(CardType.MountUse, "Mount", "Get on one, or a random one", "ride summon dismount dismiss get off", "mount", "Get Off Your Mount"),
+        Owned(CardType.AccessoryUse, "Fashion Accessory", "Bring out one, or a random one", "parasol umbrella wings summon put away dismiss ornament", "fashion accessory", "Put Accessory Away"),
         CardInfo.Do(CardType.PenumbraMod, "Penumbra Mod", "Turn a mod on or off, or set its options", Group) with
         {
             Find = "enabled priority",
@@ -87,6 +81,22 @@ internal static class LookCards
             Yours = c => Moodles.Group(c.Extra).Count == 0 ? null : "Moodles",
         },
     ];
+
+    // One you own and bring out: the same card for each kind.
+    private static CardInfo Owned(string type, string label, string hint, string find, string what, string away) => CardInfo.Do(type, label, hint, Group) with
+    {
+        Find = find,
+        Start = c => c.Option = OwnedPick.Random,
+        BlankOk = true,
+        Gap = c => c.Option == OwnedPick.Summon ? NeedsValue(c, what) : null,
+        Chip = c => c.Option switch
+        {
+            OwnedPick.Summon => $"{label} {Or(c.Value, "name")}",
+            OwnedPick.Dismiss => away,
+            _ => $"Random {label}" + (Blank(c.Value) ? string.Empty : " from a List"),
+        },
+        Slotted = _ => true,
+    };
 
     private static string Mod(Card c)
     {

@@ -143,7 +143,7 @@ public sealed partial class World
             TargetAt = target?.Position,
             Area = area,
             SubArea = subArea,
-            Minion = Safe(() => Minions.Name(Minions.Out()), string.Empty, "Your minion"),
+            Minion = Safe(() => OwnedThing.Minions.Name(OwnedThing.Minions.Out()), string.Empty, "Your minion"),
             ThingSource = ReadThings,
             FishingSource = ReadFishing,
             Worlds = ChatWatch.HomeWorlds,

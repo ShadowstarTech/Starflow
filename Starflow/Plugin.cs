@@ -31,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IToastGui Toast { get; private set; } = null!;
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
     [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
+    [PluginService] internal static IUnlockState Unlocks { get; private set; } = null!;
 
     public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
     private readonly List<string> commandsAdded = [];
@@ -182,6 +183,7 @@ public sealed class Plugin : IDalamudPlugin
         if (paused) return;
         Bridges.SyncEvents(Configuration.Flows);
         Engine.Tick(false);
+        OwnedThing.Tick();
         // Open only for a new ask. An ask that survives a zone line does not reopen the window.
         if (Engine.AskSerial != askSeen)
         {
@@ -260,6 +262,7 @@ public sealed class Plugin : IDalamudPlugin
     private void OnLogout(int type, int code)
     {
         Engine.Reset();
+        OwnedThing.Drop();
         leaving = Engine.Clock;
     }
 

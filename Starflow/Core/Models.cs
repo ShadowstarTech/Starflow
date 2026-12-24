@@ -119,6 +119,8 @@ public static class CardType
     public const string FishingHole = "fishing-hole";
     public const string MinionOut = "minion-out";
     public const string Minion = "minion";
+    public const string MountUse = "mount-use";
+    public const string AccessoryUse = "accessory-use";
     public const string PlayerAction = "player-action";
 
     // The rest is read from the card table in the Cards folder.

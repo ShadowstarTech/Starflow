@@ -10,8 +10,7 @@ public sealed partial class MainWindow
 {
     private static readonly string[] CrowdWords = ["empty", "quiet", "busy", "packed"];
     private static readonly string[] CrowdNames = ["Empty", "Quiet (1 to 8)", "Busy (9 to 24)", "Packed (25 or More)"];
-    private static readonly string[] MinionKeys = ["random", "summon", "dismiss"];
-    private static readonly string[] MinionNames = ["Summon One at Random", "Summon This One", "Send It Away"];
+    private static readonly string[] OwnedNames = ["Bring Out One at Random", "Bring Out This One", "Put It Away"];
 
     private bool EditNearCard(Configuration cfg, FlowItem flow, Card card, World here)
     {
@@ -36,9 +35,21 @@ public sealed partial class MainWindow
             case CardType.MinionOut:
                 MatchText(cfg, "Minion", v => card.Value = v, card.Value, "any, none, a name, or /regex/");
                 if (here.Minion.Length > 0) Fill(cfg, card, here.Minion);
-                Pick(cfg, "Your Minions", Minions.OwnedNames(), v => card.Value = v);
+                Pick(cfg, "Your Minions", OwnedThing.Minions.OwnedNames(), v => card.Value = v);
                 return true;
-            case CardType.Minion: EditMinion(cfg, card); return true;
+            case CardType.Minion:
+                EditOwned(cfg, card, OwnedThing.Minions, "Minion", "Wayward Hatchling");
+                ImGui.TextWrapped("The minion you had out comes back when the flow stops.");
+                return true;
+            case CardType.MountUse:
+                EditOwned(cfg, card, OwnedThing.Mounts, "Mount", "Company Chocobo");
+                ImGui.TextWrapped("When the flow stops, you go back to the mount you were on, or get off if you were on foot. If you changed mounts or got off yourself, it stays that way.");
+                ImGui.TextWrapped("Moving stops a mount from coming out, and one you're flying on stays. To stay mounted, tick Keep This One.");
+                return true;
+            case CardType.AccessoryUse:
+                EditOwned(cfg, card, OwnedThing.Accessories, "Accessory", "Parasol");
+                ImGui.TextWrapped("The accessory you had out comes back when the flow stops, unless you changed it yourself.");
+                return true;
             case CardType.PlayerAction: EditPlayerAction(cfg, flow, card, here); return true;
         }
         return false;
@@ -131,14 +142,14 @@ public sealed partial class MainWindow
         ImGui.TextWrapped("Only named things are listed. For anything else, use My Spot.");
     }
 
-    private static void EditMinion(Configuration cfg, Card card)
+    // Minions, mounts, and fashion accessories.
+    private static void EditOwned(Configuration cfg, Card card, OwnedThing thing, string label, string example)
     {
-        Choice(cfg, "Do", MinionKeys, MinionNames, v => card.Option = v, card.Option);
-        if (card.Option == "dismiss") return;
-        var one = card.Option == "summon";
-        Text(cfg, one ? "Minion" : "Pick From", v => card.Value = v, card.Value, one ? "Wayward Hatchling" : "blank for all of yours, or Name | Other Name");
-        Pick(cfg, "Your Minions", Minions.OwnedNames(), v => card.Value = one ? v : AddWord(card.Value, v));
-        ImGui.TextWrapped("The minion you had out comes back when the flow stops.");
+        Choice(cfg, "Do", OwnedPick.Keys, OwnedNames, v => card.Option = v, card.Option);
+        if (card.Option == OwnedPick.Dismiss) return;
+        var one = card.Option == OwnedPick.Summon;
+        Text(cfg, one ? label : "Pick From", v => card.Value = v, card.Value, one ? example : "blank for all of yours, or Name | Other Name");
+        Pick(cfg, "Pick from Yours", thing.OwnedNames(), v => card.Value = one ? v : AddWord(card.Value, v));
     }
 
     private static void EditPlayerAction(Configuration cfg, FlowItem flow, Card card, World here)

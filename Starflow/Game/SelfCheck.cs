@@ -18,6 +18,13 @@ internal static class SelfCheck
     // Plugins Starflow has cards for.
     private static readonly string[] Works = ["Glamourer", "Penumbra", "Lifestream", "Moodles", "YesAlready", "PandorasBox"];
 
+    private static Result Owned(string name, OwnedThing thing)
+    {
+        var count = thing.Owned().Count;
+        var now = thing.Out();
+        return new(name, count > 0 ? true : null, $"{count} are yours. {(now == 0 ? "None is out." : thing.Name(now) + " is out.")}");
+    }
+
     public static void Run(Plugin plugin)
     {
         var cfg = plugin.Configuration;
@@ -36,7 +43,7 @@ internal static class SelfCheck
                 : "Nobody is around right now."),
             new("Places and Things", world.LoggedIn ? world.Things.Count > 0 || world.Area.Length > 0 || world.FishingHoles.Count > 0 ? true : null : null,
                 $"{(world.Area.Length > 0 ? world.Area : "No named area")}, {world.Things.Count} things with a name, {world.FishingHoles.Count} fishing holes in this zone."),
-            new("Minions", world.LoggedIn ? Minions.Owned().Count > 0 ? true : null : null, $"{(world.LoggedIn ? Minions.Owned().Count : 0)} are yours. {(world.Minion.Length > 0 ? world.Minion + " is out." : "None is out.")}"),
+            Owned("Minions", OwnedThing.Minions), Owned("Mounts", OwnedThing.Mounts), Owned("Fashion Accessories", OwnedThing.Accessories),
             new("Game Windows", world.LoggedIn ? world.Windows.Names.Count > 0 : null, world.LoggedIn ? $"{world.Windows.Names.Count} parts of the game's screen are showing. Windows open: {(WindowTable.OpenNow(world.Windows) is { Count: > 0 } open ? string.Join(", ", open) : "none")}." : "Log in first."),
             new("Speech", Speech.Available, Speech.Available ? "Windows speech is there." : "No Windows speech here. Say Out Loud cards play a sound instead."),
             new("Plugin List", Bridges.Plugins().Count > 0, $"{Bridges.Plugins().Count(p => p.Loaded)} on, {Bridges.Plugins().Count} installed."),

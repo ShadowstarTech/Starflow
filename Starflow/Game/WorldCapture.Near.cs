@@ -72,7 +72,7 @@ public sealed partial class World
         try
         {
             if (Plugin.ObjectTable.LocalPlayer is not { } me) return list;
-            var mine = Minions.MineId();
+            var mine = OwnedThing.Minions.MineId();
             foreach (var obj in Plugin.ObjectTable)
             {
                 var kind = obj.ObjectKind switch
