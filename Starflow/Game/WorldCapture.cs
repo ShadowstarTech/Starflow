@@ -182,6 +182,7 @@ public sealed partial class World
             MissedFrom = [.. GameWatch.Moments.MissedFrom],
             Commends = commends,
             SearchComment = logged ? ReadSearchComment() : string.Empty,
+            WindowSource = logged ? () => Safe(ReadWindows, GameWindows.None, "The open windows") : null,
             PartyFinderComment = logged ? ReadPartyFinderComment() : string.Empty,
             Saved = Plugin.Instance.Configuration.Saved,
             MoodleSource = logged ? Bridges.MyMoodles : null,

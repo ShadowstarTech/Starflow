@@ -26,7 +26,7 @@ public static class StateTable
         new("EditingPortrait", "Editing a Portrait", "Modes", "You're editing a portrait or plate.", "adventurer plate", true),
         new("StrategyBoard", "Editing a Strategy Board", "Modes", "You have a strategy board open to edit.", "raid plan", true),
         new("DutyRecorder", "Duty Recorder", "Modes", "You're watching a recorded duty.", "replay playback", true),
-        new("PartyFinder", "Using Party Finder", "Modes", "The game says you're using the Party Finder.", "pf recruiting listing"),
+        new("PartyFinder", "Party Finder Listing Up", "You and Others", "You're recruiting: your own listing is up in the Party Finder.", "pf recruiting recruitment active"),
         new("RolePlaying", "Role Playing", "Modes", "The game's own role-play scenes, not the online status.", "rp quest", true),
 
         new("Crafting", "Crafting", "Doing", "You're crafting or about to.", "synthesis"),

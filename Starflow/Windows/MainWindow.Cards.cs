@@ -185,6 +185,7 @@ public sealed partial class MainWindow
         switch (card.Type)
         {
             case CardType.State: EditState(cfg, card); break;
+            case CardType.GameWindow: EditGameWindow(cfg, card, here); break;
             case CardType.Place: Combo(cfg, "Place", Catalog.Places, v => card.Value = v, card.Value); break;
             case CardType.Duty:
                 Combo(cfg, "Kind", Catalog.Duties, v => card.Value = v, card.Value);

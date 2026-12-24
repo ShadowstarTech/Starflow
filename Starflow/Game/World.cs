@@ -72,6 +72,11 @@ public sealed partial class World
         }
     }
 
+    // The game's open windows. Only read when a card or the editor wants to know, once per check.
+    public Func<GameWindows>? WindowSource { get; init; }
+    private GameWindows? windows;
+    public GameWindows Windows => windows ??= WindowSource?.Invoke() ?? GameWindows.None;
+
     public string Group => Match.GroupBand(PartySize, Alliance || Places.Contains("Alliance"));
 
     public string Account =>

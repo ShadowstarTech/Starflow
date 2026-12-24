@@ -16,6 +16,7 @@
     <Compile Include="..\Starflow\Core\Engine.cs" Link="Source\Engine.cs" />
     <Compile Include="..\Starflow\Game\World.cs" Link="Source\World.cs" />
     <Compile Include="..\Starflow\Core\Picks.cs" Link="Source\Picks.cs" />
+    <Compile Include="..\Starflow\Core\WindowTable.cs" Link="Source\WindowTable.cs" />
     <Compile Include="..\Starflow\Core\Feed.cs" Link="Source\Feed.cs" />
     <Compile Include="..\Starflow\Core\HealthWatch.cs" Link="Source\HealthWatch.cs" />
     <Compile Include="..\Starflow\Core\Subject.cs" Link="Source\Subject.cs" />
@@ -44,6 +45,7 @@
     <Compile Include="..\Starflow\Core\Moodles.cs" Link="Source\Moodles.cs" />
     <Compile Include="..\Starflow\Core\Answers.cs" Link="Source\Answers.cs" />
     <Compile Include="..\Starflow\Core\Trash.cs" Link="Source\Trash.cs" />
+    <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />
   </ItemGroup>

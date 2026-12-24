@@ -4,6 +4,10 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Undo and Redo at the top of the window, for the last 50 changes: deleted, moved, added, or edited cards, flows, and folders. Turning a flow on or off is left alone
+- New When card, Game Window: the inventory, map, Party Finder, market board, or any other game window is open. Open Now lists the ones on screen
+- Command cards have a Repeat tick. The number of times and the time between them show once it is on
+- State has Party Finder Listing Up, for when you're recruiting. Browsing the Party Finder doesn't count
 - Last 10 Events, at the bottom of the + Add list in When and Until: a live list of what just happened, such as tells, invites, emotes, and arrivals. Click one to add a card that catches the next one like it
 - In the + Add list, Just Happened is now When Something Happens, and Recent is now Recently Used
 - The State card has more modes: GPose, Build Mode, Typing, Walking, First Person, HUD Hidden, Idle Camera, At a Summoning Bell, and others. The list is grouped and searchable, and the ones that are true now are green

@@ -16,8 +16,7 @@ public sealed partial class MainWindow
         if (ImGui.Button("Browse Commands...")) ImGui.OpenPopup("commands");
         Tip("Every game, emote, and plugin command.");
         CommandBrowser(cfg, card);
-        Int(cfg, "Repeat", card.Repeat, v => card.Repeat = Math.Clamp(v, 1, 30));
-        Seconds(cfg, "Pause After", card.WaitMs / 1000f, 0, 86400, v => card.WaitMs = (int)MathF.Round(v * 1000), false, "Time between repeats, and before the next card.");
+        EditRepeat(cfg, card);
         if (Catalog.IsReactive(flow) && Catalog.IsCombatCommand(card.Value))
             Ui.Wrapped(Red, "A flow that reacts to combat, people, or places can't use actions or macros. Change this card to use the flow.");
         TokenHint(card.Value, here);
@@ -30,6 +29,33 @@ public sealed partial class MainWindow
             Ui.Wrapped(Amber, "This posts to your party, FC, or a linkshell." + (repeats ? " It can repeat on its own; make sure the group wants that." : string.Empty));
         else if (audience == "tell")
             Ui.Wrapped(Amber, "This sends a tell to another player." + (repeats ? " Repeating tells read as harassment." : string.Empty));
+    }
+
+    // Off for most commands, so the count and the time only show once it is ticked.
+    private static void EditRepeat(Configuration cfg, Card card)
+    {
+        var repeat = card.Repeat > 1;
+        if (ImGui.Checkbox("Repeat", ref repeat))
+        {
+            card.Repeat = repeat ? 2 : 1;
+            if (!repeat) card.WaitMs = BasicCards.UsualGapMs;
+            cfg.Save();
+        }
+        Tip("Send this command more than once.");
+        if (repeat)
+        {
+            ImGui.Indent();
+            Int(cfg, "Times", card.Repeat, v => card.Repeat = Math.Clamp(v, 2, 30));
+            Seconds(cfg, "Time Between", card.WaitMs / 1000f, 0, 86400, v => card.WaitMs = (int)MathF.Round(v * 1000), false, "From one to the next. The card after this one waits as long too.");
+            ImGui.Unindent();
+        }
+        else if (card.WaitMs > BasicCards.UsualGapMs)
+        {
+            // Set before Repeat was a tick, or by an import. It still counts, so it shows.
+            ImGui.TextDisabled($"The next card waits {Timing.SayMs(card.WaitMs)}.");
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Don't Wait")) { card.WaitMs = BasicCards.UsualGapMs; cfg.Save(); }
+        }
     }
 
     private void CommandBrowser(Configuration cfg, Card card)

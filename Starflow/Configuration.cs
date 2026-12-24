@@ -54,7 +54,14 @@ public sealed class Configuration : IPluginConfiguration
     // imported flow cannot bring its own yes.
     public List<string> TrustedReads { get; set; } = [];
 
-    public void Save() => Plugin.PluginInterface.SavePluginConfig(this);
+    // Goes up with every save, so the main window knows when to look for a change to undo.
+    internal int Revision { get; private set; }
+
+    public void Save()
+    {
+        Revision++;
+        Plugin.PluginInterface.SavePluginConfig(this);
+    }
 
     // Loads the saved settings. On the first run after the rename, brings over flows saved under the
     // plugin's earlier name, Flow. The old file is left where it is, as a backup.

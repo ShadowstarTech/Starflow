@@ -58,8 +58,11 @@ public sealed partial class MainWindow : Window
         WindowName = $"Starflow v{Plugin.AppVersion}###FlowMain";
         var cfg = plugin.Configuration;
         Ui.Wrap = cfg.WrapColumns;
+        NoteChanges(cfg);
         var enabled = cfg.Enabled;
         if (ImGui.Checkbox("Enabled", ref enabled)) { cfg.Enabled = enabled; cfg.Save(); }
+        ImGui.SameLine();
+        DrawUndo(cfg);
         ImGui.SameLine();
         var waiting = plugin.Engine.Waiting;
         if (waiting > 0) ImGui.PushStyleColor(ImGuiCol.Text, Amber);

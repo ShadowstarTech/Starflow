@@ -64,6 +64,7 @@ public static class CardType
     public const string Hurt = "hurt";
     public const string PartyDown = "party-down";
     public const string HealthChange = "health-change";
+    public const string GameWindow = "game-window";
     public const string Chat = "chat";
     public const string Character = "character";
     public const string Tell = "tell";

@@ -6,6 +6,8 @@ namespace Starflow;
 // Do: commands, waits, and the game's own settings.
 internal static class BasicCards
 {
+    // A short breath after a command, so the game takes the next one.
+    public const int UsualGapMs = 400;
     private const string Group = "Basics";
 
     public static readonly CardInfo[] All =
@@ -14,7 +16,7 @@ internal static class BasicCards
         {
             Find = "repeat times emote macro gearset",
             Lasts = true,
-            Start = c => { c.Repeat = 1; c.WaitMs = 400; },
+            Start = c => { c.Repeat = 1; c.WaitMs = UsualGapMs; },
             Gap = c => Blank(c.Value) ? "command" : Tokens.HeadIsToken(c.Value) ? "command word that is not a token" : null,
             Chip = c => Or(c.Value, "/command") + (Math.Clamp(c.Repeat, 1, 30) is > 1 and var times ? $" ×{times}" : string.Empty),
             Typed = TypedText.Value,

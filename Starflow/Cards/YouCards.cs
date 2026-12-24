@@ -19,6 +19,15 @@ internal static class YouCards
             Chip = c => StateTable.Label(Or(c.Value, "State")),
             Now = (w, _) => w.States.Count == 0 ? "nothing special" : string.Join(", ", w.States.Select(StateTable.Label).Order()),
         },
+        CardInfo.When(CardType.GameWindow, "Game Window", "Inventory, map, Party Finder, and more", Group) with
+        {
+            Find = "open opened closed ui addon menu market board shop retainer pf mail",
+            Reactive = true,
+            Match = (w, _, v) => WindowTable.Open(w.Windows, v),
+            Gap = c => NeedsValue(c, "window"),
+            Chip = c => Eval.Words(c.Value) is { Length: > 0 } names ? $"{string.Join(" or ", names)} Open" : "Game Window Open",
+            Now = (w, _) => WindowTable.OpenNow(w.Windows) is { Count: > 0 } open ? "open: " + string.Join(", ", open) : "no windows open",
+        },
         CardInfo.When(CardType.Job, "Job", "One or more jobs", Group) with
         {
             Match = (w, _, v) => Eval.Job(w, v),

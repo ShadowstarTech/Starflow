@@ -477,6 +477,8 @@ internal sealed class Engine
         lastStart.Remove(flow.Id);
         sittingOut.Remove(flow.Id);
         askLost.Remove(flow.Id);
+        about.Remove(flow.Id);
+        afterFight.RemoveAll(k => k.Flow.Id == flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id);
         confirms.RemoveAll(c => c.FlowId == flow.Id);
         foreach (var card in flow.Cards) errors.Remove(card.Id);
