@@ -32,9 +32,16 @@ public static class Tokens
         new("party", "Party members, you included", w => w.PartySize.ToString()),
         new("group", "solo, light, full, alliance", w => w.Group),
         new("nearby", "Players within 30 yalms", w => w.Nearby.ToString()),
+        new("near", "The player closest to you", w => Closest(w.People)?.Name ?? string.Empty),
+        new("neardistance", "How far away they are, in yalms", w => Closest(w.People) is { } p ? p.Far.ToString("0") : string.Empty),
+        new("performer", "The closest player playing music", w => Closest(w.People.FindAll(p => p.Music))?.Name ?? string.Empty),
+        new("tight", "Most people within 5 yalms of each other", w => People.Tightest(w.People, People.TightUsual).ToString()),
+        new("area", "The named part of the zone you are in", w => w.SubArea.Length > 0 ? w.SubArea : w.Area),
+        new("fishingspot", "The fishing hole you are at", w => System.Linq.Enumerable.FirstOrDefault(w.FishingHoles, h => h.Edge <= 0)?.Name ?? string.Empty),
         new("target", "Target name", w => w.TargetName),
         new("targetjob", "Target's job, if a character", w => w.TargetJob),
         new("mount", "Mount name while mounted", w => w.Mount),
+        new("minion", "Your minion, while it is out", w => w.Minion),
         new("accessory", "Fashion accessory you have out", w => w.Accessory),
         new("targeter", "Nearest player targeting you", w => w.Targeters.Count > 0 ? w.Targeters[0] : string.Empty),
         new("emoter", "Who last used an emote on you", w => w.LastEmoteOnMe?.Who ?? string.Empty),
@@ -69,6 +76,8 @@ public static class Tokens
         new("commends", "Commendations just received", w => Eval.CommendsWithin(w, 600).ToString()),
         new("allcommends", "All your commendations", w => w.Commends.ToString()),
     ];
+
+    private static Person? Closest(System.Collections.Generic.List<Person> people) => System.Linq.Enumerable.MinBy(people, p => p.Far);
 
     public static readonly string[] Names = Array.ConvertAll(All, t => t.Name);
 

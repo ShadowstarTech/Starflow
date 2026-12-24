@@ -72,6 +72,15 @@ internal static class EmoteWatch
         return pickList;
     }
 
+    // "Wave" or "/wave" as the command to send, or null when there is no such emote.
+    public static string? CommandOf(string text)
+    {
+        Load();
+        var want = text.Trim().TrimStart('/');
+        var found = names!.Values.FirstOrDefault(n => n.Command.Length > 0 && (n.Name.Equals(want, StringComparison.OrdinalIgnoreCase) || n.Command.Equals(want, StringComparison.OrdinalIgnoreCase)));
+        return found.Command is { Length: > 0 } command ? "/" + command : null;
+    }
+
     private static (string Name, string Command) Name(ushort id)
     {
         Load();

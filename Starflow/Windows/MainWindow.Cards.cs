@@ -122,6 +122,7 @@ public sealed partial class MainWindow
             if (ImGui.Checkbox("Keep This One", ref keep)) { card.Keep = keep; cfg.Save(); }
             Tip("Leave this value as it is when the flow stops, instead of putting the old one back.");
         }
+        if (!CardType.IsCondition(card.Type)) EditPick(cfg, flow, card);
 
         var note = card.Note ?? string.Empty;
         ImGui.SetNextItemWidth(-1);
@@ -134,6 +135,25 @@ public sealed partial class MainWindow
         ImGui.PushItemWidth(Ui.Wrap ? -Math.Min(110, ImGui.GetContentRegionAvail().X * 0.4f) : -110);
         Edit(cfg, flow, card);
         ImGui.PopItemWidth();
+    }
+
+    // Which random pick the card is in, if any.
+    private static void EditPick(Configuration cfg, FlowItem flow, Card card)
+    {
+        var group = Picks.Group(card);
+        string[] names = ["Runs Every Time", .. Picks.Groups.Select(g => $"Random Pick {g}")];
+        var at = Array.IndexOf(Picks.Groups, group) + 1;
+        ImGui.SetNextItemWidth(170);
+        if (Ui.Combo("##pick", ref at, names, names.Length)) { card.Pick = at == 0 ? string.Empty : Picks.Groups[at - 1]; cfg.Save(); }
+        Tip("Cards with the same letter are one random pick: one of them runs each time, and the others sit out.");
+        if (group.Length == 0) return;
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(90);
+        var weight = Picks.Weight(card);
+        if (ImGui.SliderInt("Chance", ref weight, 1, Picks.WeightMax)) { card.Weight = Math.Clamp(weight, 1, Picks.WeightMax); cfg.Save(); }
+        Tip("How often this card is picked next to the others. 2 comes up twice as often as 1.");
+        ImGui.SameLine();
+        ImGui.TextDisabled(Picks.Odds(flow.In(card.Section), card));
     }
 
     private static string Describe(string type) => CardTable.Find(type)?.Label ?? type;
@@ -212,9 +232,6 @@ public sealed partial class MainWindow
             case CardType.Level:
                 Text(cfg, "Compare", v => card.Value = v, card.Value, ">=4  <8  =1  1-4");
                 break;
-            case CardType.Nearby:
-                Text(cfg, "Compare", v => card.Value = v, card.Value, ">=4, empty, few, crowded");
-                break;
             case CardType.NearbyName:
                 MatchText(cfg, "Names", v => card.Value = v, card.Value, "Name | Other name | /regex/");
                 if (here.NearbyNames.Count > 0) Pick(cfg, "Nearby Now", here.NearbyNames.Distinct().OrderBy(n => n).ToList(), v => card.Value = v);
@@ -291,7 +308,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.Webhook: EditWebhook(cfg, card, here); break;
             default:
-                if (!EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here) && !EditSavedCard(cfg, card, here)) EditReaction(cfg, card, here);
+                if (!EditNearCard(cfg, flow, card, here) && !EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here) && !EditSavedCard(cfg, card, here)) EditReaction(cfg, card, here);
                 break;
         }
     }

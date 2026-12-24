@@ -25,12 +25,25 @@ internal static class PeopleCards
             Chip = c => $"Party {Or(c.Value, ">=1")}",
             Now = (w, _) => PartyNow(w),
         },
-        CardInfo.When(CardType.Nearby, "Nearby Count", "Players within 30 yalms", Heading) with
+        CardInfo.When(CardType.Nearby, "Nearby Count", "How many people, in how tight a space", Heading) with
         {
-            Start = c => c.Value = ">=1",
-            Match = (w, _, v) => Match.Nearby(w.Nearby, v),
-            Chip = c => $"Nearby {Or(c.Value, ">=1")}",
-            Now = (w, _) => $"{w.Nearby} players within 30 yalms",
+            Start = c => { c.Value = ">=1"; c.Number = People.RangeUsual; },
+            Match = (w, c, v) => People.Count(w, c) is { } count && Match.Nearby(count, v),
+            Gap = c => People.Pick(c.Option, People.CenterKeys) == "name" && Blank(c.Extra) ? "player name" : NeedsValue(c, "count"),
+            Chip = CrowdChip,
+            Now = (w, c) => People.Count(w, c) is { } count ? $"{count} within {CrowdRange(c)} yalms" : "nobody to count around",
+            Typed = TypedText.Names,
+        },
+        CardInfo.When(CardType.NearPlayer, "Nearby Player", "Someone close by, and what they are doing", Heading) with
+        {
+            Start = c => { c.Value = ">=1"; c.Option = "music|anyone"; c.Number = 15; },
+            BlankOk = true,
+            Reactive = true,
+            Match = (w, c, _) => People.Matches(w, c),
+            Chip = NearChip,
+            Now = (w, c) => People.Near(w, c) is { Count: > 0 } near ? People.Line(near[0]) + (near.Count > 1 ? $", and {near.Count - 1} more" : string.Empty)
+                : w.People.Count == 0 ? "nobody around" : $"none of the {w.People.Count} players around fit",
+            Typed = TypedText.Names,
         },
         CardInfo.When(CardType.NearbyName, "Nearby Name", "A player name within 30 yalms", Heading) with
         {
@@ -40,6 +53,30 @@ internal static class PeopleCards
             Yours = c => Blank(c.Value) ? null : "names",
         },
     ];
+
+    private static int CrowdRange(Card c) => People.Range(c, People.Pick(c.Option, People.CenterKeys) == "tight" ? People.TightUsual : People.RangeUsual);
+
+    private static string CrowdChip(Card c)
+    {
+        var around = People.Pick(c.Option, People.CenterKeys) switch
+        {
+            "tight" => " in a Tight Group",
+            "target" => " Around Your Target",
+            "music" => " Around a Musician",
+            "name" => $" Around {Or(c.Extra, "a Player")}",
+            _ => string.Empty,
+        };
+        return $"Nearby {Or(c.Value, ">=1")}{around}" + (c.Number > 0 && CrowdRange(c) != People.RangeUsual ? $", {CrowdRange(c)} yalms" : string.Empty);
+    }
+
+    private static string NearChip(Card c)
+    {
+        var doing = People.Pick(c.Option, People.DoingKeys);
+        var names = c.Permanent || Blank(c.Extra) ? People.Pick(c.Option, People.WhoKeys) switch { "friends" => "Friend", "party" => "Party Member", "strangers" => "Stranger", _ => "Player" } : c.Extra.Trim();
+        var what = doing == "any" ? string.Empty : " " + People.Name(People.DoingKeys, People.DoingNames, doing);
+        var count = Blank(c.Value) || c.Value.Trim() == ">=1" ? string.Empty : $" {c.Value.Trim()}";
+        return $"{names}{what}{count} within {People.Range(c)} yalms";
+    }
 
     private static string PartyNow(World w) =>
         $"{w.PartySize} in party ({w.Group})" + (w.Companions > 0 ? $", plus {w.Companions} companion or pet" : string.Empty) + (w.Has("PartyLeader") ? ", you lead it" : string.Empty);

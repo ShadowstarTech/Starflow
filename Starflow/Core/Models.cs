@@ -109,6 +109,15 @@ public static class CardType
     public const string PluginEvent = "plugin-event";
     public const string PluginCall = "plugin-call";
 
+    public const string NearPlayer = "near-player";
+    public const string NearThing = "near-thing";
+    public const string Spot = "spot";
+    public const string Area = "area";
+    public const string FishingHole = "fishing-hole";
+    public const string MinionOut = "minion-out";
+    public const string Minion = "minion";
+    public const string PlayerAction = "player-action";
+
     // The rest is read from the card table in the Cards folder.
     public static bool IsCondition(string type) => CardTable.Find(type)?.Condition == true;
 
@@ -138,6 +147,10 @@ public sealed class Card
     public bool Keep { get; set; }
     // Switched off: kept in the flow but skipped when it runs and when its conditions are checked.
     public bool Off { get; set; }
+    // Do and After: cards with the same letter are a random pick. One of them runs each time. Blank always runs.
+    public string Pick { get; set; } = string.Empty;
+    // How often this one is picked next to the others in its group, 1 to 10.
+    public int Weight { get; set; } = 1;
     // A short description you write. The card shows it in place of its label.
     public string Note { get; set; } = string.Empty;
 
@@ -166,6 +179,10 @@ public sealed class FlowItem
     public Join WhenJoin { get; set; } = Join.All;
     public Join UntilJoin { get; set; } = Join.Any;
     public float HoldSec { get; set; }
+    // When has to stay false this long before the flow stops.
+    public float LingerSec { get; set; }
+    // Seconds from one start to the next, at the least.
+    public float CooldownSec { get; set; }
     public bool IgnoreQuiet { get; set; }
     public List<Card> Cards { get; set; } = [];
 

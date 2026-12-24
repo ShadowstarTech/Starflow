@@ -39,6 +39,18 @@ public sealed partial class MainWindow
             }
             Ui.Tip("Click to switch between all and any.");
         }
+        if (!condition && cards.Count > 1)
+        {
+            var mode = Picks.Mode(cards);
+            NextButton(mode);
+            if (ImGui.SmallButton(mode))
+            {
+                var pick = mode == "All of These" ? Picks.Groups[0] : string.Empty;
+                foreach (var card in cards) card.Pick = pick;
+                cfg.Save();
+            }
+            Ui.Tip("Click to switch between running every card and picking one at random. To mix the two, set Random Pick on each card.");
+        }
         if (condition && cards.Count > 0 && world.LoggedIn)
         {
             Next(ImGui.CalcTextSize("False Now").X);
@@ -72,7 +84,7 @@ public sealed partial class MainWindow
         for (var i = 0; i < cards.Count; i++)
         {
             var card = cards[i];
-            var chipWidth = ChipWidth(card.Title, condition, i, cards.Count);
+            var chipWidth = ChipWidth(ChipText(card), condition, i, cards.Count);
             if (i > 0)
             {
                 ImGui.SameLine();
@@ -92,6 +104,9 @@ public sealed partial class MainWindow
         boxes.Add((new Vector2(min.X + width * 0.5f, min.Y), new Vector2(min.X + width * 0.5f, bottom.Y)));
         ImGui.PopID();
     }
+
+    // A card in a random pick starts with its letter.
+    private static string ChipText(Card card) => Picks.Group(card) is { Length: > 0 } group ? $"{group}? {card.Title}" : card.Title;
 
     private static float ChipWidth(string label, bool condition, int index, int count)
     {
@@ -135,9 +150,9 @@ public sealed partial class MainWindow
         if (selected) { ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive)); colors++; }
         if (card.Off) { ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled)); colors++; }
         else if (error is not null || missing) { ImGui.PushStyleColor(ImGuiCol.Text, error is not null ? Red : Amber); colors++; }
-        if (ImGui.Button(card.Title + "##chip")) { selectedCard = card.Id; side = Side.Card; }
+        if (ImGui.Button(ChipText(card) + "##chip")) { selectedCard = card.Id; side = Side.Card; }
         if (colors > 0) ImGui.PopStyleColor(colors);
-        if (card.Off) Strike(card.Title);
+        if (card.Off) Strike(ChipText(card));
         if (ImGui.IsItemHovered())
         {
             var key = Catalog.Key(card.Section, index);
@@ -154,6 +169,7 @@ public sealed partial class MainWindow
             if (index > 0 && ImGui.Selectable("Move Left")) Move(cfg, flow, card, -1);
             if (index < count - 1 && ImGui.Selectable("Move Right")) Move(cfg, flow, card, 1);
             if (ImGui.Selectable("Delete")) Remove(cfg, flow, card);
+            if (!condition && ImGui.Selectable(Picks.Group(card).Length > 0 ? "Run Every Time" : "Add to the Random Pick")) { card.Pick = Picks.Group(card).Length > 0 ? string.Empty : Picks.Groups[0]; cfg.Save(); }
             ImGui.EndPopup();
         }
 

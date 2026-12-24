@@ -14,6 +14,9 @@ internal static class ChatWatch
     private const int MaxLines = 60;
     private static readonly TimeSpan Keep = TimeSpan.FromMinutes(2);
     private static readonly List<(DateTime At, string Channel, string Sender, string Text, bool Mine)> lines = [];
+    // Home worlds of the people who wrote, by name. A tell back needs it.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> homeWorlds = new(StringComparer.OrdinalIgnoreCase);
+    public static IReadOnlyDictionary<string, string> HomeWorlds => homeWorlds;
     private static readonly object gate = new();
 
     public static int Seen { get; private set; }
@@ -79,6 +82,11 @@ internal static class ChatWatch
             if (channel is null) return;
             var player = sender.Payloads.OfType<PlayerPayload>().FirstOrDefault();
             var name = player?.PlayerName ?? sender.TextValue;
+            if (player?.World.ValueNullable?.Name.ToString() is { Length: > 0 } homeWorld)
+            {
+                if (homeWorlds.Count > 500) homeWorlds.Clear();
+                homeWorlds[name] = homeWorld;
+            }
             var me = Plugin.ObjectTable.LocalPlayer?.Name.TextValue ?? string.Empty;
             var mine = type == XivChatType.TellOutgoing
                 || (me.Length > 0 && (name.Equals(me, StringComparison.OrdinalIgnoreCase) || sender.TextValue.EndsWith(me, StringComparison.OrdinalIgnoreCase)));

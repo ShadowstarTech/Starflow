@@ -32,6 +32,7 @@ public sealed class AskWindow : Window
         {
             ImGui.PushID(confirm.Card.Id);
             ImGui.TextUnformatted($"{confirm.FlowName}: {confirm.Card.Label}");
+            if (confirm.Card.Type == CardType.PlayerAction && confirm.Card.Value.Length > 0) ImGui.TextWrapped(confirm.Card.Value);
             ImGui.TextDisabled("This card asked for a yes before it runs.");
             if (ImGui.Button("Yes")) engine.Answer(confirm, true);
             ImGui.SameLine();

@@ -19,7 +19,7 @@ public sealed partial class MainWindow
         Int(cfg, "Repeat", card.Repeat, v => card.Repeat = Math.Clamp(v, 1, 30));
         Int(cfg, "Gap (ms)", card.WaitMs, v => card.WaitMs = Math.Max(0, v));
         if (Catalog.IsReactive(flow) && Catalog.IsCombatCommand(card.Value))
-            Ui.Wrapped(Red, "This flow reacts to HP, effects, enmity, damage, or chat, so it holds off on actions and macros. It stays off until this card changes.");
+            Ui.Wrapped(Red, "This flow reacts to play, people, or places, so it holds off on actions and macros. It stays off until this card changes.");
         TokenHint(card.Value, here);
 
         var audience = GameData.Audience(card.Value);

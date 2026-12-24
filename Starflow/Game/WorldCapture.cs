@@ -42,23 +42,11 @@ public sealed partial class World
         var eorzeaHour = (int)(eorzeaSeconds / 3600 % 24);
         var eorzeaMinute = (int)(eorzeaSeconds / 60 % 60);
 
-        var nearby = 0;
-        var names = new List<string>();
-        var targeters = new List<(string Name, float Far)>();
-        if (player is not null)
-        {
-            foreach (var obj in Plugin.ObjectTable)
-            {
-                if (obj.ObjectKind != ObjectKind.Pc || obj.EntityId == player.EntityId) continue;
-                var name = obj.Name.TextValue;
-                var far = (obj.Position - player.Position).LengthSquared();
-                if (obj.TargetObjectId == player.GameObjectId && name.Length > 0) targeters.Add((name, far));
-                if (far > 30f * 30f) continue;
-                nearby++;
-                if (name.Length > 0) names.Add(name);
-            }
-            targeters.Sort((a, b) => a.Far.CompareTo(b.Far));
-        }
+        var people = ReadPeople(player);
+        var close = people.FindAll(p => p.Far <= Starflow.People.RangeUsual);
+        var targeters = people.FindAll(p => p.OnMe);
+        targeters.Sort((a, b) => a.Far.CompareTo(b.Far));
+        var (area, subArea) = ReadArea();
         var accessory = ReadAccessory(player?.Address ?? IntPtr.Zero);
 
         var places = PlacesOf(intended);
@@ -144,8 +132,17 @@ public sealed partial class World
             PartySize = party <= 0 ? (logged ? 1 : 0) : party,
             Companions = CountCompanions(),
             Alliance = Plugin.PartyList.IsAlliance,
-            Nearby = nearby,
-            NearbyNames = names,
+            Nearby = close.Count,
+            NearbyNames = close.ConvertAll(p => p.Name),
+            People = people,
+            At = player?.Position ?? default,
+            TargetAt = target?.Position,
+            Area = area,
+            SubArea = subArea,
+            Minion = Minions.Name(Minions.Out()),
+            ThingSource = ReadThings,
+            FishingSource = ReadFishing,
+            Worlds = ChatWatch.HomeWorlds,
             LocalHour = now.Hour,
             LocalMinute = now.Minute,
             EorzeaHour = eorzeaHour,

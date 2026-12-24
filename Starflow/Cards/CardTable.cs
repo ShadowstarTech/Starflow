@@ -9,8 +9,8 @@ public static class CardTable
 {
     public static readonly IReadOnlyList<CardInfo> All =
     [
-        .. YouCards.All, .. WhereCards.All, .. PeopleCards.All, .. TimeCards.All, .. HappenedCards.All, .. ReactionCards.All, .. PluginWhenCards.All,
-        .. BasicCards.All, .. AlertCards.All, .. StatusCards.All, .. LookCards.All, .. PluginDoCards.All, .. TravelCards.All,
+        .. YouCards.All, .. WhereCards.All, .. NearCards.All, .. PeopleCards.All, .. TimeCards.All, .. HappenedCards.All, .. ReactionCards.All, .. PluginWhenCards.All,
+        .. BasicCards.All, .. AlertCards.All, .. StatusCards.All, .. LookCards.All, .. PlayerCards.All, .. PluginDoCards.All, .. TravelCards.All,
     ];
 
     private static readonly Dictionary<string, CardInfo> ByType = All.ToDictionary(c => c.Type, StringComparer.Ordinal);

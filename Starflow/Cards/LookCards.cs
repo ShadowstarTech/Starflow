@@ -23,6 +23,14 @@ internal static class LookCards
             Needs = _ => "Glamourer",
             Slotted = _ => true,
         },
+        CardInfo.Do(CardType.Minion, "Minion", "Summon one, a random one, or send it away", Group) with
+        {
+            Start = c => c.Option = "random",
+            BlankOk = true,
+            Gap = c => c.Option == "summon" ? NeedsValue(c, "minion") : null,
+            Chip = c => c.Option switch { "summon" => $"Minion {Or(c.Value, "name")}", "dismiss" => "Send Minion Away", _ => Blank(c.Value) ? "Random Minion" : "Random Minion from a List" },
+            Slotted = _ => true,
+        },
         CardInfo.Do(CardType.PenumbraMod, "Penumbra Mod", "Enabled, priority, and options", Group) with
         {
             Start = c => { c.Flag = true; c.Number = 0; },

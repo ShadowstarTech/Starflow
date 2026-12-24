@@ -163,7 +163,7 @@ public sealed partial class MainWindow
             ImGui.TextDisabled("The plugin shares no way to read the old value, so nothing is put back. Add the opposite card to After.");
         }
         if (Catalog.IsCombatPlugin(card.Value))
-            Ui.Wrapped(Amber, "A combat plugin. A flow that reacts to HP, effects, enmity, damage, or chat holds off on this card.");
+            Ui.Wrapped(Amber, "A combat plugin. A flow that reacts to play, people, or places holds off on this card.");
         ImGui.TextDisabled("What it does is up to that plugin. Check its own guide if the name isn't clear.");
     }
 

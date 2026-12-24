@@ -160,6 +160,27 @@ public sealed partial class World
         }
     }
 
+    // True while a flow that is on is checked again, so its distances get a little more room.
+    public bool Loose { get; set; }
+    public System.Numerics.Vector3 At { get; init; }
+    public System.Numerics.Vector3? TargetAt { get; init; }
+    // Every other player the game has loaded, at any distance.
+    public List<Person> People { get; init; } = [];
+    // Home worlds seen in chat, by name.
+    public IReadOnlyDictionary<string, string> Worlds { get; init; } = new Dictionary<string, string>();
+    // The named part of the zone you are in, and the smaller one inside it.
+    public string Area { get; init; } = string.Empty;
+    public string SubArea { get; init; } = string.Empty;
+    public string Minion { get; init; } = string.Empty;
+
+    // Read only when a card or token wants to know.
+    public Func<IReadOnlyList<Thing>>? ThingSource { get; init; }
+    private IReadOnlyList<Thing>? things;
+    public IReadOnlyList<Thing> Things => things ??= ThingSource?.Invoke() ?? [];
+    public Func<IReadOnlyList<FishingHole>>? FishingSource { get; init; }
+    private IReadOnlyList<FishingHole>? fishingHoles;
+    public IReadOnlyList<FishingHole> FishingHoles => fishingHoles ??= FishingSource?.Invoke() ?? [];
+
     // The latest line from someone else.
     public ChatLine? LastChat => LatestChat(null);
     public ChatLine? LastTell => LatestChat("tell");

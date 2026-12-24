@@ -52,14 +52,24 @@ public sealed partial class MainWindow
         cfg.Save();
     }
 
+    private static string findText = string.Empty;
+
     private static void Pick(Configuration cfg, string label, IReadOnlyList<string> items, Action<string> set)
     {
         if (items.Count == 0) return;
-        if (ImGui.Button(label + "...")) ImGui.OpenPopup("pick:" + label);
+        if (ImGui.Button(label + "...")) { findText = string.Empty; ImGui.OpenPopup("pick:" + label); }
         if (!ImGui.BeginPopup("pick:" + label)) return;
+        // A long list gets a search box.
+        if (items.Count > 20)
+        {
+            if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
+            ImGui.SetNextItemWidth(320);
+            ImGui.InputTextWithHint("##find", "Search", ref findText, 40);
+        }
         ImGui.BeginChild("scroll", new Vector2(320, Math.Min(360, items.Count * ImGui.GetTextLineHeightWithSpacing() + 8)), false);
         foreach (var item in items)
         {
+            if (findText.Length > 0 && !item.Contains(findText.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
             if (!ImGui.Selectable(item)) continue;
             set(item);
             cfg.Save();

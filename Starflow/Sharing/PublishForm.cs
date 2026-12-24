@@ -91,7 +91,8 @@ public static class PublishForm
         var parts = new List<string>();
         if (Holds(card, TypedText.Value))
         {
-            var plain = card.Type == CardType.Command ? PlainCommand(card.Value) && !NamePart(card.Value, names) : OnlyTokens.IsMatch(card.Value);
+            var plain = card.Type == CardType.Command ? PlainCommand(card.Value) && !NamePart(card.Value, names)
+                : (card.Type == CardType.PlayerAction && PlayerActs.Key(card) != "tell") || OnlyTokens.IsMatch(card.Value);
             if (!plain) parts.Add(card.Value);
         }
         if (Holds(card, TypedText.Extra) && !card.Extra.Split('\n').All(Plain)) parts.Add(card.Extra);

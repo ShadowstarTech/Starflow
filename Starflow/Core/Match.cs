@@ -27,7 +27,9 @@ public static class Match
         return text switch
         {
             "empty" => count == 0,
-            "few" => count is > 0 and <= 8,
+            "few" or "quiet" => count is > 0 and <= 8,
+            "busy" => count is > 8 and < 25,
+            "packed" => count >= 25,
             "crowded" => count > 8,
             _ => Number(count, text),
         };

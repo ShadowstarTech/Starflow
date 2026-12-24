@@ -72,6 +72,15 @@ internal static class YouCards
             Chip = c => $"Mount {Or(c.Value, "any")}",
             Now = (w, _) => w.Has("Mounted") ? (w.Mount.Length > 0 ? w.Mount : "mounted") : "not mounted",
         },
+        CardInfo.When(CardType.MinionOut, "Minion", "Any minion out, or one by name", Group) with
+        {
+            Start = c => c.Value = "any",
+            BlankOk = true,
+            Match = (w, _, v) => v.Length == 0 || v.Equals("any", System.StringComparison.OrdinalIgnoreCase) ? w.Minion.Length > 0
+                : v.Equals("none", System.StringComparison.OrdinalIgnoreCase) ? w.Minion.Length == 0 : w.Minion.Length > 0 && Match.AnyTerm(w.Minion, v),
+            Chip = c => $"Minion {Or(c.Value, "any")}",
+            Now = (w, _) => w.Minion.Length > 0 ? w.Minion : "no minion out",
+        },
         CardInfo.When(CardType.Status, "Online Status", "The status shown on your name", Group) with
         {
             Start = c => c.Value = "Busy",

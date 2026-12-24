@@ -90,6 +90,15 @@ public sealed partial class MainWindow
         ImGui.SetNextItemWidth(Field("Hold", 120));
         if (ImGui.DragFloat("Hold", ref hold, 0.5f, 0, 7200, "%.1f s")) { flow.HoldSec = System.Math.Clamp(hold, 0, 7200); cfg.Save(); }
         Ui.Tip("When must stay true this long before Do runs. Drag, or double-click to type. 900 is 15 minutes.");
+        var linger = flow.LingerSec;
+        ImGui.SetNextItemWidth(Field("Linger", 120));
+        if (ImGui.DragFloat("Linger", ref linger, 0.5f, 0, 7200, "%.1f s")) { flow.LingerSec = System.Math.Clamp(linger, 0, 7200); cfg.Save(); }
+        Ui.Tip("When must stay false this long before the flow stops. A few seconds keeps it from switching off and on at the edge of a crowd or a distance.");
+        Next(120 + ImGui.CalcTextSize("Cooldown").X + 8);
+        var cooldown = flow.CooldownSec;
+        ImGui.SetNextItemWidth(Field("Cooldown", 120));
+        if (ImGui.DragFloat("Cooldown", ref cooldown, 1f, 0, 86400, "%.0f s")) { flow.CooldownSec = System.Math.Clamp(cooldown, 0, 86400); cfg.Save(); }
+        Ui.Tip("At most one start in this many seconds. Use it when other people can set the flow off. 0 is no limit.");
 
         var quiet = flow.IgnoreQuiet ? 1 : 0;
         string[] quiets = ["Use Quiet Options", "Ignore Quiet Options"];

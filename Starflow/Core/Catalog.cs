@@ -54,7 +54,7 @@ public static class Catalog
     // Heading order in the + Add list.
     public static IReadOnlyList<string> Headings(Section section) => section is Section.When or Section.Until
         ? ["You", "Where", "People", "Time", "Just Happened", "Reactions", "Plugins"]
-        : ["Basics", "Alerts", "Status", "Looks", "Plugins", "Travel and Session"];
+        : ["Basics", "Alerts", "Status", "Looks", "People", "Plugins", "Travel and Session"];
 
     // Cards whose label, hint, or group holds every word of the search, best first: label starts with it,
     // then label contains it, then the rest. An empty search returns the whole list.
@@ -104,9 +104,9 @@ public static class Catalog
                 var gap = Missing(cards[i]);
                 if (gap is not null) list.Add($"{Key(section, i)} needs a {gap}");
                 if (reactive && cards[i].Type == CardType.Command && IsCombatCommand(cards[i].Value))
-                    list.Add($"{Key(section, i)} uses an action or macro, which a flow that reacts to combat or chat holds off on");
+                    list.Add($"{Key(section, i)} uses an action or macro, which a flow that reacts to play, people, or places holds off on");
                 if (reactive && cards[i].Type == CardType.PluginCall && IsCombatPlugin(cards[i].Value))
-                    list.Add($"{Key(section, i)} calls a combat plugin, which a flow that reacts to combat or chat holds off on");
+                    list.Add($"{Key(section, i)} calls a combat plugin, which a flow that reacts to play, people, or places holds off on");
             }
         }
         return list;

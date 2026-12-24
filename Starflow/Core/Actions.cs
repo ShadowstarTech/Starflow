@@ -5,7 +5,8 @@ using Dalamud.Game.Config;
 namespace Starflow;
 
 // Look is asked again a few seconds later, and says what went wrong, or null.
-internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false, Func<string?>? Look = null);
+// Ask is the card the prompt runs on a yes, when that is not the card itself.
+internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false, Func<string?>? Look = null, Card? Ask = null);
 
 internal static class Actions
 {
@@ -45,6 +46,8 @@ internal static class Actions
                 CardType.PluginControl => Control(card),
                 CardType.Speak => Speak(card, world),
                 CardType.PluginCall => Call(card, world),
+                CardType.Minion => new ActResult(Minions.Run(card, out var minion, out var was), minion, "minion", was),
+                CardType.PlayerAction => PlayerActions.Run(card, world, confirmed),
                 _ => new ActResult(false, "Unknown card " + card.Type),
             };
         }
@@ -77,6 +80,8 @@ internal static class Actions
             if (cmd is null) return original == "online";
             return ChatSender.TrySend(cmd, out error);
         }
+
+        if (key == "minion") return Minions.PutBack(original, out error);
 
         if (key == "glamour") return Bridges.RevertGlamour(out error);
 

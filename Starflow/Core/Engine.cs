@@ -4,16 +4,24 @@ using System.Linq;
 
 namespace Starflow;
 
-internal sealed record Confirm(string FlowId, string FlowName, Card Card);
+internal sealed record Confirm(string FlowId, string FlowName, Card Card, TimeSpan Until);
 
 internal sealed class Engine
 {
     // A When that blinks false for less than this keeps its ask. Zone lines do that.
     private static readonly TimeSpan AskGrace = TimeSpan.FromSeconds(4);
+    // How long a prompt about another player waits before it goes away by itself.
+    private static readonly TimeSpan AskFor = TimeSpan.FromMinutes(5);
 
     private readonly Configuration config;
     private readonly Dictionary<string, TimeSpan> trueSince = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TimeSpan> askLost = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TimeSpan> falseSince = new(StringComparer.Ordinal);
+    // When each flow last started or asked, for its cooldown.
+    private readonly Dictionary<string, TimeSpan> lastStart = new(StringComparer.Ordinal);
+    // Random picks: what each group picked last, and by flow, the Do cards that sat out this time.
+    private readonly Dictionary<string, string> picked = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> sittingOut = new(StringComparer.Ordinal);
     private readonly HashSet<string> active = new(StringComparer.Ordinal);
     private readonly HashSet<string> held = new(StringComparer.Ordinal);
     private readonly HashSet<string> accepted = new(StringComparer.Ordinal);
@@ -88,6 +96,8 @@ internal sealed class Engine
         runs.Clear();
         slots.Clear();
         trueSince.Clear();
+        falseSince.Clear();
+        sittingOut.Clear();
         Last = new World();
     }
 
@@ -131,9 +141,16 @@ internal sealed class Engine
                 continue;
             }
 
-            var when = flow.Active(Section.When).Count > 0 && Eval.SectionMatches(flow, Section.When, Last);
+            var when = flow.Active(Section.When).Count > 0 && WhenHolds(flow);
+            if (when) falseSince.Remove(flow.Id);
+            else if (flow.LingerSec > 0 && active.Contains(flow.Id))
+            {
+                if (!falseSince.TryGetValue(flow.Id, out var gone)) falseSince[flow.Id] = gone = Clock;
+                when = (Clock - gone).TotalSeconds < flow.LingerSec;
+            }
             if (!when)
             {
+                falseSince.Remove(flow.Id);
                 trueSince.Remove(flow.Id);
                 held.Remove(flow.Id);
                 accepted.Remove(flow.Id);
@@ -171,19 +188,40 @@ internal sealed class Engine
             if (flow.Mode == RunMode.Ask)
             {
                 if (accepted.Contains(flow.Id)) Start(flow, true);
-                else if (!pending.Contains(flow.Id))
+                else if (!pending.Contains(flow.Id) && CooldownLeft(flow) <= 0)
                 {
                     pending.Add(flow.Id);
+                    lastStart[flow.Id] = Clock;
                     AskSerial++;
                     Log.Add(flow, Did.Asked, "waiting for a yes in Prompts");
                 }
                 continue;
             }
 
-            Start(flow, true);
+            if (CooldownLeft(flow) <= 0) Start(flow, true);
         }
+        confirms.RemoveAll(c => c.Until < Clock);
         Upkeep(quiet);
     }
+
+    // A flow that is on keeps a little more room at the edge of a distance, so standing on the line does not flicker it.
+    private bool WhenHolds(FlowItem flow)
+    {
+        Last.Loose = active.Contains(flow.Id);
+        try
+        {
+            return Eval.SectionMatches(flow, Section.When, Last);
+        }
+        finally
+        {
+            Last.Loose = false;
+        }
+    }
+
+    private double CooldownLeft(FlowItem flow) =>
+        flow.CooldownSec > 0 && lastStart.TryGetValue(flow.Id, out var at) ? flow.CooldownSec - (Clock - at).TotalSeconds : 0;
+
+    private bool SitsOut(FlowItem flow, Card card) => sittingOut.TryGetValue(flow.Id, out var cards) && cards.Contains(card.Id);
 
     // Cards that keep working while their flow is on: values that follow the game, and the Moodles savestate.
     private void Upkeep(bool quiet)
@@ -191,7 +229,7 @@ internal sealed class Engine
         var watched = new HashSet<string>(StringComparer.Ordinal);
         foreach (var flow in config.Flows.Where(f => active.Contains(f.Id)))
         {
-            foreach (var card in flow.Active(Section.Do))
+            foreach (var card in flow.Active(Section.Do).Where(c => !SitsOut(flow, c)))
             {
                 if (card.Type == CardType.SaveValue && card.Permanent) unsaved |= Actions.Follow(card, Last, flow.Name);
                 else if (card.Type == CardType.MoodleKeep && watched.Add(card.Id)) KeepMoodles(flow, card, !quiet || flow.IgnoreQuiet);
@@ -294,7 +332,8 @@ internal sealed class Engine
         Log.Add(flow, Did.Stopped, why);
         if (manual && Last.LoggedIn) held.Add(flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.Do);
-        confirms.RemoveAll(c => c.FlowId == flow.Id && c.Card.Section == Section.Do);
+        // Something to do to another player waits for its answer even when what set it off is over.
+        confirms.RemoveAll(c => c.FlowId == flow.Id && c.Card.Section == Section.Do && (manual || c.Card.Type != CardType.PlayerAction));
         if (flow.Active(Section.After).Count == 0) Release(flow);
         else Enqueue(flow, Section.After, true, true, false);
         if (!quiet && config.NotifyInChat) Plugin.Notify(was ? $"Stopped {flow.Name}" : $"Ran After for {flow.Name}");
@@ -325,6 +364,7 @@ internal sealed class Engine
         if (pending.Contains(flow.Id)) return "it is waiting for a yes in Prompts.";
         if (flow.HoldSec > 0 && trueSince.TryGetValue(flow.Id, out var since) && (Clock - since).TotalSeconds < flow.HoldSec)
             return $"When is true, but Hold wants {flow.HoldSec:0.#} s of it first.";
+        if (CooldownLeft(flow) is > 0 and var left) return $"When is true, but its cooldown has {left:0} s to go.";
         return "When is true. It starts on the next check.";
     }
 
@@ -348,6 +388,7 @@ internal sealed class Engine
         var at = 0;
         var i = 0;
         var world = Last;
+        var active = flow.Active(section);
         foreach (var card in flow.In(section))
         {
             var key = Catalog.Key(section, i++);
@@ -375,6 +416,12 @@ internal sealed class Engine
             var repeat = times > 1 ? $"  ×{times}, {gap} ms apart" : string.Empty;
             var slot = section != Section.Do || !CardType.IsSlotted(card) ? string.Empty
                 : card.Keep || flow.OnStop == StopMode.Keep ? "  [slot, keep]" : "  [slot, reverts]";
+            if (Picks.Group(card) is { Length: > 0 } group)
+            {
+                // Only one of the group runs, so none of them moves the clock on.
+                yield return $"{Stamp(at)}  {key}  {text}{repeat}{slot}  [random pick {group}, {Picks.Odds(active, card)}]";
+                continue;
+            }
             yield return $"{Stamp(at)}  {key}  {text}{repeat}{slot}";
             if (card.Type == CardType.Command && times > 1) at += gap * (times - 1);
             if (gap > 0 && card.Type == CardType.Command) at += gap;
@@ -398,6 +445,9 @@ internal sealed class Engine
         accepted.Remove(flow.Id);
         pending.Remove(flow.Id);
         trueSince.Remove(flow.Id);
+        falseSince.Remove(flow.Id);
+        lastStart.Remove(flow.Id);
+        sittingOut.Remove(flow.Id);
         askLost.Remove(flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id);
         confirms.RemoveAll(c => c.FlowId == flow.Id);
@@ -411,6 +461,7 @@ internal sealed class Engine
     {
         if (active.Contains(flow.Id)) return;
         active.Add(flow.Id);
+        lastStart[flow.Id] = Clock;
         Log.Add(flow, Did.Started, Eval.Because(flow, Section.When, Last, true));
         Enqueue(flow, Section.Do, false, true, false);
         if (announce && config.NotifyInChat) Plugin.Notify($"Started {flow.Name}");
@@ -419,8 +470,10 @@ internal sealed class Engine
     private void Enqueue(FlowItem flow, Section section, bool releaseAfter, bool slot, bool oneShot)
     {
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == section);
-        var cards = flow.Active(section);
-        foreach (var card in cards) errors.Remove(card.Id);
+        var all = flow.Active(section);
+        foreach (var card in all) errors.Remove(card.Id);
+        var cards = Picks.Choose(all, picked, flow.Id + "/" + section, Random.Shared.Next);
+        if (section == Section.Do) sittingOut[flow.Id] = [.. all.Except(cards).Select(c => c.Id)];
 
         var run = new Run { FlowId = flow.Id, Phase = section, ReleaseAfter = releaseAfter, Slot = slot, OneShot = oneShot };
         var delay = 0;
@@ -524,7 +577,9 @@ internal sealed class Engine
         if (card.Type == CardType.SaveValue && result.Ok) unsaved = true;
         if (result.NeedsConfirm)
         {
-            confirms.Add(new Confirm(flow.Id, flow.Name, card));
+            var ask = result.Ask ?? card;
+            confirms.RemoveAll(c => c.Card.Id == ask.Id);
+            confirms.Add(new Confirm(flow.Id, flow.Name, ask, result.Ask is null ? TimeSpan.MaxValue : Clock + AskFor));
             errors[card.Id] = "Waiting for a yes in Prompts.";
             Log.Add(flow, Did.Asked, card.Title + ": waiting for a yes in Prompts");
             AskSerial++;
@@ -610,7 +665,7 @@ internal sealed class Engine
             Card? found = null;
             foreach (var candidate in flow.Active(Section.Do))
             {
-                if (SlotKey(candidate) == key) found = candidate;
+                if (SlotKey(candidate) == key && !SitsOut(flow, candidate)) found = candidate;
             }
             if (found is not null) return (flow, found);
         }
@@ -650,6 +705,7 @@ internal sealed class Engine
             "yesalready" => bits.Length > 1 ? "YesAlready " + bits[1] : "YesAlready",
             "pandora" => "Pandora's Box " + bits[^1],
             "moodle" => "Moodles",
+            "minion" => "your minion",
             "call" => key["call:".Length..].Split('\n')[0],
             _ => key,
         };
@@ -663,6 +719,7 @@ internal sealed class Engine
         CardType.PenumbraMod when !string.IsNullOrWhiteSpace(card.Option) => "penumbra:" + card.Option.Trim(),
         CardType.PluginControl => ControlSlot(card),
         CardType.Moodle => Moodles.Slot(card, card.Extra, card.Value),
+        CardType.Minion => "minion",
         CardType.PluginCall when CardType.IsSlotted(card) => CallSlot(card),
         _ => null,
     };
