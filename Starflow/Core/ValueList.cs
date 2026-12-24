@@ -24,9 +24,12 @@ public static class ValueList
 
     public static string Token(ListItem item, bool exact) => exact && !item.Alone ? "=" + item.Key : item.Key;
 
-    public static string Add(string? value, IEnumerable<ListItem> add, bool exact, IReadOnlyList<ListItem> all)
+    public static string Add(string? value, IEnumerable<ListItem> add, bool exact, IReadOnlyList<ListItem> all) =>
+        string.Join('|', Add(Match.IsRegex(value ?? string.Empty, out _) ? [] : Parts(value), add, exact, all));
+
+    public static List<string> Add(List<string> have, IEnumerable<ListItem> add, bool exact, IReadOnlyList<ListItem> all)
     {
-        var parts = Match.IsRegex(value ?? string.Empty, out _) ? [] : Parts(value);
+        var parts = have.ToList();
         foreach (var item in add)
         {
             if (item.Alone) parts.Clear();
@@ -34,13 +37,15 @@ public static class ValueList
             var token = Token(item, exact);
             if (!parts.Contains(token, Same)) parts.Add(token);
         }
-        return string.Join('|', parts);
+        return parts;
     }
 
-    public static string Remove(string? value, IEnumerable<string> tokens)
+    public static string Remove(string? value, IEnumerable<string> tokens) => string.Join('|', Remove(Parts(value), tokens));
+
+    public static List<string> Remove(List<string> have, IEnumerable<string> tokens)
     {
         var gone = tokens.ToHashSet(Same);
-        return string.Join('|', Parts(value).Where(p => !gone.Contains(p)));
+        return have.FindAll(p => !gone.Contains(p));
     }
 
     // For the card: up to three written out, else how many.

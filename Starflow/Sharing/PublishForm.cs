@@ -45,6 +45,8 @@ public static class PublishForm
     private static void Clean(Card card, List<string> names, ICollection<string> keep, Draft draft)
     {
         card.Note = string.Empty;
+        card.ListId = string.Empty;
+        if (!RandomPick.Can(card)) card.More = [];
         var label = card.Label;
         void Drop(string note)
         {
@@ -53,10 +55,10 @@ public static class PublishForm
             card.Note = note;
         }
 
-        if (CardTable.Find(card.Type)?.Yours?.Invoke(card) is { } yours)
+        if (RandomPick.Each(card).Prepend(card).Select(c => CardTable.Find(c.Type)?.Yours?.Invoke(c)).FirstOrDefault(y => y is not null) is { } yours)
         {
             Drop("Pick your own " + yours);
-            card.Value = card.Option = card.Extra = card.Detail = string.Empty;
+            Empty(card);
             return;
         }
         // Who a card listens to. Without the name it would listen to everyone, so the card goes out off.
@@ -70,9 +72,11 @@ public static class PublishForm
             if (!card.Off) Drop("Add your own name to look for");
             card.Detail = string.Empty;
         }
-        if (TypedOn(card, names) is { Length: > 0 } text)
+        if (TypedOn(card, names) is { Count: > 0 } typed)
         {
-            var why = Problem(text, names);
+            // Each line on its own, so the end of one and the start of the next don't read as a name.
+            var text = string.Join('\n', typed);
+            var why = typed.Select(t => Problem(t, names)).FirstOrDefault(w => w.Length > 0) ?? string.Empty;
             draft.Typed.Add(new Typed(card.Id, CardTable.Find(card.Type)?.Label ?? card.Type, text, why));
             if (why.Length > 0 || !keep.Contains(card.Id))
             {
@@ -82,32 +86,39 @@ public static class PublishForm
             }
         }
         // Last look: a picked value that still holds a name, or an ID a plugin keeps for a character.
-        if (!new[] { card.Value, card.Option, card.Extra, card.Detail }.Any(t => Knows(t, names) || Id.IsMatch(t ?? string.Empty))) return;
+        if (!new[] { card.Value, card.Option, card.Extra, card.Detail }.Concat(card.More).Any(t => Knows(t, names) || Id.IsMatch(t ?? string.Empty))) return;
         Drop("Pick your own");
+        Empty(card);
+    }
+
+    private static void Empty(Card card)
+    {
         card.Value = card.Option = card.Extra = card.Detail = string.Empty;
+        card.More = [];
     }
 
     private static bool Holds(Card card, TypedText where) => CardTable.Find(card.Type)?.Typed.HasFlag(where) == true;
 
     // The typed text on a card, or blank when what is there is a plain setting.
-    private static string TypedOn(Card card, List<string> names)
+    private static List<string> TypedOn(Card card, List<string> names)
     {
         bool Plain(string? text) => OneWord.IsMatch(text ?? string.Empty) && !NamePart(text, names);
         var parts = new List<string>();
         if (Holds(card, TypedText.Value))
         {
-            var plain = card.Type == CardType.Command ? PlainCommand(card.Value) && !NamePart(card.Value, names)
-                : (card.Type == CardType.PlayerAction && PlayerActs.Key(card) != "tell") || OnlyTokens.IsMatch(card.Value);
-            if (!plain) parts.Add(card.Value);
+            bool PlainValue(string value) => card.Type == CardType.Command ? PlainCommand(value) && !NamePart(value, names)
+                : (card.Type == CardType.PlayerAction && PlayerActs.Key(card) != "tell") || OnlyTokens.IsMatch(value);
+            string[] values = [card.Value, .. card.More];
+            if (!values.All(PlainValue)) parts.AddRange(values);
         }
         if (Holds(card, TypedText.Extra) && !card.Extra.Split('\n').All(Plain)) parts.Add(card.Extra);
         if (Holds(card, TypedText.Option) && !Plain(card.Option)) parts.Add(card.Option);
-        return string.Join('\n', parts).Trim();
+        return parts.ConvertAll(p => p.Trim()).FindAll(p => p.Length > 0);
     }
 
     private static void ClearText(Card card)
     {
-        if (Holds(card, TypedText.Value)) card.Value = string.Empty;
+        if (Holds(card, TypedText.Value)) (card.Value, card.More) = (string.Empty, []);
         if (Holds(card, TypedText.Extra)) card.Extra = string.Empty;
         if (Holds(card, TypedText.Option)) card.Option = string.Empty;
     }

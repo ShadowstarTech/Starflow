@@ -16,7 +16,7 @@ public sealed class UndoHistory
     public sealed record Step(string What, string FlowId, string CardId);
 
     private sealed record Kept(string Id, string Json, bool On);
-    private sealed record Picture(IReadOnlyList<Kept> Flows, IReadOnlyList<string> Folders);
+    private sealed record Picture(IReadOnlyList<Kept> Flows, IReadOnlyList<string> Folders, string Lists);
 
     private readonly List<(Picture Before, Picture After, Step Step)> undo = [];
     private readonly List<(Picture Before, Picture After, Step Step)> redo = [];
@@ -26,9 +26,9 @@ public sealed class UndoHistory
     public Step? NextRedo => redo.Count > 0 ? redo[^1].Step : null;
 
     // Compares the flows with the last time. A difference is one step.
-    public void Note(List<FlowItem> flows, List<string> folders)
+    public void Note(List<FlowItem> flows, List<string> folders, List<SavedList>? lists = null)
     {
-        var now = Take(flows, folders);
+        var now = Take(flows, folders, lists);
         if (current is { } before && !Same(before, now))
         {
             undo.Add((before, now, Describe(before, now)));
@@ -39,29 +39,29 @@ public sealed class UndoHistory
     }
 
     // Gone is called for a flow that is about to leave the list, back for one that returns to it.
-    public Step? Undo(List<FlowItem> flows, List<string> folders, Action<FlowItem> gone, Action<FlowItem> back)
+    public Step? Undo(List<FlowItem> flows, List<string> folders, Action<FlowItem> gone, Action<FlowItem> back, List<SavedList>? lists = null)
     {
-        Note(flows, folders);
+        Note(flows, folders, lists);
         if (undo.Count == 0) return null;
         var last = undo[^1];
         undo.RemoveAt(undo.Count - 1);
         redo.Add(last);
-        Put(last.Before, flows, folders, gone, back);
+        Put(last.Before, flows, folders, gone, back, lists);
         return last.Step;
     }
 
-    public Step? Redo(List<FlowItem> flows, List<string> folders, Action<FlowItem> gone, Action<FlowItem> back)
+    public Step? Redo(List<FlowItem> flows, List<string> folders, Action<FlowItem> gone, Action<FlowItem> back, List<SavedList>? lists = null)
     {
-        Note(flows, folders);
+        Note(flows, folders, lists);
         if (redo.Count == 0) return null;
         var next = redo[^1];
         redo.RemoveAt(redo.Count - 1);
         undo.Add(next);
-        Put(next.After, flows, folders, gone, back);
+        Put(next.After, flows, folders, gone, back, lists);
         return next.Step;
     }
 
-    private void Put(Picture target, List<FlowItem> flows, List<string> folders, Action<FlowItem> gone, Action<FlowItem> back)
+    private void Put(Picture target, List<FlowItem> flows, List<string> folders, Action<FlowItem> gone, Action<FlowItem> back, List<SavedList>? lists = null)
     {
         var left = flows.ToList();
         var list = new List<FlowItem>();
@@ -85,19 +85,24 @@ public sealed class UndoHistory
         flows.AddRange(list);
         folders.Clear();
         folders.AddRange(target.Folders);
-        current = Take(flows, folders);
+        if (lists is not null)
+        {
+            lists.Clear();
+            lists.AddRange(ReadLists(target.Lists));
+        }
+        current = Take(flows, folders, lists);
     }
 
-    private Picture Take(List<FlowItem> flows, List<string> folders) =>
+    private Picture Take(List<FlowItem> flows, List<string> folders, List<SavedList>? lists) =>
         new(flows.ConvertAll(f =>
         {
             var json = Write(f);
             // The same text is shared between steps, so fifty of them stay small.
             return new Kept(f.Id, current?.Flows.FirstOrDefault(k => k.Id == f.Id && k.Json == json)?.Json ?? json, f.Enabled);
-        }), folders.ToList());
+        }), folders.ToList(), JsonSerializer.Serialize(lists ?? []));
 
     private static bool Same(Picture a, Picture b) =>
-        a.Folders.SequenceEqual(b.Folders) && a.Flows.Select(f => (f.Id, f.Json)).SequenceEqual(b.Flows.Select(f => (f.Id, f.Json)));
+        a.Lists == b.Lists && a.Folders.SequenceEqual(b.Folders) && a.Flows.Select(f => (f.Id, f.Json)).SequenceEqual(b.Flows.Select(f => (f.Id, f.Json)));
 
     private static string Write(FlowItem flow)
     {
@@ -124,6 +129,8 @@ public sealed class UndoHistory
         flow.Enabled = on;
     }
 
+    private static List<SavedList> ReadLists(string json) => JsonSerializer.Deserialize<List<SavedList>>(json) ?? [];
+
     private static string Text(Card card) => JsonSerializer.Serialize(card);
 
     private static Step Describe(Picture before, Picture after)
@@ -131,6 +138,15 @@ public sealed class UndoHistory
         var added = after.Flows.Where(a => before.Flows.All(b => b.Id != a.Id)).ToList();
         var removed = before.Flows.Where(b => after.Flows.All(a => a.Id != b.Id)).ToList();
         var changed = after.Flows.Where(a => before.Flows.Any(b => b.Id == a.Id && b.Json != a.Json)).ToList();
+        if (before.Lists != after.Lists && added.Count + removed.Count == 0)
+        {
+            var (old, fresh) = (ReadLists(before.Lists), ReadLists(after.Lists));
+            var at = changed.Count > 0 ? changed[0].Id : string.Empty;
+            if (fresh.Find(l => old.All(o => o.Id != l.Id)) is { } made) return new Step($"save the list {made.Name}", at, string.Empty);
+            if (old.Find(l => fresh.All(f => f.Id != l.Id)) is { } lost) return new Step($"delete the list {lost.Name}", at, string.Empty);
+            var edit = fresh.Find(l => old.Find(o => o.Id == l.Id) is { } was && (was.Name != l.Name || !was.Values.SequenceEqual(l.Values)));
+            return new Step($"change the list {edit?.Name}".TrimEnd(), at, string.Empty);
+        }
         if (added.Count + removed.Count + changed.Count == 0) return new Step("change the folders", string.Empty, string.Empty);
         if (added.Count == 1 && removed.Count + changed.Count == 0) return new Step($"add {Read(added[0]).Name}", added[0].Id, string.Empty);
         if (removed.Count == 1 && added.Count + changed.Count == 0) return new Step($"delete {Read(removed[0]).Name}", removed[0].Id, string.Empty);

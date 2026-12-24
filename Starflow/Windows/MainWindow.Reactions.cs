@@ -119,12 +119,12 @@ public sealed partial class MainWindow
 
     private void EditSpeak(Configuration cfg, Card card, World here)
     {
-        Text(cfg, "Say", v => card.Value = v, card.Value, "Tell from {chatsender}");
-        TokenHint(card.Value, here);
+        EditText(cfg, card, "Say", "Tell from {chatsender}");
+        TokenHint(Said(card), here);
         var volume = card.Number <= 0 ? 100 : Math.Clamp(card.Number, 1, 100);
         if (ImGui.SliderInt("Volume", ref volume, 1, 100)) { card.Number = volume; cfg.Save(); }
         ImGui.SameLine();
-        if (ImGui.SmallButton("Test##speak") && !Speech.Say(Tokens.Fill(card.Value, here), volume, out var error)) Plugin.Notify(error);
+        if (ImGui.SmallButton("Test##speak") && !Speech.Say(Tokens.Fill(Test(card).Value, here), volume, out var error)) Plugin.Notify(error);
         ImGui.TextDisabled("Only you hear it. Without Windows speech, a chat sound plays instead.");
     }
 

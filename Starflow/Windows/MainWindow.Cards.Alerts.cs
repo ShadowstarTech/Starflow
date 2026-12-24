@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.ImGuiFileDialog;
@@ -13,26 +14,26 @@ public sealed partial class MainWindow
         switch (card.Type)
         {
             case CardType.Notice:
-                Text(cfg, "Text", v => card.Value = v, card.Value, "Entered {zone}");
+                EditText(cfg, card, "Text", "Entered {zone}");
                 Choice(cfg, "Style", AlertCards.NoticeKeys, AlertCards.NoticeNames, v => card.Option = v, card.Option);
                 var tag = card.Flag;
                 if (ImGui.Checkbox("Start with [Starflow]", ref tag)) { card.Flag = tag; cfg.Save(); }
-                TokenHint(card.Value, here);
+                TokenHint(Said(card), here);
                 ImGui.TextDisabled("Only you see it. To talk in a channel, use a Command card with /p or /fc.");
                 if (!cfg.NotifyInChat) Ui.Wrapped(Amber, "Chat Notices is off in Settings, so this prints nothing.");
                 return true;
             case CardType.Toast:
-                Text(cfg, "Text", v => card.Value = v, card.Value, "{tellsender} sent you a tell");
+                EditText(cfg, card, "Text", "{tellsender} sent you a tell");
                 Choice(cfg, "Style", AlertCards.ToastKeys, AlertCards.ToastNames, v => card.Option = v, card.Option);
-                if (ImGui.SmallButton("Test##toast")) Alerts.Toast(Tokens.Fill(card.Value, here), card.Option);
-                TokenHint(card.Value, here);
+                if (ImGui.SmallButton("Test##toast")) Alerts.Toast(Tokens.Fill(Test(card).Value, here), card.Option);
+                TokenHint(Said(card), here);
                 return true;
             case CardType.Banner:
-                Text(cfg, "Text", v => card.Value = v, card.Value, "Welcome to {zone}");
+                EditText(cfg, card, "Text", "Welcome to {zone}");
                 Choice(cfg, "Color", AlertCards.BannerKeys, AlertCards.BannerNames, v => card.Option = v, card.Option);
                 Seconds(cfg, "Show For", card.Number <= 0 ? 4 : card.Number, 1, 30, v => card.Number = (int)v);
-                if (ImGui.SmallButton("Test##banner")) Banner.Show(Tokens.Fill(card.Value, here), card.Option, card.Number);
-                TokenHint(card.Value, here);
+                if (ImGui.SmallButton("Test##banner")) Banner.Show(Tokens.Fill(Test(card).Value, here), card.Option, card.Number);
+                TokenHint(Said(card), here);
                 ImGui.TextDisabled("Only you see it, and you can click through it.");
                 return true;
             case CardType.Flash:
@@ -55,6 +56,11 @@ public sealed partial class MainWindow
     {
         var kind = Sounds.Kind(card);
         Choice(cfg, "Play", Sounds.Keys, Sounds.Names, v => { if (v != kind) Sounds.Change(card, v); }, kind);
+        if (Many(card))
+        {
+            EditSounds(cfg, card, kind);
+            return;
+        }
         switch (kind)
         {
             case Sounds.Chat:
@@ -99,6 +105,46 @@ public sealed partial class MainWindow
                 ImGui.TextWrapped("Stops every sound file Starflow is playing.");
                 return;
         }
+        RandomTick(cfg, card);
+        ImGui.TextDisabled("Plays only for you.");
+    }
+
+    private static readonly List<ListItem> ChatSounds = Enumerable.Range(1, 16).Select(n => new ListItem(n.ToString(), $"Chat Sound {n}")).ToList();
+    private static readonly List<ListItem> MenuSounds = Sounds.Menu.Select(n => new ListItem(n.ToString(), $"Menu Sound {Sounds.MenuName(n)}")).ToList();
+
+    // Several sounds to pick from. Ticking one plays it.
+    private void EditSounds(Configuration cfg, Card card, string kind)
+    {
+        if (kind == Sounds.File)
+        {
+            if (ImGui.Button("Add Files..."))
+                files.OpenFileDialog("Pick Sounds", "Sounds{" + string.Join(',', Sounds.Endings) + "}", (ok, paths) =>
+                {
+                    if (ok) PutList(cfg, card, [.. RandomPick.Pool(card), .. paths.Select(p => p.Replace('/', '\\'))]);
+                }, 0);
+            EditList(cfg, card, new ListSpec("Sounds", [], string.Empty) { Name = Sounds.FileName });
+            var volume = Sounds.Volume(card);
+            if (ImGui.SliderInt("Volume", ref volume, 0, 100, "%d%%")) { card.Number = Math.Clamp(volume, 0, 100); cfg.Save(); }
+        }
+        else if (kind == Sounds.Ui) EditList(cfg, card, new ListSpec("Sounds", MenuSounds, "Search: 23, window...") { Ticked = i => Alerts.MenuSound(int.Parse(i.Key)) });
+        else EditList(cfg, card, new ListSpec("Sounds", ChatSounds, "Search: 1 to 16") { Ticked = i => Alerts.Sound(int.Parse(i.Key)) });
+
+        if (RandomPick.Pool(card).Count > 0 && ImGui.SmallButton("Preview One"))
+        {
+            var one = Test(card);
+            if (kind == Sounds.File) SoundFiles.Play(one.Value, Sounds.Volume(card), out _);
+            else if (kind == Sounds.Ui) Alerts.MenuSound(one.Number);
+            else Alerts.Sound(one.Number);
+        }
+        if (kind == Sounds.File)
+        {
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Stop")) SoundFiles.Quiet();
+            if (RandomPick.Pool(card).Select(p => (Sounds.Problem(p) ?? SoundFiles.Problem(p)) is { } wrong ? $"{Sounds.FileName(p)}: {wrong}" : null).FirstOrDefault(w => w is not null) is { } problem)
+                Ui.Wrapped(Red, problem);
+            ImGui.TextWrapped("The paths stay on this PC. Publish and share codes leave them out.");
+        }
+        RandomTick(cfg, card);
         ImGui.TextDisabled("Plays only for you.");
     }
 

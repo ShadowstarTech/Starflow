@@ -14,7 +14,8 @@ internal static class BasicCards
     [
         CardInfo.Do(CardType.Command, "Command or Macro", "Any slash command, once or repeated", Group) with
         {
-            Find = "repeat times emote macro gearset",
+            Find = "repeat times emote macro gearset random",
+            Random = _ => true,
             Lasts = true,
             Start = c => { c.Repeat = 1; c.WaitMs = UsualGapMs; },
             Gap = c => Blank(c.Value) ? "command" : Tokens.HeadIsToken(c.Value) ? "command word that is not a token" : null,

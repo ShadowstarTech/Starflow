@@ -27,6 +27,8 @@ public sealed partial class MainWindow
         // Said when nothing is picked.
         public string Blank { get; init; } = "Nothing picked yet.";
         public Func<string, string>? Name { get; init; }
+        // Called when a row is ticked, such as to play that sound.
+        public Action<ListItem>? Ticked { get; init; }
     }
 
     private const int ListRowsMax = 200;
@@ -45,9 +47,10 @@ public sealed partial class MainWindow
             (listCard, listSearch, listPaste, listPasted) = (card.Id, string.Empty, string.Empty, string.Empty);
             listPicked = listAllChips = false;
         }
-        var parts = ValueList.Parts(card.Value);
+        SavedListRow(cfg, card);
+        var parts = SavedLists.Get(card);
         var picked = parts.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var regex = Match.IsRegex(card.Value ?? string.Empty, out _);
+        var regex = !RandomPick.Can(card) && Match.IsRegex(card.Value ?? string.Empty, out _);
 
         if (spec.CanAll && parts.Count > 1)
         {
@@ -60,12 +63,16 @@ public sealed partial class MainWindow
 
         ListAdders(cfg, card, spec, picked);
         ListChips(cfg, card, spec, parts, regex);
-        if (!regex) ListRows(cfg, card, spec, picked);
+        if (!regex && spec.Items.Count + spec.Search.Length > 0) ListRows(cfg, card, spec, picked);
 
         if (spec.Typed.Length == 0) return;
         if (regex) ImGui.SetNextItemOpen(true);
         if (!ImGui.TreeNode("Type It Instead")) return;
-        MatchText(cfg, spec.Noun, v => card.Value = v, card.Value ?? string.Empty, spec.Typed, 8000);
+        MatchText(cfg, spec.Noun, v =>
+        {
+            card.Value = v;
+            SavedLists.Changed(cfg.Lists, cfg.Flows, card);
+        }, card.Value ?? string.Empty, spec.Typed, 8000);
         ImGui.TextWrapped("Typed words match any part of a name. Put | between them." + (spec.Exact ? " Ticked ones start with = and match the whole name." : string.Empty));
         ImGui.TreePop();
     }
@@ -86,6 +93,7 @@ public sealed partial class MainWindow
         else if (spec.Here.Count > 2) PickRow("+ " + spec.HereLabel, spec.Here);
         if (spec.Recent.Count > 0) PickRow("+ Recent", spec.Recent);
 
+        if (spec.Items.Count == 0) return;
         Place("Paste a List...");
         if (ImGui.Button("Paste a List...")) { listPasted = string.Empty; ImGui.OpenPopup("pasteList"); }
         if (!ImGui.BeginPopup("pasteList")) return;
@@ -114,14 +122,10 @@ public sealed partial class MainWindow
         void PickRow(string label, IReadOnlyList<ListItem> items)
         {
             Place(label + "...");
-            Pick(cfg, label, items.Select(i => i.Label).Distinct().ToList(), v => card.Value = ValueList.Add(card.Value, items.Where(i => i.Label == v).Take(1), spec.Exact, spec.Items));
+            Pick(cfg, label, items.Select(i => i.Label).Distinct().ToList(), v => Put(items.Where(i => i.Label == v).Take(1)));
         }
 
-        void Put(IEnumerable<ListItem> items)
-        {
-            card.Value = ValueList.Add(card.Value, items, spec.Exact, spec.Items);
-            cfg.Save();
-        }
+        void Put(IEnumerable<ListItem> items) => AddTo(cfg, card, spec, items);
     }
 
     private void ListChips(Configuration cfg, Card card, ListSpec spec, List<string> parts, bool regex)
@@ -136,11 +140,11 @@ public sealed partial class MainWindow
         NextButton("Clear");
         if (ImGui.Button("Clear"))
         {
-            card.Value = string.Empty;
             card.All = false;
-            cfg.Save();
+            PutList(cfg, card, []);
             return;
         }
+        if (SavedLists.Find(cfg.Lists, card) is not null) Ui.Tip("Empties the saved list too. To clear only this card, set Saved List to None first.");
         if (regex) return;
 
         var shown = listAllChips || parts.Count <= ListChipsMax + 1 ? parts.Count : ListChipsMax;
@@ -151,8 +155,7 @@ public sealed partial class MainWindow
             if (i > 0) NextButton(label);
             if (ImGui.SmallButton($"{label}##chip{i}"))
             {
-                card.Value = ValueList.Remove(card.Value, [parts[i]]);
-                cfg.Save();
+                PutList(cfg, card, ValueList.Remove(parts, [parts[i]]));
             }
             Ui.Tip(spec.Exact && char.IsLetter(parts[i][0]) && !spec.Items.Any(r => r.Alone && r.Key.Equals(parts[i], StringComparison.OrdinalIgnoreCase))
                 ? "Typed, so it matches any name with this in it. Click to take it off the list." : "Click to take it off the list.");
@@ -215,9 +218,8 @@ public sealed partial class MainWindow
         {
             var all = rows.TrueForAll(On);
             if (!ImGui.SmallButton($"{(all ? remove : add)}##all{id}")) return;
-            card.Value = all ? ValueList.Remove(card.Value, rows.Select(r => ValueList.Token(r, spec.Exact)))
-                : ValueList.Add(card.Value, rows.Where(r => !r.Alone), spec.Exact, spec.Items);
-            cfg.Save();
+            if (all) PutList(cfg, card, ValueList.Remove(SavedLists.Get(card), rows.Select(r => ValueList.Token(r, spec.Exact))));
+            else AddTo(cfg, card, spec, rows.Where(r => !r.Alone));
         }
 
         void Rows(List<ListItem> rows, string id)
@@ -231,11 +233,24 @@ public sealed partial class MainWindow
                 if (now) ImGui.PopStyleColor();
                 if (item.Hint.Length > 0) Tip(now ? item.Hint + "\nTrue right now." : item.Hint);
                 if (!clicked) continue;
-                card.Value = on ? ValueList.Add(card.Value, [item], spec.Exact, spec.Items) : ValueList.Remove(card.Value, [ValueList.Token(item, spec.Exact)]);
-                cfg.Save();
+                if (!on)
+                {
+                    PutList(cfg, card, ValueList.Remove(SavedLists.Get(card), [ValueList.Token(item, spec.Exact)]));
+                    continue;
+                }
+                AddTo(cfg, card, spec, [item]);
+                spec.Ticked?.Invoke(item);
             }
             if (rows.Count > ListRowsMax) ImGui.TextDisabled($"{rows.Count - ListRowsMax} more. Search to find them.");
         }
+    }
+
+    // A pattern gives way to a list.
+    private static void AddTo(Configuration cfg, Card card, ListSpec spec, IEnumerable<ListItem> items)
+    {
+        var have = SavedLists.Get(card);
+        if (!RandomPick.Can(card) && Match.IsRegex(card.Value ?? string.Empty, out _)) have = [];
+        PutList(cfg, card, ValueList.Add(have, items, spec.Exact, spec.Items));
     }
 
     private static List<ListItem> Named(params string[] names) => names.Where(n => n.Length > 0).Distinct().Select(n => new ListItem(n, n)).ToList();

@@ -107,7 +107,7 @@ public sealed partial class MainWindow
                 var cards = flow.In(section);
                 if (cards.Count == 0) continue;
                 var join = section == Section.When ? (flow.WhenJoin == Join.All ? " (all)" : " (any)") : string.Empty;
-                ImGui.TextDisabled($"{section}{join}: " + string.Join(" · ", cards.Select(c => c.Off ? c.Title + " (off)" : c.Title)));
+                ImGui.TextDisabled($"{section}{join}: " + string.Join(" · ", cards.Select(c => Catalog.Spelled(c) + (c.Off ? " (off)" : string.Empty))));
             }
             var picks = flow.Cards.Where(c => c.Off && c.Note.Trim().Length > 0).Select(c => c.Note.Trim()).Distinct().ToList();
             if (picks.Count > 0) Ui.Wrapped(Amber, "After adding it: " + string.Join(", ", picks) + ", then switch that card on.");
@@ -137,6 +137,7 @@ public sealed partial class MainWindow
                 cfg.Flows.Add(flow);
                 last = flow.Id;
             }
+            SavedLists.Arrive(cfg.Lists, cfg.Flows);
             cfg.Save();
             sharedMessage = $"Added {flows.Count}. {(flows.Count == 1 ? "It is" : "They are")} off.";
             if (last.Length > 0)

@@ -23,12 +23,13 @@ public static class Sounds
     public static string Kind(Card card) => Array.Find(Keys, k => k.Equals((card.Option ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)) ?? Chat;
 
     // A path says who you are and what is on your PC, so it stays out of anything shared.
-    public static bool HasPath(Card card) => card.Type == CardType.Sound && Kind(card) == File && !string.IsNullOrWhiteSpace(card.Value);
+    public static bool HasPath(Card card) => card.Type == CardType.Sound && Kind(card) == File && (!string.IsNullOrWhiteSpace(card.Value) || card.More is { Count: > 0 });
 
     public static void Change(Card card, string kind)
     {
         card.Option = kind;
         card.Value = string.Empty;
+        RandomPick.Off(card);
         card.Number = kind switch { File => VolumeUsual, Ui => 23, _ => 1 };
     }
 
@@ -62,5 +63,5 @@ public static class Sounds
         return Endings.Any(e => text.EndsWith(e, StringComparison.OrdinalIgnoreCase)) ? null : "Only .wav, .mp3, and .wma files.";
     }
 
-    private static string FileName(string path) => path.Trim().Split('\\', '/')[^1];
+    public static string FileName(string path) => path.Trim().Split('\\', '/')[^1];
 }

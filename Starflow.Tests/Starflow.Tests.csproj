@@ -12,6 +12,8 @@
     <Compile Include="..\Starflow\Core\Catalog.cs" Link="Source\Catalog.cs" />
     <Compile Include="..\Starflow\Core\Match.cs" Link="Source\Match.cs" />
     <Compile Include="..\Starflow\Core\ValueList.cs" Link="Source\ValueList.cs" />
+    <Compile Include="..\Starflow\Core\RandomPick.cs" Link="Source\RandomPick.cs" />
+    <Compile Include="..\Starflow\Core\SavedLists.cs" Link="Source\SavedLists.cs" />
     <Compile Include="..\Starflow\Core\SaveKeeper.cs" Link="Source\SaveKeeper.cs" />
     <Compile Include="..\Starflow\Core\OwnCommands.cs" Link="Source\OwnCommands.cs" />
     <Compile Include="..\Starflow\Core\Eval.cs" Link="Source\Eval.cs" />

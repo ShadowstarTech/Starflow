@@ -43,6 +43,8 @@ public sealed class Configuration : IPluginConfiguration
     public bool WrapColumns { get; set; } = true;
     public List<FlowItem> Flows { get; set; } = [];
     public List<string> Folders { get; set; } = [];
+    // Named lists that several cards can use.
+    public List<SavedList> Lists { get; set; } = [];
     // Flows you deleted, newest first.
     public List<DeletedFlow> Deleted { get; set; } = [];
     // What Set Value cards and the Moodles savestate remembered. Kept here and not on flows, so sharing a flow leaves them out.
@@ -92,6 +94,7 @@ public sealed class Configuration : IPluginConfiguration
     {
         var cfg = Read();
         foreach (var flow in cfg.Flows) flow.Settle();
+        if (SavedLists.Tidy(cfg.Lists, cfg.Flows)) cfg.Save();
         return cfg;
     }
 

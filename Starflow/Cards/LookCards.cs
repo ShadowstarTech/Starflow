@@ -11,7 +11,8 @@ internal static class LookCards
     [
         CardInfo.Do(CardType.Glamour, "Glamourer Design", "Put on one of your designs", Group) with
         {
-            Find = "apply glamour outfit look",
+            Find = "apply glamour outfit look random",
+            Random = _ => true,
             Gap = c => NeedsValue(c, "design"),
             Chip = c => $"Glamour {Or(c.Value, "design")}",
             Needs = _ => "Glamourer",
@@ -30,7 +31,8 @@ internal static class LookCards
         Owned(CardType.AccessoryUse, "Fashion Accessory", "Bring out one, or a random one", "parasol umbrella wings summon put away dismiss ornament", "fashion accessory", "Put Accessory Away"),
         CardInfo.Do(CardType.Title, "Custom Title", "A title over your name, in your colors", Group) with
         {
-            Find = "honorific nameplate prefix glow",
+            Find = "honorific nameplate prefix glow random",
+            Random = _ => true,
             Start = c => { c.Option = Titles.Own; c.Flag = true; },
             Gap = c => NeedsValue(c, "title"),
             Chip = c => $"Title 《{Or(c.Value, "text")}》" + (Titles.ByHonorific(c) ? " in Honorific" : string.Empty),
@@ -66,7 +68,8 @@ internal static class LookCards
         },
         CardInfo.Do(CardType.Moodle, "Moodle", "Put one on, take it off, or use a preset", Group) with
         {
-            Find = "moodles plugin status",
+            Find = "moodles plugin status random",
+            Random = c => c.Option is Moodles.PutOn or Moodles.Preset,
             Lasts = true,
             Start = c => { c.Option = Moodles.PutOn; c.Flag = false; },
             Gap = c => c.Option == Moodles.ClearAll ? null : NeedsValue(c, c.Option == Moodles.Preset ? "preset" : "Moodle"),
@@ -103,7 +106,7 @@ internal static class LookCards
         {
             OwnedPick.Summon => $"{label} {Or(c.Value, "name")}",
             OwnedPick.Dismiss => away,
-            _ => $"Random {label}" + (Blank(c.Value) ? string.Empty : " from a List"),
+            _ => $"Random {label}" + (SavedLists.NameOf(c) is { Length: > 0 } list ? $" from {list}" : Blank(c.Value) ? string.Empty : " from a List"),
         },
         Slotted = _ => true,
     };

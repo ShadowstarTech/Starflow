@@ -16,7 +16,7 @@ internal static class YouCards
             Gap = c => NeedsValue(c, "state"),
             Match = Eval.States,
             About = (w, c) => Eval.AnyWord("Targeted", c.Value) && w.Targeters.Count > 0 ? w.Targeters[0] : null,
-            Chip = c => Blank(c.Value) ? "State" : ValueList.Say(c.Value, c.All, StateTable.Label) + (Eval.Words(c.Value).Length > 3 ? " States" : string.Empty),
+            Chip = c => SavedLists.NameOf(c) is { Length: > 0 } list ? $"State: {list}" : Blank(c.Value) ? "State" : ValueList.Say(c.Value, c.All, StateTable.Label) + (Eval.Words(c.Value).Length > 3 ? " States" : string.Empty),
             Now = (w, _) => w.States.Count == 0 ? "nothing special" : string.Join(", ", w.States.Select(StateTable.Label).Order()),
         },
         CardInfo.When(CardType.GameWindow, "Game Window", "Inventory, map, Party Finder, and more", Group) with
@@ -25,7 +25,7 @@ internal static class YouCards
             Reactive = true,
             Match = Eval.Windows,
             Gap = c => NeedsValue(c, "window"),
-            Chip = c => Eval.Words(c.Value) is not { Length: > 0 } names ? "Game Window Open"
+            Chip = c => SavedLists.NameOf(c) is { Length: > 0 } list ? $"Window Open: {list}" : Eval.Words(c.Value) is not { Length: > 0 } names ? "Game Window Open"
                 : names.Length > 3 ? $"{ValueList.Say(c.Value, c.All)} Windows Open" : $"{string.Join(c.All ? " and " : " or ", names)} Open",
             Now = (w, _) => WindowTable.OpenNow(w.Windows) is { Count: > 0 } open ? "open: " + string.Join(", ", open) : "no windows open",
         },

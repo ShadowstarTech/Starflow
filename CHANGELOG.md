@@ -5,6 +5,8 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 ## [Unreleased]
 
 - One card can hold a whole list: zones, regions, worlds, data centers, places, weather, jobs, online statuses, mounts, minions, effects, states, and game windows. Tick them, search, add a region or group with Add All, or paste a list
+- Saved Lists: name a list, such as Cozy Zones, and use it on other cards. A change on one card reaches the others
+- Pick One at Random on one card: give it several texts, commands, emotes, sounds, titles, Glamourer designs, or Moodles, and it uses one each time
 - State, Effect, and Game Window lists can ask for any of them or all of them
 - A ticked zone matches its whole name, so Mist no longer matches a private house in Mist. Typed text still matches part of a name, and existing cards work as before
 - A Saved sign at the top shows Saved, Saving, or Not Saved with the reason. Settings are written once you stop typing, checked on disk, and tried again if that fails

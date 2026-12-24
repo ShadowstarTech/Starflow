@@ -288,16 +288,16 @@ public sealed partial class MainWindow
                 ImGui.TextDisabled("Only the next card waits. When and Until are still checked.");
                 break;
             case CardType.SearchComment:
-                Text(cfg, "Comment", v => card.Value = v, card.Value, "In {zone} on {world}");
-                if (cfg.CommentTemplates.Count > 0) Pick(cfg, "Templates", cfg.CommentTemplates, v => card.Value = v);
-                if (!string.IsNullOrWhiteSpace(card.Value) && !cfg.CommentTemplates.Contains(card.Value.Trim()))
+                EditText(cfg, card, "Comment", "In {zone} on {world}");
+                if (cfg.CommentTemplates.Count > 0)
+                    Pick(cfg, "Templates", cfg.CommentTemplates, v => { if (Many(card)) PutList(cfg, card, [.. RandomPick.Pool(card), v]); else card.Value = v; });
+                if (!Many(card) && !string.IsNullOrWhiteSpace(card.Value) && !cfg.CommentTemplates.Contains(card.Value.Trim()))
                 {
                     if (cfg.CommentTemplates.Count > 0) ImGui.SameLine();
                     if (ImGui.SmallButton("Save as Template")) { cfg.CommentTemplates.Add(card.Value.Trim()); cfg.Save(); }
                 }
-                TokenHint(card.Value, here);
-                var filled = Tokens.Fill(card.Value, here);
-                if (filled.Length > ChatSender.CommentMax) ImGui.TextColored(Amber, $"Cut to {ChatSender.CommentMax} characters.");
+                TokenHint(Said(card), here);
+                if (RandomPick.Pool(card).Exists(v => Tokens.Fill(v, here).Length > ChatSender.CommentMax)) ImGui.TextColored(Amber, $"Cut to {ChatSender.CommentMax} characters.");
                 Ui.Wrapped(Amber, "Other players see this in /search and on your profile. It is not put back by itself. To get the old one back, save {comment} with a Set Value card first, and put it in a Search Comment card in After.");
                 break;
             case CardType.Online:
@@ -310,8 +310,11 @@ public sealed partial class MainWindow
                 break;
             case CardType.Setting: EditSetting(cfg, card); break;
             case CardType.Glamour:
-                Text(cfg, "Design", v => card.Value = v, card.Value, "Design name or id");
-                Pick(cfg, "Designs", Bridges.GlamourNames().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Value = v);
+                EditNames(cfg, card, new ListSpec("Designs", GameData.Plain(Bridges.GlamourNames()), "Search your designs"), () =>
+                {
+                    Text(cfg, "Design", v => card.Value = v, card.Value, "Design name or id");
+                    Pick(cfg, "Designs", Bridges.GlamourNames().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Value = v);
+                });
                 ImGui.TextDisabled("Applies to you. Glamourer puts your look back when the flow stops.");
                 break;
             case CardType.Title: EditTitle(cfg, card, here); break;

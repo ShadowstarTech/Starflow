@@ -17,8 +17,9 @@ public sealed partial class MainWindow
         var busy = active != 0 && (lastActive == 0 || lastActive == active);
         lastActive = active;
         if (cfg.Revision == seenRevision || (busy && seenRevision >= 0)) return;
+        if (SavedLists.Tidy(cfg.Lists, cfg.Flows)) cfg.Save();
         seenRevision = cfg.Revision;
-        history.Note(cfg.Flows, cfg.Folders);
+        history.Note(cfg.Flows, cfg.Folders, cfg.Lists);
     }
 
     private void DrawUndo(Configuration cfg)
@@ -36,7 +37,7 @@ public sealed partial class MainWindow
         else Ui.Tip($"{label}: {step.What}\nTurning a flow on or off isn't undone.");
         if (!clicked) return;
 
-        var done = forward ? history.Redo(cfg.Flows, cfg.Folders, Gone, Back) : history.Undo(cfg.Flows, cfg.Folders, Gone, Back);
+        var done = forward ? history.Redo(cfg.Flows, cfg.Folders, Gone, Back, cfg.Lists) : history.Undo(cfg.Flows, cfg.Folders, Gone, Back, cfg.Lists);
         if (done is null) return;
         cfg.Save();
         seenRevision = cfg.Revision;

@@ -24,7 +24,7 @@ public static class CardTable
     internal static bool Blank(string? value) => string.IsNullOrWhiteSpace(value);
 
     // "Zone Mist", "Zone: Mist, The Goblet", or "Zone: Any of 12".
-    internal static string Listed(string head, Card card, string blank, Func<string, string>? name = null) => ValueList.Parts(card.Value).Count switch
+    internal static string Listed(string head, Card card, string blank, Func<string, string>? name = null) => SavedLists.NameOf(card) is { Length: > 0 } list ? $"{head}: {list}" : ValueList.Parts(card.Value).Count switch
     {
         0 => $"{head} {blank}",
         1 => $"{head} {ValueList.Say(card.Value, card.All, name)}",

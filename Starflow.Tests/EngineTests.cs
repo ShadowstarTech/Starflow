@@ -162,6 +162,46 @@ namespace Starflow.Tests
             Assert.Equal(["/first", "/after"], Actions.Ran);
         }
 
+        // ---------- one card, several values ----------
+
+        [Fact]
+        public void ACardWithSeveralValuesUsesOneEachTime()
+        {
+            var text = Card(Section.Do, CardType.Toast, "one");
+            text.More = ["two", "three"];
+            var flow = Flow(0, 0, text);
+            // The second roll picks from the two that weren't used last time.
+            Load(1, 1);
+            Run(1, "Mounted");
+            Run(1);
+            Run(1, "Mounted");
+            Assert.Equal(["two", "three"], Actions.Ran);
+            Assert.Equal("one", text.Value);
+            Assert.Contains(engine.Dry(flow), l => l.Contains("one of:") && l.Contains("three"));
+        }
+
+        [Fact]
+        public void ARepeatedCommandPicksEachTime()
+        {
+            var command = Card(Section.Do, CardType.Command, "/wave", 100);
+            (command.Repeat, command.More) = (3, ["/bow"]);
+            Flow(0, 0, command);
+            Load(0, 1, 1);
+            Run(2, "Mounted");
+            Assert.Equal(["/wave", "/bow", "/bow"], Actions.Ran);
+        }
+
+        [Fact]
+        public void APickedSettingHoldsUntilTheFlowStops()
+        {
+            var title = Card(Section.Do, CardType.Title, "Host");
+            title.More = ["Guest"];
+            Flow(0, 0, title);
+            Load(1);
+            Run(3, "Mounted");
+            Assert.Equal("Guest", Actions.Titled);
+        }
+
         // ---------- chance ----------
 
         // Each roll takes the next number: under the percent is a hit.

@@ -187,6 +187,7 @@ public sealed class ActivityWindow : Window
             if (!Backups.Now(cfg, out message)) return;
             foreach (var flow in cfg.Flows.ToList()) plugin.Engine.Forget(flow);
             cfg.Flows.Clear();
+            SavedLists.Arrive(cfg.Lists, inside);
             cfg.Flows.AddRange(inside);
             cfg.Save();
             message = $"Put back {inside.Count} flows. What you had is in a new backup.";
@@ -218,6 +219,7 @@ public sealed class ActivityWindow : Window
             copy.Id = Guid.NewGuid().ToString("N");
             foreach (var card in copy.Cards) card.Id = Guid.NewGuid().ToString("N");
         }
+        SavedLists.Arrive(cfg.Lists, [copy]);
         cfg.Flows.Add(copy);
         return copy;
     }

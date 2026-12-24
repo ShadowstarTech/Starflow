@@ -92,7 +92,7 @@ public sealed partial class MainWindow
 
     private void EditMoodle(Configuration cfg, Card card, World here)
     {
-        Choice(cfg, "Do", Moodles.Keys, Moodles.Names, v => { card.Option = v; card.Value = card.Extra = string.Empty; }, card.Option);
+        Choice(cfg, "Do", Moodles.Keys, Moodles.Names, v => { card.Option = v; card.Value = card.Extra = string.Empty; RandomPick.Off(card); }, card.Option);
         if (card.Option == Moodles.ClearAll)
         {
             ImGui.TextDisabled("Takes off all your Moodles. They are not put back.");
@@ -100,14 +100,25 @@ public sealed partial class MainWindow
             return;
         }
         var preset = card.Option == Moodles.Preset;
-        Text(cfg, preset ? "Preset" : "Moodle", v => { card.Value = v; card.Extra = string.Empty; }, card.Value, preset ? "preset name" : "Battery/80%, or {v:battery}");
-        PickMoodle(cfg, "do", preset ? Bridges.MoodlePresets : Bridges.AllMoodles, m => { card.Value = m.Name; card.Extra = m.Id; });
+        if (Many(card))
+        {
+            EditList(cfg, card, new ListSpec(preset ? "Presets" : "Moodles", MoodleRows(preset ? Bridges.MoodlePresets() : Bridges.AllMoodles()), "Search your Moodles"));
+        }
+        else
+        {
+            Text(cfg, preset ? "Preset" : "Moodle", v => { card.Value = v; card.Extra = string.Empty; }, card.Value, preset ? "preset name" : "Battery/80%, or {v:battery}");
+            PickMoodle(cfg, "do", preset ? Bridges.MoodlePresets : Bridges.AllMoodles, m => { card.Value = m.Name; card.Extra = m.Id; });
+        }
+        if (RandomPick.Can(card)) RandomTick(cfg, card);
         if (card.Option == Moodles.PutOn)
             Flag(cfg, card, "Take Off the Others in Its Folder", "Only one from that folder stays on. Good for levels, such as a battery.", "Leaves your other Moodles alone.");
-        if (card.Value.Contains('{')) TokenHint(card.Value, here);
+        if (Said(card).Contains('{')) TokenHint(Said(card), here);
         ImGui.TextDisabled(preset ? "A preset is not put back on stop." : "What was there before is put back on stop. One with a timer starts over.");
         MoodlesNote();
     }
+
+    private static List<ListItem> MoodleRows(IEnumerable<MoodleInfo> moodles) =>
+        moodles.DistinctBy(m => m.Name).OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).Select(m => new ListItem(m.Name, m.Name[(m.Name.LastIndexOf('/') + 1)..], m.Folder, string.Empty, m.Title)).ToList();
 
     private void EditMoodleKeep(Configuration cfg, Card card, World here)
     {

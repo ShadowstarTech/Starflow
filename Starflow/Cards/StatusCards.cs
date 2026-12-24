@@ -18,6 +18,8 @@ internal static class StatusCards
         CardInfo.Do(CardType.SearchComment, "Search Comment", "Your search info comment", Group) with
         {
             Lasts = true,
+            Find = "random",
+            Random = _ => true,
             Gap = c => NeedsValue(c, "comment"),
             Chip = c => $"Comment {Or(c.Value, "text")}",
             Typed = TypedText.Value,

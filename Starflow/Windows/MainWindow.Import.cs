@@ -53,6 +53,7 @@ public sealed partial class MainWindow
                     flow.Enabled = false;
                     cfg.Flows.Add(flow);
                 }
+                SavedLists.Arrive(cfg.Lists, flows);
                 var templates = 0;
                 if (importKind == 2)
                 {

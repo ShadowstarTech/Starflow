@@ -132,15 +132,19 @@ public sealed partial class MainWindow
     private static string ListText(Card card)
     {
         const int most = 40;
-        var parts = ValueList.Parts(card.Value);
-        if (parts.Count < 4) return string.Empty;
+        var random = !CardType.IsCondition(card.Type);
+        if (random && SavedLists.Kind(card).Length == 0) return string.Empty;
+        var parts = SavedLists.Get(card);
+        var named = SavedLists.NameOf(card).Length > 0;
+        if (parts.Count < (random ? 2 : named ? 1 : 4)) return string.Empty;
         Func<string, string>? name = card.Type switch
         {
             CardType.Zone => Eval.ZoneLabel,
             CardType.State => StateTable.Label,
+            CardType.Sound => Sounds.FileName,
             _ => null,
         };
-        return $"\n\n{(card.All ? "All" : "Any")} of these:\n- " + string.Join("\n- ", parts.Take(most).Select(p => ValueList.Name(p, name)))
+        return $"\n\n{(random ? "One" : card.All ? "All" : "Any")} of these:\n- " + string.Join("\n- ", parts.Take(most).Select(p => ValueList.Name(p, name)))
             + (parts.Count > most ? $"\nand {parts.Count - most} more" : string.Empty);
     }
 
@@ -181,7 +185,7 @@ public sealed partial class MainWindow
         {
             var key = Catalog.Key(card.Section, index);
             if (!string.IsNullOrWhiteSpace(card.Note)) key += " · " + card.Label;
-            var list = condition ? ListText(card) : string.Empty;
+            var list = ListText(card);
             if (card.Off) ImGui.SetTooltip($"{key} is off and skipped. Tick the box or right-click to switch it on.");
             else if (error is not null) ImGui.SetTooltip($"{key}: {error}");
             else if (missing) ImGui.SetTooltip($"{key} needs a {Catalog.Missing(card)}");

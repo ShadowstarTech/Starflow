@@ -56,6 +56,7 @@ public sealed class HelpWindow : Window
             Para("Right-click a card to Copy, Duplicate, or move it: between When and Until, or between Do and After. After a Copy, + Paste shows next to + Add, in any flow.");
             Para("{who} is the player who set off the flow: who went down, targeted you, sent the tell, or used the emote. It stays the same until the flow starts again. To act on them, add a Player Action and pick Whoever Set Off This Flow. To keep the name for other flows, put {who} in a Set Value card.");
             Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
+            Para("Pick One at Random, on a card: give one card several texts, commands, emotes, sounds, titles, designs, or Moodles, and it uses one of them each time. With three or more, it won't use the same one twice in a row.");
             Para("Chance, a When card, is true some of the time. It rolls once each time the other cards come true. A Wait can take a random length between two times.");
             Para("Hold to Start: When must stay true this long before Do runs. Hold to Stop: When must stay false this long before the flow stops, so a short change does nothing. Cooldown leaves time between one start and the next.");
             Para("A Wait card only delays the next card. When and Until are checked the whole time. If the flow stops during a Wait in Do, the rest of Do is dropped. If When comes true again during a Wait in After, the rest of After is dropped and nothing is put back.");
@@ -66,6 +67,7 @@ public sealed class HelpWindow : Window
         if (ImGui.BeginTabItem("Matching"))
         {
             Bullet("Lists", "One card can hold many zones, worlds, jobs, weathers, effects, states, or windows. Tick them, add a whole region with Add All, or use Paste a List. A ticked zone matches its whole name, so Mist is only Mist.");
+            Bullet("Saved Lists", "Save as List gives a list a name, such as Cozy Zones, so other cards of that kind can use it. A change on one card reaches the others. A flow you share takes the values with it, not the list.");
             Bullet("Any or All", "A list is true when any one of them is. States, effects, and windows can also ask for all of them at once. For none of them, set the card to Not.");
             ImGui.Separator();
             Para("Typed text matches in two ways. On cards with a list, it's under Type It Instead.");

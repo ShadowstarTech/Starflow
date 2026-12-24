@@ -12,6 +12,8 @@ internal static class PlayerCards
         CardInfo.Do(CardType.PlayerAction, "Player Action", "Examine, emote, tell, invite, and more", Group) with
         {
             Start = c => { c.Option = "emote"; c.Extra = "targeter"; c.Value = "Wave"; },
+            Find = "random",
+            Random = c => PlayerActs.Key(c) is "emote" or "tell",
             Gap = PlayerActs.Gap,
             Chip = PlayerActs.Chip,
             BlankOk = true,

@@ -73,11 +73,18 @@ public static class Catalog
         return card;
     }
 
+    // The words on a card, with everything it could pick. For looking a flow over before you add it.
+    public static string Spelled(Card card) => RandomPick.On(card) ? $"{card.Title} ({string.Join(" / ", RandomPick.Pool(card))})" : card.Title;
+
     // What a card still needs, or null when it is ready. The flow stays off until these are filled.
     public static string? Missing(Card card)
     {
         if (CardTable.Find(card.Type) is not { } info) return "newer Starflow";
-        if (info.Gap?.Invoke(card) is { } gap) return gap;
+        // With several values, each one has to be able to run.
+        foreach (var one in RandomPick.Each(card))
+        {
+            if (info.Gap?.Invoke(one) is { } gap) return gap;
+        }
         return info.Condition && !info.BlankOk && string.IsNullOrWhiteSpace(card.Value) ? "value" : null;
     }
 
@@ -95,7 +102,7 @@ public static class Catalog
                 if (gap is not null) list.Add($"{Key(section, i)} needs a {gap}");
                 if (cards[i].Type == CardType.Chance && cards[i].WaitMs <= 0 && Chances.Alone(flow, section))
                     list.Add($"{Key(section, i)} needs a Roll Again time, as no other card sets it off");
-                if (reactive && cards[i].Type == CardType.Command && IsCombatCommand(cards[i].Value))
+                if (reactive && cards[i].Type == CardType.Command && RandomPick.Each(cards[i]).Any(c => IsCombatCommand(c.Value)))
                     list.Add($"{Key(section, i)} uses an action or macro, which a flow that reacts to play, people, or places holds off on");
                 if (reactive && cards[i].Type == CardType.PluginCall && IsCombatPlugin(cards[i].Value))
                     list.Add($"{Key(section, i)} calls a combat plugin, which a flow that reacts to play, people, or places holds off on");
@@ -108,6 +115,8 @@ public static class Catalog
     {
         var info = CardTable.Find(card.Type);
         var text = (card.Not ? "Not " : string.Empty) + (info?.Chip?.Invoke(card) ?? info?.Label ?? card.Type);
+        if (RandomPick.Can(card) && SavedLists.NameOf(card) is { Length: > 0 } list) text = $"{info!.Label}: {list}";
+        else if (RandomPick.On(card)) text += $", or {RandomPick.Pool(card).Count - 1} more";
         return card.Keep && CardType.IsSlotted(card) ? text + " (Keep)" : text;
     }
 

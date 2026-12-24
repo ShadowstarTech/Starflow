@@ -161,6 +161,10 @@ public sealed class Card
     public string Pick { get; set; } = string.Empty;
     // How often this one is picked next to the others in its group, 1 to 10.
     public int Weight { get; set; } = 1;
+    // Do and After: other values next to this card's own. One of them all is used each time.
+    public List<string> More { get; set; } = [];
+    // The saved list this card's values come from, or blank. The values are on the card too.
+    public string ListId { get; set; } = string.Empty;
     // A short description you write. The card shows it in place of its label.
     public string Note { get; set; } = string.Empty;
 
@@ -169,8 +173,16 @@ public sealed class Card
     // The same card again, as a card of its own.
     public Card Copy()
     {
-        var card = (Card)MemberwiseClone();
+        var card = Same();
         card.Id = Guid.NewGuid().ToString("N");
+        return card;
+    }
+
+    // A second object for the same card, id and all.
+    internal Card Same()
+    {
+        var card = (Card)MemberwiseClone();
+        card.More = [.. More ?? []];
         return card;
     }
 

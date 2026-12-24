@@ -43,8 +43,12 @@ public static class Share
             if (!TryRead(One(flow), out var copy, out _)) continue;
             foreach (var card in copy[0].Cards)
             {
+                // The values are on the card. The list they came from is yours.
+                card.ListId = string.Empty;
+                if (!RandomPick.Can(card)) card.More = [];
                 if (!Sounds.HasPath(card) && (card.Type != CardType.Webhook || string.IsNullOrWhiteSpace(card.Value))) continue;
                 card.Value = string.Empty;
+                card.More = [];
                 blanked++;
             }
             list.Add(copy[0]);
@@ -128,6 +132,8 @@ public static class Share
             {
                 if (string.IsNullOrWhiteSpace(card.Id)) card.Id = Guid.NewGuid().ToString("N");
                 if (card.Repeat <= 0) card.Repeat = 1;
+                card.More ??= [];
+                card.ListId ??= string.Empty;
             }
         }
         return true;

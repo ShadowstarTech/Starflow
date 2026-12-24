@@ -169,23 +169,26 @@ public sealed partial class MainWindow
         EditList(cfg, card, new ListSpec("Pick From", GameData.Plain(thing.OwnedNames()), "Search yours") { Blank = "Nothing picked, so any of yours can come out." });
     }
 
-    private static void EditPlayerAction(Configuration cfg, FlowItem flow, Card card, World here)
+    private void EditPlayerAction(Configuration cfg, FlowItem flow, Card card, World here)
     {
         var key = PlayerActs.Key(card);
-        Choice(cfg, "Action", PlayerActs.Keys, PlayerActs.Names, v => { card.Option = v; card.Value = string.Empty; }, key);
+        Choice(cfg, "Action", PlayerActs.Keys, PlayerActs.Names, v => { card.Option = v; card.Value = string.Empty; RandomPick.Off(card); }, key);
         Choice(cfg, "Who", PlayerActs.WhoKeys, PlayerActs.WhoNames, v => card.Extra = v, PlayerActs.Who(card));
         switch (key)
         {
             case "emote":
-                Text(cfg, "Emote", v => card.Value = v, card.Value, "Wave");
-                Pick(cfg, "All Emotes", EmoteWatch.Names(), v => card.Value = v);
+                EditNames(cfg, card, new ListSpec("Emotes", GameData.Plain(EmoteWatch.Names()), "Search: wave, bow, dance..."), () =>
+                {
+                    Text(cfg, "Emote", v => card.Value = v, card.Value, "Wave");
+                    Pick(cfg, "All Emotes", EmoteWatch.Names(), v => card.Value = v);
+                });
                 break;
             case "mark":
                 Combo(cfg, "Sign", PlayerActs.Signs, v => card.Value = v, card.Value);
                 break;
             case "tell":
-                Text(cfg, "Message", v => card.Value = v, card.Value, "Hi! I'm away right now.");
-                TokenHint(card.Value, here);
+                EditText(cfg, card, "Message", "Hi! I'm away right now.");
+                TokenHint(Said(card), here);
                 break;
         }
         ImGui.TextDisabled("Now: " + (PlayerActs.Find(card, here, out var why) is { } who ? who.Name : why));

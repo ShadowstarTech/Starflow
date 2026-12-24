@@ -67,6 +67,7 @@ public sealed class Plugin : IDalamudPlugin
         Eval.PluginEvent = Bridges.Events.Last;
         Eval.EmotesWatched = () => EmoteWatch.Available;
         Eval.ZoneName = GameData.ZoneName;
+        SavedLists.NameById = id => Configuration.Lists.Find(l => l.Id == id)?.Name ?? string.Empty;
 
         mainWindow = new MainWindow(this);
         configWindow = new ConfigWindow(this);

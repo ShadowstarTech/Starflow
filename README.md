@@ -180,9 +180,9 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 
 **Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
 
-Do and After cards can run all of them, or one picked at random.
+Do and After cards can run all of them, or one picked at random. One card can also hold several texts, commands, emotes, sounds, titles, designs, or Moodles, and use one each time.
 
-Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. One card can hold a whole list, such as 40 zones, with its own any or all. Text conditions also take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
+Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. One card can hold a whole list, such as 40 zones, with its own any or all. Save a list by name to use it on other cards. Text conditions also take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
 
 </details>
 

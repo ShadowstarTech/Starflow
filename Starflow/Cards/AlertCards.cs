@@ -18,14 +18,16 @@ internal static class AlertCards
     [
         CardInfo.Do(CardType.Notice, "Chat Notice", "Text in your chat log, only for you", Group) with
         {
-            Find = "print notify message",
+            Find = "print notify message random",
+            Random = _ => true,
             Chip = c => Blank(c.Value) ? "Chat Notice" : $"Notice {c.Value.Trim()}",
             Typed = TypedText.Value,
         },
         CardInfo.Do(CardType.Toast, "Toast", "A short message over the game", Group) with
         {
             NoCharacter = c => c.Option == "corner",
-            Find = "pop-up corner notification",
+            Find = "pop-up corner notification random",
+            Random = _ => true,
             Start = c => c.Option = "normal",
             Gap = c => NeedsValue(c, "text to show"),
             Chip = c => $"Toast \"{Or(c.Value, "text")}\"",
@@ -34,7 +36,8 @@ internal static class AlertCards
         CardInfo.Do(CardType.Banner, "Banner", "Big text across the screen", Group) with
         {
             NoCharacter = _ => true,
-            Find = "full screen notification seconds",
+            Find = "full screen notification seconds random",
+            Random = _ => true,
             Start = c => { c.Option = "gold"; c.Number = 4; },
             Gap = c => NeedsValue(c, "text to show"),
             Chip = c => $"Banner \"{Or(c.Value, "text")}\"",
@@ -49,7 +52,8 @@ internal static class AlertCards
         CardInfo.Do(CardType.Sound, "Sound", "A game sound or your own file", Group) with
         {
             NoCharacter = _ => true,
-            Find = "effect play se chat ui menu wav mp3 music volume stop",
+            Find = "effect play se chat ui menu wav mp3 music volume stop random",
+            Random = c => Sounds.Kind(c) != Sounds.Stop,
             Start = c => c.Number = 1,
             Gap = Sounds.Gap,
             Chip = Sounds.Chip,
@@ -58,7 +62,8 @@ internal static class AlertCards
         CardInfo.Do(CardType.Speak, "Say Out Loud", "Reads text aloud, only for you", Group) with
         {
             NoCharacter = _ => true,
-            Find = "speech voice spoken tokens tts",
+            Find = "speech voice spoken tokens tts random",
+            Random = _ => true,
             Start = c => { c.Value = "{chatsender} sent you a tell"; c.Number = 100; },
             Gap = c => NeedsValue(c, "text to say"),
             Chip = c => $"Say \"{Or(c.Value, "text")}\"",

@@ -302,7 +302,7 @@ internal sealed class Engine
     private void KeepTitle(FlowItem flow, Card card)
     {
         Last.About = about.GetValueOrDefault(flow.Id, string.Empty);
-        try { Actions.KeepTitle(card, Last); }
+        try { Actions.KeepTitle(RandomPick.Current(card, picked, Dice), Last); }
         finally { Last.About = string.Empty; }
     }
 
@@ -480,13 +480,7 @@ internal sealed class Engine
             var times = Math.Clamp(card.Repeat <= 0 ? 1 : card.Repeat, 1, 30);
             var gap = Math.Max(0, card.WaitMs);
             world.About = AboutOf(flow);
-            var text = card.Type switch
-            {
-                CardType.Command or CardType.Notice => Tokens.Fill(card.Value, world),
-                CardType.SearchComment => ChatSender.Comment(Tokens.Fill(card.Value, world)),
-                CardType.SaveValue when SavedValues.How(card) == SaveHow.Text => $"{card.Label}, now \"{Tokens.Fill(card.Value, world)}\"",
-                _ => card.Described,
-            };
+            var text = RandomPick.On(card) ? "one of: " + string.Join(" / ", RandomPick.Each(card).Select(Say)) : Say(card);
             world.About = string.Empty;
             var repeat = times > 1 ? $"  ×{times}, {Timing.SayMs(gap)} apart" : string.Empty;
             var slot = section != Section.Do || !CardType.IsSlotted(card) ? string.Empty
@@ -502,6 +496,14 @@ internal sealed class Engine
             if (gap > 0 && card.Type == CardType.Command) at += gap;
         }
         if (i == 0) yield return $"{section} is empty.";
+
+        string Say(Card card) => card.Type switch
+        {
+            CardType.Command or CardType.Notice => Tokens.Fill(card.Value, world),
+            CardType.SearchComment => ChatSender.Comment(Tokens.Fill(card.Value, world)),
+            CardType.SaveValue when SavedValues.How(card) == SaveHow.Text => $"{card.Label}, now \"{Tokens.Fill(card.Value, world)}\"",
+            _ => card.Described,
+        };
     }
 
     public IEnumerable<string> ActiveNames()
@@ -565,17 +567,19 @@ internal sealed class Engine
 
         var run = new Run { FlowId = flow.Id, Phase = section, ReleaseAfter = releaseAfter, Slot = slot, OneShot = oneShot };
         var delay = 0;
-        foreach (var card in cards)
+        foreach (var listed in cards)
         {
-            if (card.Type == CardType.Wait)
+            if (listed.Type == CardType.Wait)
             {
-                delay += Timing.Wait(card, Dice);
+                delay += Timing.Wait(listed, Dice);
                 continue;
             }
 
             var due = Clock + TimeSpan.FromMilliseconds(delay);
-            if (card.Type != CardType.Command)
+            if (listed.Type != CardType.Command)
             {
+                // A card with several values settles on one now, so everything after this sees a plain card.
+                var card = RandomPick.Choose(listed, picked, Dice);
                 // Two writes to the same slot at the same moment are one write. The last card wins and claims once.
                 var key = SlotKey(card);
                 var last = run.Items.Count > 0 ? run.Items[^1] : null;
@@ -585,11 +589,12 @@ internal sealed class Engine
                 continue;
             }
 
-            var times = Math.Clamp(card.Repeat <= 0 ? 1 : card.Repeat, 1, 30);
-            var gap = Math.Max(0, card.WaitMs);
+            var times = Math.Clamp(listed.Repeat <= 0 ? 1 : listed.Repeat, 1, 30);
+            var gap = Math.Max(0, listed.WaitMs);
             for (var i = 0; i < times; i++)
             {
-                run.Items.Add(new Work { Due = Clock + TimeSpan.FromMilliseconds(delay), Card = card });
+                // A repeated command picks again each time.
+                run.Items.Add(new Work { Due = Clock + TimeSpan.FromMilliseconds(delay), Card = RandomPick.Choose(listed, picked, Dice) });
                 if (i < times - 1) delay += gap;
             }
             delay += gap;
@@ -825,9 +830,9 @@ internal sealed class Engine
         {
             if (flow.Id == leaving.Id || !active.Contains(flow.Id)) continue;
             Card? found = null;
-            foreach (var candidate in flow.Active(Section.Do))
+            foreach (var candidate in flow.Active(Section.Do).Where(c => !SitsOut(flow, c)).Select(c => RandomPick.Current(c, picked, Dice)))
             {
-                if (SlotKey(candidate) == key && !SitsOut(flow, candidate)) found = candidate;
+                if (SlotKey(candidate) == key) found = candidate;
             }
             if (found is not null) return (flow, found);
         }

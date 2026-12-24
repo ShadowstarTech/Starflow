@@ -12,16 +12,18 @@ public sealed partial class MainWindow
 {
     private void EditCommand(Configuration cfg, FlowItem flow, Card card, World here)
     {
-        Text(cfg, "Command", v => card.Value = v, card.Value, "/echo {zone}");
+        EditText(cfg, card, "Command", "/echo {zone}");
         if (ImGui.Button("Browse Commands...")) ImGui.OpenPopup("commands");
         Tip("Every game, emote, and plugin command.");
         CommandBrowser(cfg, card);
         EditRepeat(cfg, card);
-        if (Catalog.IsReactive(flow) && Catalog.IsCombatCommand(card.Value))
+        if (Catalog.IsReactive(flow) && RandomPick.Each(card).Any(c => Catalog.IsCombatCommand(c.Value)))
             Ui.Wrapped(Red, "A flow that reacts to combat, people, or places can't use actions or macros. Change this card to use the flow.");
-        TokenHint(card.Value, here);
+        TokenHint(Said(card), here);
 
-        var audience = GameData.Audience(card.Value);
+        // The widest one, when there are several.
+        var heard = RandomPick.Pool(card).Select(GameData.Audience).ToList();
+        var audience = Array.Find(["public", "group", "tell"], heard.Contains);
         var repeats = card.Repeat > 1 || flow.Mode == RunMode.Auto;
         if (audience == "public")
             Ui.Wrapped(Red, "This posts in a public channel other players read." + (repeats ? " It can repeat on its own, which reads as spam and can get you reported. Prefer Prompt mode, one repeat, or /echo." : " Prefer /echo for notes to yourself."));
@@ -87,8 +89,12 @@ public sealed partial class MainWindow
         {
             if (ImGui.Selectable($"{command.Command}##{command.Source}{command.Command}"))
             {
-                card.Value = command.Command + " ";
-                cfg.Save();
+                if (Many(card)) PutList(cfg, card, [.. RandomPick.Pool(card), command.Command]);
+                else
+                {
+                    card.Value = command.Command + " ";
+                    cfg.Save();
+                }
                 ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine(150);

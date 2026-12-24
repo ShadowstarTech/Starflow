@@ -6,10 +6,10 @@ namespace Starflow.Windows;
 // Editor for the Custom Title card.
 public sealed partial class MainWindow
 {
-    private static void EditTitle(Configuration cfg, Card card, World here)
+    private void EditTitle(Configuration cfg, Card card, World here)
     {
-        Text(cfg, "Title", v => card.Value = v, card.Value, "Venue Host, or {jobname}");
-        if (Tokens.Fill(card.Value, here).Trim().Length > Titles.Max) ImGui.TextColored(Amber, $"Cut to {Titles.Max} characters.");
+        EditText(cfg, card, "Title", "Venue Host, or {jobname}");
+        if (RandomPick.Pool(card).Exists(v => Tokens.Fill(v, here).Trim().Length > Titles.Max)) ImGui.TextColored(Amber, $"Cut to {Titles.Max} characters.");
 
         var (color, glow) = Titles.Colors(card.Extra);
         color = Color(cfg, "Color", color, new Vector3(1, 1, 1), c => card.Extra = Titles.Pack(c, glow));
@@ -24,7 +24,7 @@ public sealed partial class MainWindow
         ImGui.TextWrapped(honorific
             ? "Honorific shows it. Players who sync with you may see it too. When the flow stops, your own Honorific title comes back."
             : "Only you see it. It needs your own name and title to be shown in the game's Display Name Settings. The old title comes back when the flow stops.");
-        TokenHint(card.Value, here);
+        TokenHint(Said(card), here);
     }
 
     // A color that can also be left as the usual one.
