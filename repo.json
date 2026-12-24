@@ -6,7 +6,7 @@
     "Description": "Conditional setups that follow you around Eorzea. Switch game settings, commands, online status, Glamourer designs, Penumbra mods, plugin collections, and Lifestream travel by zone, duty, housing, party, job, schedule, weather, or chat. Get alerts for tells, invites, friends, and duty pops.",
     "InternalName": "Starflow",
     "AssemblyVersion": "0.0.4.2",
-    "TestingAssemblyVersion": "0.0.4.2",
+    "TestingAssemblyVersion": "0.0.4.3",
     "RepoUrl": "https://github.com/ShadowstarTech/Starflow",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
@@ -19,7 +19,7 @@
     "IconUrl": "https://raw.githubusercontent.com/ShadowstarTech/Starflow/star/images/icon.png",
     "DownloadLinkInstall": "https://github.com/ShadowstarTech/Starflow/releases/download/v0.0.4.2/Starflow.zip",
     "DownloadLinkUpdate": "https://github.com/ShadowstarTech/Starflow/releases/download/v0.0.4.2/Starflow.zip",
-    "DownloadLinkTesting": "https://github.com/ShadowstarTech/Starflow/releases/download/v0.0.4.2/Starflow.zip",
+    "DownloadLinkTesting": "https://github.com/ShadowstarTech/Starflow/releases/download/v0.0.4.3/Starflow.zip",
     "Tags": ["starflow", "flow", "triggers", "conditions", "profiles", "settings", "commands", "glamourer", "penumbra", "lifestream", "housing", "status", "alerts", "moodles"]
   }
 ]

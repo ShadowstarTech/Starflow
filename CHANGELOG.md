@@ -4,6 +4,8 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+## [0.0.4.3] - 2026-12-24
+
 - One card can hold a whole list: zones, regions, worlds, data centers, places, weather, jobs, online statuses, mounts, minions, effects, states, and game windows. Tick them, search, add a region or group with Add All, or paste a list
 - Saved Lists: name a list, such as Cozy Zones, and use it on other cards. A change on one card reaches the others
 - Pick One at Random on one card: give it several texts, commands, emotes, sounds, titles, Glamourer designs, or Moodles, and it uses one each time
