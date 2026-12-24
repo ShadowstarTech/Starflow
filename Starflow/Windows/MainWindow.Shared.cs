@@ -11,6 +11,7 @@ public sealed partial class MainWindow
 {
     private string sharedPick = string.Empty;
     private string sharedMessage = string.Empty;
+    private string sharedSearch = string.Empty;
 
     private void OpenShared()
     {
@@ -40,20 +41,37 @@ public sealed partial class MainWindow
             return;
         }
 
-        foreach (var entry in entries)
+        ImGui.SetNextItemWidth(-1);
+        ImGui.InputTextWithHint("##sharedSearch", $"Search {entries.Count} flows: busy, tell, music, Moodles...", ref sharedSearch, 40);
+        var searching = sharedSearch.Trim().Length > 0;
+        var hits = SharedIndex.Search(entries, sharedSearch);
+        if (hits.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word.");
+        foreach (var group in SharedIndex.Groups)
         {
-            var picked = entry.File == sharedPick;
-            if (ImGui.Selectable($"{entry.Name}##shared:{entry.File}", picked))
-            {
-                sharedPick = picked ? string.Empty : entry.File;
-                sharedMessage = string.Empty;
-                if (!picked) SharedFlows.Fetch(entry);
-            }
-            if (entry.Description.Length > 0) Ui.Wrapped(Ui.Grey, entry.Description);
-            if (entry.Needs.Count > 0) ImGui.TextDisabled("Needs: " + string.Join(", ", entry.Needs));
-            if (picked) DrawSharedPick(cfg, entry);
-            ImGui.Spacing();
+            var inGroup = hits.FindAll(e => e.Group == group);
+            if (inGroup.Count == 0) continue;
+            // Closed at first, so the headings show what there is. A search opens them all.
+            if (searching) ImGui.TextColored(Ui.Grey, group.ToUpperInvariant());
+            else if (!ImGui.CollapsingHeader($"{group} ({inGroup.Count})###shared:{group}")) continue;
+            ImGui.Indent();
+            foreach (var entry in inGroup) DrawSharedRow(cfg, entry);
+            ImGui.Unindent();
         }
+    }
+
+    private void DrawSharedRow(Configuration cfg, SharedIndex.Entry entry)
+    {
+        var picked = entry.File == sharedPick;
+        if (ImGui.Selectable($"{entry.Name}##shared:{entry.File}", picked))
+        {
+            sharedPick = picked ? string.Empty : entry.File;
+            sharedMessage = string.Empty;
+            if (!picked) SharedFlows.Fetch(entry);
+        }
+        if (entry.Description.Length > 0) Ui.Wrapped(Ui.Grey, entry.Description);
+        if (entry.Needs.Count > 0) ImGui.TextDisabled("Needs: " + string.Join(", ", entry.Needs));
+        if (picked) DrawSharedPick(cfg, entry);
+        ImGui.Spacing();
     }
 
     private void DrawSharedPick(Configuration cfg, SharedIndex.Entry entry)
@@ -91,6 +109,8 @@ public sealed partial class MainWindow
                 var join = section == Section.When ? (flow.WhenJoin == Join.All ? " (all)" : " (any)") : string.Empty;
                 ImGui.TextDisabled($"{section}{join}: " + string.Join(" · ", cards.Select(c => c.Off ? c.Title + " (off)" : c.Title)));
             }
+            var picks = flow.Cards.Where(c => c.Off && c.Note.Trim().Length > 0).Select(c => c.Note.Trim()).Distinct().ToList();
+            if (picks.Count > 0) Ui.Wrapped(Amber, "After adding it: " + string.Join(", ", picks) + ", then switch that card on.");
             if (Catalog.IsReactive(flow) || flow.Cards.Any(c => c.Type == CardType.Chat))
                 Ui.Wrapped(Amber, "Reacts to chat, combat, or other players. Check who can set it off before turning it on.");
             var touches = flow.Cards.Where(c => c.Type is CardType.PluginSet or CardType.Collection).Select(c => c.Value)

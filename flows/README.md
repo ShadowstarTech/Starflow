@@ -19,9 +19,91 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 ## Flows
 
 <!-- FLOWS:START -->
+
+### Alerts
+
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
-| [Away in the inn](away-in-the-inn.txt) | Away status while you're in an inn room, back to online when you leave. |  | Shadowstar |
+| [Another World Banner](another-world-banner.txt) | Shows the world's name when you travel to another one. |  | Shadowstar |
+| [Commendation Total](commendation-total.txt) | Shows the commendations you just received and your new total. |  | Shadowstar |
+| [Duty Pop Alarm](duty-pop-alarm.txt) | A sound, a banner, and a flashing taskbar when your queue pops. |  | Shadowstar |
+| [Friend Is Online](friend-is-online.txt) | A pop-up when a friend or Free Company member logs in. Add names to the card to pick who. |  | Shadowstar |
+| [Hunt Called](hunt-called.txt) | A sound and a pop-up when chat mentions an S rank or a hunt train. |  | Shadowstar |
+| [Invites While in Another Window](invites-while-in-another-window.txt) | Flashes the taskbar when someone invites or asks you while the game is behind another window. |  | Shadowstar |
+| [Low HP Warning](low-hp-warning.txt) | A sound and a red message when your HP drops under 30 percent outside of duties. |  | Shadowstar |
+| [Missed Tells](missed-tells.txt) | When you come back from Away or another window, shows how many tells came in and who sent them. |  | Shadowstar |
+| [New Zone Banner](new-zone-banner.txt) | Shows the zone's name across the screen when you arrive. |  | Shadowstar |
+| [Party Member Down](party-member-down.txt) | A sound and a red message when someone in your party goes down in a duty. |  | Shadowstar |
+| [Plugins Finished](plugins-finished.txt) | Tells you when plugins that were working for you are done, such as a long crafting list. |  | Shadowstar |
+| [Ready Check Alarm](ready-check-alarm.txt) | Makes a ready check hard to miss: a sound, a banner, and a flashing taskbar. |  | Shadowstar |
+| [Still Busy Reminder](still-busy-reminder.txt) | Reminds you after 15 minutes that you're still set to Busy, because the game turns tells away while you are. |  | Shadowstar |
+| [Take a Break](take-a-break.txt) | A small reminder after two hours of play. |  | Shadowstar |
+| [Tell While in Another Window](tell-while-in-another-window.txt) | Flashes the taskbar and plays a sound when a tell comes in and the game is behind another window. |  | Shadowstar |
+| [The Party Is Full](the-party-is-full.txt) | Plays a sound when your party reaches eight people, so you can stop watching the list. |  | Shadowstar |
+| [Welcome Back](welcome-back.txt) | A banner with your name when you log in. |  | Shadowstar |
+| [You Lead the Party](you-lead-the-party.txt) | Tells you when you were just made the party leader. |  | Shadowstar |
+
+### Status
+
+| Flow | What it does | Needs | By |
+|:--|:--|:--|:--|
+| [Away in the Inn](away-in-the-inn.txt) | Away status while you're in an inn room, back to online when you leave. |  | Shadowstar |
+| [Away When You Leave the Window](away-when-you-leave-the-window.txt) | Sets you to Away after five minutes in another window, and back when you return. |  | Shadowstar |
 | [Busy Hours](busy-hours.txt) | Sets yourself busy for a specific schedule. |  | Shadowstar |
+| [Busy in Duties](busy-in-duties.txt) | Sets you to Busy in any duty, and back when you leave. |  | Shadowstar |
+| [Busy in High-End Duties](busy-in-high-end-duties.txt) | Sets you to Busy in Savage, Ultimate, Extreme, and Unreal duties only. |  | Shadowstar |
+| [Busy While Crafting](busy-while-crafting.txt) | Sets you to Busy once you've been crafting for a few seconds, and back when you stop. |  | Shadowstar |
+| [Comment Follows the Zone](comment-follows-the-zone.txt) | Keeps your search comment on where you are. |  | Shadowstar |
+| [Comment Shows Your Job](comment-shows-your-job.txt) | Puts your job and level in your search comment when you come into town. |  | Shadowstar |
+| [Looking for Party in Town](looking-for-party-in-town.txt) | Shows Looking for Party while you're in town on a combat job without a party. |  | Shadowstar |
+| [Looking to Meld in Town](looking-to-meld-in-town.txt) | Shows Looking to Meld Materia while you're in town on a crafter at level 90 or higher. |  | Shadowstar |
+| [Role-Playing at Venues](role-playing-at-venues.txt) | Shows Role-Playing in housing areas. Switch on the address card to keep it to one venue. |  | Shadowstar |
+
+### Social
+
+| Flow | What it does | Needs | By |
+|:--|:--|:--|:--|
+| [Decline Party Invites While Role-Playing](decline-party-invites-while-role-playing.txt) | Turns down party invites while your status is Role-Playing. |  | Shadowstar |
+| [Refuse Duels](refuse-duels.txt) | Turns duel requests away from the moment you log in. |  | Shadowstar |
+| [Wave Back](wave-back.txt) | Waves back when someone waves at you, once a minute at most. |  | Shadowstar |
+| [Who Used an Emote on You](who-used-an-emote-on-you.txt) | A pop-up with the emote and who used it. |  | Shadowstar |
+
+### Duties
+
+| Flow | What it does | Needs | By |
+|:--|:--|:--|:--|
+| [Duty Clock](duty-clock.txt) | Remembers when you went in, and shows it when you come out. |  | Shadowstar |
+| [Fewer Effects in Big Groups](fewer-effects-in-big-groups.txt) | Limits other people's battle effects in full parties and alliances, and puts yours back after. |  | Shadowstar |
+
+### Sound and Display
+
+| Flow | What it does | Needs | By |
+|:--|:--|:--|:--|
 | [Combat Mouse Lock](mouse-window-lock.txt) | Lock your mouse to the game window while weapon drawn. |  | Shadowstar |
+| [Fewer Effects in Crowds](fewer-effects-in-crowds.txt) | Hides other players' battle effects when 30 or more people are near you. |  | Shadowstar |
+| [Hear the Bite](hear-the-bite.txt) | Turns the music down and sound effects up while you fish. |  | Shadowstar |
+| [Mute Music While Performing](mute-music-while-performing.txt) | Mutes the background music while you play an instrument. |  | Shadowstar |
+| [Quieter in the Background](quieter-in-the-background.txt) | Turns the game down while you're in another window. |  | Shadowstar |
+| [Quieter Late at Night](quieter-late-at-night.txt) | Lowers the volume between 23:00 and 07:00, your local time. |  | Shadowstar |
+| [Save Power While Away](save-power-while-away.txt) | Lowers the frame rate while your status is Away. |  | Shadowstar |
+| [Silent Mounts](silent-mounts.txt) | Mutes the music while you ride. |  | Shadowstar |
+| [Softer Music at Home](softer-music-at-home.txt) | Turns the music down inside houses and apartments. |  | Shadowstar |
+| [Voices First in Cutscenes](voices-first-in-cutscenes.txt) | Raises voices and lowers the music during cutscenes. |  | Shadowstar |
+
+### Looks
+
+| Flow | What it does | Needs | By |
+|:--|:--|:--|:--|
+| [Battery Moodle Keeper](battery-moodle-keeper.txt) | Remembers which Moodle of a set you had on, and puts it back after a login, zone change, or world visit. | Moodles | Shadowstar |
+| [Night Outfit](night-outfit.txt) | Puts on a design from 18:00 to 06:00 Eorzea time. | Glamourer | Shadowstar |
+| [Outfit for a Job](outfit-for-a-job.txt) | Puts on a design while you're on one job. Starts with White Mage; change the job to yours. | Glamourer | Shadowstar |
+| [Rainy Day Outfit](rainy-day-outfit.txt) | Puts on a design when it rains, and your own look back when it clears. | Glamourer | Shadowstar |
+
+### Travel
+
+| Flow | What it does | Needs | By |
+|:--|:--|:--|:--|
+| [Home After Duty](home-after-duty.txt) | Asks if you want to go home once you leave a duty you completed. | Lifestream | Shadowstar |
+| [Visit Your House Weekly](visit-your-house-weekly.txt) | Asks on Sundays if you want to stop by your house, so it isn't forgotten. | Lifestream | Shadowstar |
+
 <!-- FLOWS:END -->

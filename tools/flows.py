@@ -1,8 +1,8 @@
 """Looks after the shared flows folder.
 
   python tools/flows.py show FILE     print a published flow and what to look at before approving it
-  python tools/flows.py add FILE      add it: the code file, index.json, and the table in flows/README.md
-  python tools/flows.py table         rebuild the table from index.json (--check only compares)
+  python tools/flows.py add FILE [GROUP]   add it: the code file, index.json, and the tables in flows/README.md
+  python tools/flows.py table         rebuild the tables from index.json (--check only compares)
 
 FILE is one row from the Publish form as JSON: name, about, credit, and code.
 Each shared flow is one line in its own .txt file: the same SF1. code Starflow copies and imports.
@@ -25,11 +25,15 @@ START, END = "<!-- FLOWS:START -->", "<!-- FLOWS:END -->"
 UNPACKED_MAX = 512 * 1024
 SECTIONS = ("When", "Do", "Until", "After")
 
+# Headings in the list, in this order. SharedIndex.cs has the same names, and a test compares them.
+GROUPS = ("Alerts", "Status", "Social", "Duties", "Sound and Display", "Looks", "Travel", "More")
+
 # Card types that need another plugin. A test in Starflow.Tests holds this against the plugin's own list.
 NEEDS = {
     "glamour": "Glamourer", "glamour-revert": "Glamourer",
     "penumbra-mod": "Penumbra", "penumbra-collection": "Penumbra", "penumbra-reset": "Penumbra",
     "lifestream": "Lifestream",
+    "moodle": "Moodles", "moodle-on": "Moodles", "moodle-keep": "Moodles",
 }
 
 
@@ -75,6 +79,10 @@ def needs(flow: dict) -> list[str]:
             name = value
         elif kind in ("plugin-read", "plugin-event", "plugin-call"):
             name = value.split(".")[0]
+        elif kind == "save-value" and card.get("Number") == 2:
+            name = value.split(".")[0]
+        elif kind == "save-value" and card.get("Number") == 3:
+            name = value
         elif kind == "plugin-control":
             name = value if option in ("open-main", "open-config") else "PandorasBox" if option == "pandora-feature" else "YesAlready"
         else:
@@ -92,7 +100,7 @@ def look(flow: dict) -> list[str]:
         text = " ".join(str(card.get(k) or "") for k in ("Value", "Option", "Extra", "Note"))
         where = f"{card['Section']}: {kind}"
         # A card Publish emptied and switched off for the next player to fill in.
-        if card.get("Off") and not (value or card.get("Option") or card.get("Extra")) and (card.get("Note") or "").startswith(("Pick your own", "Write your own text", "Add your own name")):
+        if card.get("Off") and not (value or card.get("Option") or card.get("Extra")) and (card.get("Note") or "").startswith(("Pick your own", "Write your own", "Add your own")):
             continue
         if kind == "command":
             notes.append(f"{where} sends {value!r}")
@@ -102,9 +110,11 @@ def look(flow: dict) -> list[str]:
             notes.append(f"{where} {value!r}")
         elif kind == "setting":
             notes.append(f"{where} writes {value} = {card.get('Extra')}")
-        elif kind in ("chat", "emote", "nearby-name", "character"):
+        elif kind in ("chat", "emote", "nearby-name", "character", "tell", "invited", "friend"):
             notes.append(f"{where} other people can set this off, or it names someone: {text.strip()!r}")
-        elif kind in ("notice", "speak", "search-comment") and value:
+        elif kind == "answer":
+            notes.append(f"{where} answers for the player: {text.strip()!r}")
+        elif kind in ("notice", "speak", "search-comment", "toast", "banner", "save-value") and value:
             notes.append(f"{where} typed text: {value!r}")
         if card.get("Note"):
             notes.append(f"{where} note: {card['Note']!r}")
@@ -141,6 +151,8 @@ def read_index() -> list[dict]:
     for entry in entries:
         if not (FOLDER / entry["File"]).is_file():
             raise SystemExit(f"flows/index.json lists {entry['File']}, which isn't in the folder.")
+        if entry.get("Group", GROUPS[-1]) not in GROUPS:
+            raise SystemExit(f"{entry['File']} is under {entry['Group']!r}. Pick one of: {', '.join(GROUPS)}.")
     return entries
 
 
@@ -156,9 +168,16 @@ def safe(text: str) -> str:
 
 
 def table(check: bool = False) -> int:
-    rows = ["| Flow | What it does | Needs | By |", "|:--|:--|:--|:--|"]
-    for e in sorted(read_index(), key=lambda e: e["Name"].lower()):
-        rows.append(f"| [{safe(e['Name'])}]({e['File']}) | {safe(e.get('Description', ''))} | {safe(', '.join(e.get('Needs') or []))} | {safe(e.get('Author', ''))} |")
+    rows = []
+    entries = sorted(read_index(), key=lambda e: e["Name"].lower())
+    for group in GROUPS:
+        inside = [e for e in entries if e.get("Group", GROUPS[-1]) == group]
+        if not inside:
+            continue
+        rows += ["", f"### {group}", "", "| Flow | What it does | Needs | By |", "|:--|:--|:--|:--|"]
+        for e in inside:
+            rows.append(f"| [{safe(e['Name'])}]({e['File']}) | {safe(e.get('Description', ''))} | {safe(', '.join(e.get('Needs') or []))} | {safe(e.get('Author', ''))} |")
+    rows.append("")
     path = FOLDER / "README.md"
     before = path.read_text(encoding="utf-8")
     if START not in before or END not in before:
@@ -176,7 +195,9 @@ def table(check: bool = False) -> int:
     return 0
 
 
-def add(path: str) -> int:
+def add(path: str, group: str = GROUPS[-1]) -> int:
+    if group not in GROUPS:
+        raise SystemExit(f"Pick one of: {', '.join(GROUPS)}.")
     sent, flow = load(path)
     entries = read_index()
     plain = unicodedata.normalize("NFKD", sent["name"]).encode("ascii", "ignore").decode()
@@ -188,7 +209,7 @@ def add(path: str) -> int:
 
     flow.update(Id=uuid.uuid4().hex, Name=sent["name"], Notes=sent["about"], Folder="", Enabled=False)
     (FOLDER / name).write_text(pack(flow) + "\n", encoding="utf-8", newline="\n")
-    entries.append({"File": name, "Name": sent["name"], "Description": sent["about"], "Needs": needs(flow), "Author": sent.get("credit") or "A player"})
+    entries.append({"File": name, "Name": sent["name"], "Description": sent["about"], "Needs": needs(flow), "Author": sent.get("credit") or "A player", "Group": group})
     write_index(entries)
     print(f"Added flows/{name}")
     table()
@@ -200,8 +221,10 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     args = sys.argv[1:]
-    if len(args) == 2 and args[0] in ("show", "add"):
-        return {"show": show, "add": add}[args[0]](args[1])
+    if len(args) == 2 and args[0] == "show":
+        return show(args[1])
+    if len(args) in (2, 3) and args[0] == "add":
+        return add(*args[1:])
     if args and args[0] == "table":
         return table("--check" in args)
     print(__doc__)

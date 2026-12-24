@@ -88,8 +88,8 @@ public sealed partial class MainWindow
         Next(120 + ImGui.CalcTextSize("Hold").X + 8);
         var hold = flow.HoldSec;
         ImGui.SetNextItemWidth(Field("Hold", 120));
-        if (ImGui.SliderFloat("Hold", ref hold, 0, 30, "%.1f s")) { flow.HoldSec = hold; cfg.Save(); }
-        Ui.Tip("When must stay true this long before Do runs.");
+        if (ImGui.DragFloat("Hold", ref hold, 0.5f, 0, 7200, "%.1f s")) { flow.HoldSec = System.Math.Clamp(hold, 0, 7200); cfg.Save(); }
+        Ui.Tip("When must stay true this long before Do runs. Drag, or double-click to type. 900 is 15 minutes.");
 
         var quiet = flow.IgnoreQuiet ? 1 : 0;
         string[] quiets = ["Use Quiet Options", "Ignore Quiet Options"];

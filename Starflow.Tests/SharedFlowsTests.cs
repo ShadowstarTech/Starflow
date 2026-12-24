@@ -18,6 +18,84 @@ public class SharedFlowsTests
         Assert.EndsWith("/flows/b.json", list[1].Url);
     }
 
+    [Fact]
+    public void SearchAndHeadings()
+    {
+        const string json = """
+        [ { "File": "a.txt", "Name": "Busy in Duties", "Group": "status" }, { "File": "b.txt", "Name": "Keeper", "Needs": ["Moodles"], "Group": "Something New" }, { "File": "c.txt", "Name": "Wave", "Description": "Waves back" } ]
+        """;
+        var list = SharedIndex.Parse(json);
+        Assert.Equal(["Status", "More", "More"], list.Select(e => e.Group));
+        Assert.Equal(["Keeper"], SharedIndex.Search(list, "moodles").Select(e => e.Name));
+        Assert.Equal(["Wave"], SharedIndex.Search(list, "back wave").Select(e => e.Name));
+        Assert.Equal(3, SharedIndex.Search(list, "  ").Count);
+        Assert.Empty(SharedIndex.Search(list, "duties moodles"));
+    }
+
+    private static FlowItem Shared(string file)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "flows"))) dir = dir.Parent;
+        Assert.True(Share.TryRead(File.ReadAllText(Path.Combine(dir!.FullName, "flows", file + ".txt")), out var flows, out _));
+        return flows[0];
+    }
+
+    private static World Now(string states = "", string places = "", string status = "", string duty = "", string weather = "",
+        string role = "", int level = 0, int party = 0, int nearby = 0, bool alliance = false, int missed = 0, Moment? moment = null, ChatLine? chat = null) => new()
+    {
+        LoggedIn = true, States = Set(states), Places = Set(places), OnlineStatus = status, DutyName = duty, Weather = weather, Role = role, Level = level,
+        PartySize = party, Nearby = nearby, Alliance = alliance, MissedTells = missed, Happened = moment is null ? [] : [moment], Chat = chat is null ? [] : [chat],
+    };
+
+    private static System.Collections.Generic.HashSet<string> Set(string words) => new(words.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
+
+    // A few of the shared flows, held against a moment they are for and one they are not.
+    [Fact]
+    public void SharedFlowsStartWhenTheySay()
+    {
+        void Check(string file, World yes, World no)
+        {
+            var flow = Shared(file);
+            Assert.True(Eval.SectionMatches(flow, Section.When, yes), file + " should start");
+            Assert.False(Eval.SectionMatches(flow, Section.When, no), file + " should not start");
+        }
+        Check("busy-in-high-end-duties", Now("InDuty", duty: "AAC Heavyweight M4 (Savage)"), Now("InDuty", duty: "The Aurum Vale"));
+        Check("looking-for-party-in-town", Now(places: "Town", role: "Healer"), Now("InParty", "Town", role: "Healer"));
+        Check("looking-to-meld-in-town", Now(places: "Town", role: "Crafter", level: 100), Now(places: "Town", role: "Crafter", level: 60));
+        Check("missed-tells", Now(missed: 2, status: "Online"), Now(missed: 2, status: "Away from Keyboard"));
+        Check("missed-tells", Now(missed: 1), Now("Background", missed: 1));
+        Check("still-busy-reminder", Now(status: "Busy"), Now("InDuty", status: "Busy"));
+        Check("save-power-while-away", Now(status: "Away from Keyboard"), Now(status: "Online"));
+        Check("fewer-effects-in-big-groups", Now("InDuty", party: 8), Now("InDuty", party: 4));
+        Check("fewer-effects-in-crowds", Now(nearby: 45), Now(nearby: 12));
+        Check("rainy-day-outfit", Now(weather: "Showers"), Now(weather: "Clear Skies"));
+        Check("softer-music-at-home", Now(places: "Housing Indoor"), Now(places: "Inn Indoor"));
+        Check("role-playing-at-venues", Now(places: "Housing"), Now(places: "Town"));
+        Check("duty-pop-alarm", Now(moment: new Moment(Moments.Duty, "pop", "The Aurum Vale", 1)), Now(moment: new Moment(Moments.Duty, "completed", "The Aurum Vale", 1)));
+        Check("home-after-duty", Now(moment: new Moment(Moments.Duty, "completed", "The Aurum Vale", 90)), Now("InDuty", moment: new Moment(Moments.Duty, "completed", "The Aurum Vale", 5)));
+        Check("decline-party-invites-while-role-playing", Now(status: "Role-playing", moment: new Moment(Moments.Invited, "party", "Ada Moon", 1)), Now(status: "Online", moment: new Moment(Moments.Invited, "party", "Ada Moon", 1)));
+        Check("ready-check-alarm", Now(moment: new Moment(Moments.Invited, "ready", "", 1)), Now(moment: new Moment(Moments.Invited, "party", "", 1)));
+        Check("hunt-called", Now(chat: new ChatLine("shout", "Someone", "S rank up in Kozama'uka", 1, false)), Now(chat: new ChatLine("shout", "Someone", "ranks of players needed", 1, false)));
+        Check("hunt-called", Now(chat: new ChatLine("ls", "Someone", "Hunt train in 10", 1, false)), Now(chat: new ChatLine("say", "Someone", "Hunt train in 10", 1, false)));
+    }
+
+    // tools/flows.py keeps its own copy of the headings and of which cards need a plugin.
+    [Fact]
+    public void TheToolKnowsTheSameHeadingsAndPlugins()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tools", "flows.py"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var tool = File.ReadAllText(Path.Combine(dir!.FullName, "tools", "flows.py"));
+        Assert.Contains("GROUPS = (" + string.Join(", ", SharedIndex.Groups.Select(g => $"\"{g}\"")) + ")", tool);
+        foreach (var info in CardTable.All)
+        {
+            // Cards whose plugin depends on what is filled in are worked out in the tool, not listed.
+            if (Catalog.PluginsOf(new Card { Type = info.Type }).FirstOrDefault() is { } plugin && !info.Type.StartsWith("plugin-", StringComparison.Ordinal))
+                Assert.Contains($"\"{info.Type}\": \"{plugin}\"", tool);
+        }
+    }
+
     // Every file the index lists is in the folder and reads as flows. Runs in CI on each push.
     [Fact]
     public void RepoIndexMatchesFiles()
@@ -36,6 +114,8 @@ public class SharedFlowsTests
             var path = Path.Combine(folder, entry.File);
             Assert.True(File.Exists(path), entry.File);
             Assert.True(Share.TryRead(File.ReadAllText(path), out var flows, out var error), entry.File + ": " + error);
+            Assert.All(flows, f => Assert.All(f.Cards, c => Assert.NotNull(CardTable.Find(c.Type))));
+            Assert.All(flows, f => Assert.False(f.Enabled));
             Assert.All(flows, f => Assert.Empty(Catalog.Missing(f)));
             Assert.StartsWith(Share.CodePrefix, File.ReadAllText(path));
             Assert.All(flows, f => Assert.Empty(PublishForm.Private(f)));
