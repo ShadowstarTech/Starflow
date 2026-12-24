@@ -35,11 +35,10 @@ public sealed partial class MainWindow
                 return true;
             case CardType.Effect:
                 Choice(cfg, "On", EffectWhoKeys, EffectWhoNames, v => card.Extra = v, card.Extra);
-                MatchText(cfg, "Effect", v => card.Value = v, card.Value, "Weakness | Brink of Death | /regex/");
                 var seen = here.Me.Effects.Concat(here.TargetUnit.Effects).Concat(here.Party.SelectMany(p => p.Effects))
                     .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
-                Pick(cfg, "Effects Now", seen, v => card.Value = AddWord(card.Value, v));
-                ImGui.TextDisabled("Names as the game shows them. Any of the | words matches.");
+                EditList(cfg, card, new ListSpec("Effects", GameData.Effects(), "Search: weakness, well fed...")
+                    { CanAll = true, Here = Named([.. seen]), HereLabel = "On Someone Now", Typed = "Weakness | Brink of Death | /regex/" });
                 return true;
             case CardType.Enmity:
                 Text(cfg, "Enemies", v => card.Value = v, card.Value, ">=1  =0  >=3");

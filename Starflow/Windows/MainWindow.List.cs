@@ -60,8 +60,8 @@ public sealed partial class MainWindow
 
         ImGui.Separator();
         ImGui.BeginChild("tree", Vector2.Zero, false);
-        ImGui.TextDisabled("Drag flows and folders onto a folder. Right-click a folder to rename it.");
         ImGui.Selectable("All Flows (Top Level)##root", false);
+        Tip("Drag a flow or folder onto a folder to move it there, or here for the top level.\nRight-click a folder to rename it, add one inside, or remove it.");
         DropTarget(cfg, string.Empty);
         DrawFolder(cfg, string.Empty, AllFolders(cfg));
         ImGui.EndChild();
@@ -108,7 +108,7 @@ public sealed partial class MainWindow
         }
         ImGui.TextDisabled(folder);
         ImGui.SetNextItemWidth(180);
-        ImGui.InputText("##rename", ref renameText, 60);
+        ImGui.InputTextWithHint("##rename", "Folder name", ref renameText, 60);
         ImGui.SameLine();
         if (ImGui.Button("Rename") && Folders.Clean(renameText).Length > 0 && !renameText.Contains('/'))
         {

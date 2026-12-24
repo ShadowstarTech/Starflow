@@ -23,7 +23,7 @@ public sealed partial class MainWindow
             2 => "Paste StatusShift rule JSON, its whole config, or an SS1. code. Rules come in off.",
             _ => "Paste an SF1. share code, one flow as JSON, or a list. They come in off.",
         });
-        ImGui.InputTextMultiline("##import", ref importText, 64000, new Vector2(-1, 160));
+        Ui.Paragraph("##import", "Paste it here, or use the button below.", ref importText, 64000, new Vector2(-1, 160));
         var paste = ImGui.Button("Paste and Import");
         Ui.Tip("Takes what you last copied. A share code or JSON is spotted on its own.");
         if (paste)

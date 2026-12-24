@@ -13,32 +13,33 @@ internal static class YouCards
         CardInfo.When(CardType.State, "State", "Combat, GPose, build mode, and more", Group) with
         {
             Find = "mode duty party leader targeted afk",
-            Start = c => c.Value = "InDuty",
-            Match = (w, _, v) => w.Has(v),
-            About = (w, c) => c.Value.Trim().Equals("Targeted", System.StringComparison.OrdinalIgnoreCase) && w.Targeters.Count > 0 ? w.Targeters[0] : null,
-            Chip = c => StateTable.Label(Or(c.Value, "State")),
+            Gap = c => NeedsValue(c, "state"),
+            Match = Eval.States,
+            About = (w, c) => Eval.AnyWord("Targeted", c.Value) && w.Targeters.Count > 0 ? w.Targeters[0] : null,
+            Chip = c => Blank(c.Value) ? "State" : ValueList.Say(c.Value, c.All, StateTable.Label) + (Eval.Words(c.Value).Length > 3 ? " States" : string.Empty),
             Now = (w, _) => w.States.Count == 0 ? "nothing special" : string.Join(", ", w.States.Select(StateTable.Label).Order()),
         },
         CardInfo.When(CardType.GameWindow, "Game Window", "Inventory, map, Party Finder, and more", Group) with
         {
             Find = "open opened closed ui addon menu market board shop retainer pf mail",
             Reactive = true,
-            Match = (w, _, v) => WindowTable.Open(w.Windows, v),
+            Match = Eval.Windows,
             Gap = c => NeedsValue(c, "window"),
-            Chip = c => Eval.Words(c.Value) is { Length: > 0 } names ? $"{string.Join(" or ", names)} Open" : "Game Window Open",
+            Chip = c => Eval.Words(c.Value) is not { Length: > 0 } names ? "Game Window Open"
+                : names.Length > 3 ? $"{ValueList.Say(c.Value, c.All)} Windows Open" : $"{string.Join(c.All ? " and " : " or ", names)} Open",
             Now = (w, _) => WindowTable.OpenNow(w.Windows) is { Count: > 0 } open ? "open: " + string.Join(", ", open) : "no windows open",
         },
         CardInfo.When(CardType.Job, "Job", "One or more jobs", Group) with
         {
             Match = (w, _, v) => Eval.Job(w, v),
-            Chip = c => $"Job {Or(c.Value, "abbr")}",
+            Chip = c => Listed("Job", c, "abbr"),
             Now = (w, _) => $"{w.JobName} ({w.JobAbbr}), level {w.Level}",
         },
         CardInfo.When(CardType.Role, "Role", "One or more roles", Group) with
         {
             Start = c => c.Value = "DPS",
             Match = (w, _, v) => Eval.AnyWord(w.Role, v),
-            Chip = c => $"Role {Or(c.Value, "role")}",
+            Chip = c => Listed("Role", c, "role"),
             Now = (w, _) => w.Role,
         },
         CardInfo.When(CardType.Level, "Level", "Above, below, or at a level", Group) with
@@ -83,7 +84,7 @@ internal static class YouCards
             Start = c => c.Value = "any",
             BlankOk = true,
             Match = (w, _, v) => Eval.Mount(w, v),
-            Chip = c => $"Mount {Or(c.Value, "any")}",
+            Chip = c => Listed("Mount", c, "any"),
             Now = (w, _) => w.Has("Mounted") ? (w.Mount.Length > 0 ? w.Mount : "mounted") : "not mounted",
         },
         CardInfo.When(CardType.MinionOut, "Minion", "Any minion out, or one by name", Group) with
@@ -91,15 +92,15 @@ internal static class YouCards
             Start = c => c.Value = "any",
             BlankOk = true,
             Match = (w, _, v) => v.Length == 0 || v.Equals("any", System.StringComparison.OrdinalIgnoreCase) ? w.Minion.Length > 0
-                : v.Equals("none", System.StringComparison.OrdinalIgnoreCase) ? w.Minion.Length == 0 : w.Minion.Length > 0 && Match.AnyTerm(w.Minion, v),
-            Chip = c => $"Minion {Or(c.Value, "any")}",
+                : v.Equals("none", System.StringComparison.OrdinalIgnoreCase) ? w.Minion.Length == 0 : w.Minion.Length > 0 && Match.AnyOf(w.Minion, v),
+            Chip = c => Listed("Minion", c, "any"),
             Now = (w, _) => w.Minion.Length > 0 ? w.Minion : "no minion out",
         },
         CardInfo.When(CardType.Status, "Online Status", "The status shown on your name", Group) with
         {
-            Start = c => c.Value = "Busy",
+            Gap = c => NeedsValue(c, "status"),
             Match = (w, _, v) => Eval.Status(w, v),
-            Chip = c => $"Status {Or(c.Value, "name")}",
+            Chip = c => Listed("Status", c, "name"),
             Now = (w, _) => w.OnlineStatus,
         },
         CardInfo.When(CardType.Target, "Target", "None, any, player, NPC, or a name", Group) with

@@ -6,7 +6,7 @@ using Lumina.Excel.Sheets;
 namespace Starflow;
 
 // Lists read from the game's sheets once, for the pickers.
-internal static class GameData
+internal static partial class GameData
 {
     public sealed record JobRow(string Abbr, string Name, string Role);
 

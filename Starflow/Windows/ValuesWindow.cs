@@ -87,7 +87,7 @@ public sealed class ValuesWindow : Window
             {
                 var text = value.Value;
                 ImGui.SetNextItemWidth(-1);
-                if (ImGui.InputText("##text", ref text, 1000)) (value.Value, value.At, value.By) = (text, DateTime.UtcNow, string.Empty);
+                if (ImGui.InputTextWithHint("##text", "blank", ref text, 1000)) (value.Value, value.At, value.By) = (text, DateTime.UtcNow, string.Empty);
                 if (ImGui.IsItemDeactivatedAfterEdit()) cfg.Save();
             }
             ImGui.TableNextColumn();

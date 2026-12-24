@@ -22,22 +22,22 @@ internal static class WhereCards
         },
         CardInfo.When(CardType.Place, "Place", "Town, inn, dungeon, field", Group) with
         {
-            Start = c => c.Value = "Town",
-            Match = (w, _, v) => w.Places.Contains(v) || w.Has(v),
-            Chip = c => $"Place {Spaced(Or(c.Value, "place"))}",
+            Gap = c => NeedsValue(c, "place"),
+            Match = (w, _, v) => Eval.Words(v).Any(p => w.Places.Contains(p) || w.Has(p)),
+            Chip = c => Listed("Place", c, "place", Spaced),
             Now = (w, _) => string.Join(", ", w.Places.OrderBy(s => s).Select(Spaced)) is { Length: > 0 } p ? p : "Overworld",
         },
-        CardInfo.When(CardType.Zone, "Zone", "A zone, by name", Group) with
+        CardInfo.When(CardType.Zone, "Zone", "One zone, or a list of them", Group) with
         {
             Find = "id place",
             Match = (w, _, v) => Eval.Zone(w, v),
-            Chip = c => $"Zone {Or(c.Value, "name")}",
+            Chip = c => Listed("Zone", c, "name", Eval.ZoneLabel),
             Now = (w, _) => $"{w.TerritoryName} (#{w.TerritoryId})",
         },
         CardInfo.When(CardType.Region, "Region", "A region, by name", Group) with
         {
-            Match = (w, _, v) => Match.AnyTerm(w.RegionName, v),
-            Chip = c => $"Region {Or(c.Value, "name")}",
+            Match = (w, _, v) => Match.AnyOf(w.RegionName, v),
+            Chip = c => Listed("Region", c, "name"),
             Now = (w, _) => w.RegionName,
         },
         CardInfo.When(CardType.Housing, "Housing Address", "District, ward, plot, room", Group) with
@@ -51,8 +51,8 @@ internal static class WhereCards
         },
         CardInfo.When(CardType.World, "World", "Current or home world", Group) with
         {
-            Match = (w, _, v) => Match.AnyTerm(w.WorldName, v) || Match.AnyTerm(w.HomeWorldName, v),
-            Chip = c => $"World {Or(c.Value, "name")}",
+            Match = (w, _, v) => Match.AnyOf(w.WorldName, v) || Match.AnyOf(w.HomeWorldName, v),
+            Chip = c => Listed("World", c, "name"),
             Now = (w, _) => w.Account == "visiting" ? $"{w.WorldName} (home {w.HomeWorldName})" : w.WorldName,
             Yours = c => Blank(c.Value) ? null : "world",
         },
@@ -67,8 +67,8 @@ internal static class WhereCards
         CardInfo.When(CardType.DataCenter, "Data Center", "A data center, by name", Group) with
         {
             Find = "dc",
-            Match = (w, _, v) => Match.AnyTerm(w.DataCenterName, v),
-            Chip = c => $"Data Center {Or(c.Value, "name")}",
+            Match = (w, _, v) => Match.AnyOf(w.DataCenterName, v),
+            Chip = c => Listed("Data Center", c, "name"),
             Now = (w, _) => w.DataCenterName,
             Yours = c => Blank(c.Value) ? null : "data center",
         },
@@ -76,7 +76,7 @@ internal static class WhereCards
         {
             Find = "rain id",
             Match = (w, _, v) => Eval.Weather(w, v),
-            Chip = c => $"Weather {Or(c.Value, "name")}",
+            Chip = c => Listed("Weather", c, "name"),
             Now = (w, _) => WeatherNow(w),
         },
     ];

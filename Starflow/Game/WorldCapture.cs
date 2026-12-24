@@ -359,7 +359,7 @@ public sealed partial class World
         };
     }
 
-    private static HashSet<string> PlacesOf(uint use)
+    internal static HashSet<string> PlacesOf(uint use)
     {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         switch (use)

@@ -66,6 +66,31 @@ internal static class Ui
         return Math.Max(60, Math.Min(wanted, ImGui.GetContentRegionAvail().X - text));
     }
 
+    // A box for several lines. Unlike the one-line boxes, ImGui has no hint text for these, so it is laid over the empty box.
+    public static bool Paragraph(string id, string hint, ref string text, int max, Vector2 size, string tip = "")
+    {
+        var at = ImGui.GetCursorScreenPos();
+        var changed = ImGui.InputTextMultiline(id, ref text, max, size);
+        if (tip.Length > 0) Tip(tip);
+        if (text.Length > 0) return changed;
+        var after = ImGui.GetCursorScreenPos();
+        var box = ImGui.GetItemRectSize();
+        var pad = ImGui.GetStyle().FramePadding;
+        ImGui.SetCursorScreenPos(at + pad);
+        // A see-through layer that lets clicks go to the box under it.
+        if (ImGui.BeginChild(id + "hint", box - pad * 2, false, ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoScrollbar))
+        {
+            ImGui.PushTextWrapPos(0);
+            ImGui.TextDisabled(hint);
+            ImGui.PopTextWrapPos();
+        }
+        ImGui.EndChild();
+        // Back under the box, ending on an empty item so ImGui takes the position as used.
+        ImGui.SetCursorScreenPos(after - new Vector2(0, ImGui.GetStyle().ItemSpacing.Y));
+        ImGui.Dummy(Vector2.Zero);
+        return changed;
+    }
+
     public static void Tip(string text)
     {
         if (!ImGui.IsItemHovered()) return;

@@ -53,7 +53,7 @@ public sealed partial class MainWindow
         var changed = false;
         ImGui.TextUnformatted("Name");
         ImGui.SetNextItemWidth(-1);
-        changed |= ImGui.InputText("##publishname", ref publishName, PublishForm.NameMax);
+        changed |= ImGui.InputTextWithHint("##publishname", "Example: Mute Far Bards", ref publishName, PublishForm.NameMax);
         ImGui.TextUnformatted("What It Does");
         ImGui.SetNextItemWidth(-1);
         changed |= ImGui.InputTextWithHint("##publishabout", "The idea behind it, in a line or two.", ref publishAbout, PublishForm.AboutMax);

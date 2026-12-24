@@ -25,6 +25,8 @@ public sealed class ConfigWindow : Window
         var changed = false;
         var enabled = cfg.Enabled;
         if (ImGui.Checkbox("Enabled", ref enabled)) { cfg.Enabled = enabled; changed = true; }
+        ImGui.SameLine();
+        SavedSign.Draw(cfg);
         var notify = cfg.NotifyInChat;
         if (ImGui.Checkbox("Chat Notices", ref notify)) { cfg.NotifyInChat = notify; changed = true; }
         var open = cfg.OpenUiOnLoad;

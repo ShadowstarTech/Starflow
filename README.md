@@ -182,7 +182,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 
 Do and After cards can run all of them, or one picked at random.
 
-Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. Text conditions take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
+Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. One card can hold a whole list, such as 40 zones, with its own any or all. Text conditions also take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
 
 </details>
 

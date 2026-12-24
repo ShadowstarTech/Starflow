@@ -150,6 +150,8 @@ public sealed class Card
     public int Repeat { get; set; } = 1;
     public bool Flag { get; set; } = true;
     public bool Not { get; set; }
+    // With several values: all of them have to be true, not just one. Only for cards where that can happen.
+    public bool All { get; set; }
     public bool Permanent { get; set; }
     public bool Inherit { get; set; }
     public bool Keep { get; set; }

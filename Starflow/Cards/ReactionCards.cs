@@ -35,10 +35,10 @@ internal static class ReactionCards
             About = (w, c) => c.Extra switch
             {
                 "target" => w.People.Find(p => p.IsTarget)?.Key,
-                "party" or "party-others" => w.Party.Find(u => Eval.HasEffect(u, c.Value.Trim()))?.Name,
+                "party" or "party-others" => w.Party.Find(u => Eval.HasEffect(u, c.Value.Trim(), c.All))?.Name,
                 _ => null,
             },
-            Chip = c => $"{Who(c.Extra)}Effect {Or(c.Value, "name")}",
+            Chip = c => Listed($"{Who(c.Extra)}Effect", c, "name"),
             Now = (w, c) => (c.Extra switch
             {
                 "target" => w.TargetUnit.Effects,

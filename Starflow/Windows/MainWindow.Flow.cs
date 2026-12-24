@@ -76,39 +76,7 @@ public sealed partial class MainWindow
         }
         foreach (var line in missing) ImGui.TextColored(Amber, line);
 
-        var name = flow.Name;
-        ImGui.SetNextItemWidth(Field("Name", 220));
-        if (ImGui.InputText("Name", ref name, 80)) { flow.Name = name; cfg.Save(); }
-        Next(90 + ImGui.CalcTextSize("Priority").X + 8);
-        var priority = flow.Priority;
-        ImGui.SetNextItemWidth(Field("Priority", 90));
-        if (ImGui.InputInt("Priority", ref priority)) { flow.Priority = priority; cfg.Save(); }
-        Ui.Tip("Higher priority wins a slot two flows both want.");
-
-        var folder = flow.Folder;
-        ImGui.SetNextItemWidth(Field("Folder", 220));
-        if (ImGui.InputText("Folder", ref folder, 80)) { flow.Folder = folder; cfg.Save(); }
-        Next(120 + ImGui.CalcTextSize("Hold to Start").X + 8);
-        var hold = flow.HoldSec;
-        ImGui.SetNextItemWidth(Field("Hold to Start", 120));
-        if (Ui.Seconds("Hold to Start", ref hold, 7200, tip: "When has to stay true this long before the flow starts.")) { flow.HoldSec = hold; cfg.Save(); }
-        var linger = flow.LingerSec;
-        ImGui.SetNextItemWidth(Field("Hold to Stop", 120));
-        if (Ui.Seconds("Hold to Stop", ref linger, 7200, tip: "When has to stay false this long before the flow stops. If it comes true again in time, nothing happens.")) { flow.LingerSec = linger; cfg.Save(); }
-        Next(120 + ImGui.CalcTextSize("Cooldown").X + 8);
-        var cooldown = flow.CooldownSec;
-        ImGui.SetNextItemWidth(Field("Cooldown", 120));
-        if (Ui.Seconds("Cooldown", ref cooldown, 86400, tip: "The shortest time from one start to the next. 0 is no limit.")) { flow.CooldownSec = cooldown; cfg.Save(); }
-
-        var quiet = flow.IgnoreQuiet ? 1 : 0;
-        string[] quiets = ["Use Quiet Options", "Ignore Quiet Options"];
-        ImGui.SetNextItemWidth(Field("Quiet", 220));
-        if (Ui.Combo("Quiet", ref quiet, quiets, quiets.Length)) { flow.IgnoreQuiet = quiet == 1; cfg.Save(); }
-        Ui.Tip("Quiet Options in Settings hold flows during things like combat or cutscenes. A duty flow should ignore them.");
-
-        var notes = flow.Notes;
-        if (ImGui.InputTextMultiline("##notes", ref notes, 600, new Vector2(-1, 44))) { flow.Notes = notes; cfg.Save(); }
-        Ui.Tip("Notes. Shown when you hover the flow in the list.");
+        DrawFlowOptions(cfg, flow);
 
         ImGui.Spacing();
         var boxes = new List<(Vector2 Top, Vector2 Bottom)>();
@@ -171,4 +139,65 @@ public sealed partial class MainWindow
         Ui.Tip("Hold Shift and click. The last 20 stay under Activity, Deleted.");
         if (copyMessage.Length > 0) ImGui.TextDisabled(copyMessage);
     }
+
+    // Two columns that line up, each box with its label after it. A narrow column stacks them.
+    private static void DrawFlowOptions(Configuration cfg, FlowItem flow)
+    {
+        const float between = 14, rightBox = 100, leftMost = 190, leftLeast = 110;
+        var gap = ImGui.GetStyle().ItemInnerSpacing.X;
+        var leftLabel = Widest("Folder", "Name", "Hold to Start", "Quiet") + gap;
+        var rightLabel = Widest("Priority", "Cooldown", "Hold to Stop") + gap;
+        var avail = ImGui.GetContentRegionAvail().X;
+        var room = avail - leftLabel - rightLabel - between - rightBox;
+        var two = !Ui.Wrap || room >= leftLeast;
+        var leftBox = !Ui.Wrap ? leftMost : Math.Clamp(two ? room : avail - leftLabel, 60, leftMost);
+        var second = ImGui.GetCursorPosX() + leftBox + leftLabel + between;
+
+        Left();
+        var folder = flow.Folder;
+        if (ImGui.InputTextWithHint("Folder", "Example: Town/Housing", ref folder, 80)) { flow.Folder = folder; cfg.Save(); }
+        Ui.Tip("Where the flow sits in the list. A / puts one folder inside another.");
+        Right();
+        var priority = flow.Priority;
+        if (ImGui.InputInt("Priority", ref priority)) { flow.Priority = priority; cfg.Save(); }
+        Ui.Tip("Higher priority wins a slot two flows both want.");
+
+        Left();
+        var name = flow.Name;
+        if (ImGui.InputTextWithHint("Name", "Example: Mailbox Helper", ref name, 80)) { flow.Name = name; cfg.Save(); }
+        Ui.Tip("What the flow is called in the list, and in commands such as /fl Name.");
+        Right();
+        var cooldown = flow.CooldownSec;
+        if (Ui.Seconds("Cooldown", ref cooldown, 86400, tip: "The shortest time from one start to the next. 0 is no limit.")) { flow.CooldownSec = cooldown; cfg.Save(); }
+
+        Left();
+        var hold = flow.HoldSec;
+        if (Ui.Seconds("Hold to Start", ref hold, 7200, tip: "When has to stay true this long before the flow starts.")) { flow.HoldSec = hold; cfg.Save(); }
+        Right();
+        var linger = flow.LingerSec;
+        if (Ui.Seconds("Hold to Stop", ref linger, 7200, tip: "When has to stay false this long before the flow stops. If it comes true again in time, nothing happens.")) { flow.LingerSec = linger; cfg.Save(); }
+
+        Left();
+        var quiet = flow.IgnoreQuiet ? 1 : 0;
+        string[] quiets = ["Use Quiet Options", "Ignore Quiet Options"];
+        if (Ui.Combo("Quiet", ref quiet, quiets, quiets.Length)) { flow.IgnoreQuiet = quiet == 1; cfg.Save(); }
+        Ui.Tip("Quiet Options in Settings hold flows during things like combat or cutscenes. A duty flow should ignore them.");
+
+        var notes = flow.Notes;
+        if (Ui.Paragraph("##notes", "Notes: what this flow is for", ref notes, 600, new Vector2(-1, 44), "Shown when you hover the flow in the list.")) { flow.Notes = notes; cfg.Save(); }
+
+        void Left() => ImGui.SetNextItemWidth(leftBox);
+
+        void Right()
+        {
+            if (two)
+            {
+                ImGui.SameLine();
+                ImGui.SetCursorPosX(second);
+            }
+            ImGui.SetNextItemWidth(two ? rightBox : leftBox);
+        }
+    }
+
+    private static float Widest(params string[] labels) => labels.Max(l => ImGui.CalcTextSize(l).X);
 }

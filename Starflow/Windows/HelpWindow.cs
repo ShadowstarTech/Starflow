@@ -59,12 +59,16 @@ public sealed class HelpWindow : Window
             Para("Chance, a When card, is true some of the time. It rolls once each time the other cards come true. A Wait can take a random length between two times.");
             Para("Hold to Start: When must stay true this long before Do runs. Hold to Stop: When must stay false this long before the flow stops, so a short change does nothing. Cooldown leaves time between one start and the next.");
             Para("A Wait card only delays the next card. When and Until are checked the whole time. If the flow stops during a Wait in Do, the rest of Do is dropped. If When comes true again during a Wait in After, the rest of After is dropped and nothing is put back.");
+            Para("Changes save on their own. The sign at the top says Saved once the file has been written and checked. Not Saved means Starflow is still trying; hover it for the reason, or click it to try right away.");
             Para("Dry run lists each stage, Do, After, and Revert, with timings. Why says in one line why a flow is on or off, then shows every condition.");
             ImGui.EndTabItem();
         }
         if (ImGui.BeginTabItem("Matching"))
         {
-            Para("Text fields such as zone, region, duty, world, weather, mount, nearby name, target name, status, and job match in two ways.");
+            Bullet("Lists", "One card can hold many zones, worlds, jobs, weathers, effects, states, or windows. Tick them, add a whole region with Add All, or use Paste a List. A ticked zone matches its whole name, so Mist is only Mist.");
+            Bullet("Any or All", "A list is true when any one of them is. States, effects, and windows can also ask for all of them at once. For none of them, set the card to Not.");
+            ImGui.Separator();
+            Para("Typed text matches in two ways. On cards with a list, it's under Type It Instead.");
             Bullet("Words", "Split on |. Any word that appears in the value matches, without case. Limsa | Gridania matches either city.");
             Bullet("Regex", "Write /pattern/ or re:pattern. Matched without case. The | inside a pattern is the regex 'or'.");
             ImGui.Separator();

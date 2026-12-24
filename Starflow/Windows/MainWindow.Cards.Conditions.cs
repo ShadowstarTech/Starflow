@@ -23,39 +23,6 @@ public sealed partial class MainWindow
         if (again) ImGui.TextWrapped("Each roll replaces the one before, so a miss can stop a flow that is on.");
     }
 
-    private void EditJobs(Configuration cfg, Card card, World here)
-    {
-        MatchText(cfg, "Jobs", v => card.Value = v, card.Value, "WHM | SCH, names, or /regex/");
-        if (here.JobAbbr.Length > 0 && Ui.Current($"{here.JobName} ({here.JobAbbr})", id: "job"))
-        {
-            card.Value = AddWord(card.Value, here.JobAbbr);
-            cfg.Save();
-        }
-        ImGui.TextDisabled("True when you are any of the ticked jobs.");
-        var picked = Words(card.Value);
-        var changed = false;
-        foreach (var role in GameData.RoleOrder)
-        {
-            var jobs = GameData.Jobs().Where(j => j.Role == role).ToList();
-            if (jobs.Count == 0) continue;
-            if (!ImGui.TreeNodeEx(role + "##jobs", ImGuiTreeNodeFlags.DefaultOpen)) continue;
-            var col = 0;
-            foreach (var job in jobs)
-            {
-                var on = picked.Contains(job.Abbr);
-                var jobLabel = $"{job.Abbr}  {job.Name}";
-                if (col++ > 0) Ui.Next(Ui.CheckWidth(jobLabel));
-                if (ImGui.Checkbox($"{jobLabel}##{job.Abbr}", ref on))
-                {
-                    if (on) picked.Add(job.Abbr); else picked.Remove(job.Abbr);
-                    changed = true;
-                }
-            }
-            ImGui.TreePop();
-        }
-        if (changed) { card.Value = string.Join('|', picked); cfg.Save(); }
-    }
-
     private static void EditRoles(Configuration cfg, Card card, World here)
     {
         var picked = Words(card.Value);
@@ -151,8 +118,8 @@ public sealed partial class MainWindow
         }
         if (kind == "once")
         {
-            changed |= ImGui.InputText("From Date", ref from, 10);
-            changed |= ImGui.InputText("To Date", ref to, 10);
+            changed |= ImGui.InputTextWithHint("From Date", "2026-12-24", ref from, 10);
+            changed |= ImGui.InputTextWithHint("To Date", "2026-12-26", ref to, 10);
         }
         if (kind != "always")
         {

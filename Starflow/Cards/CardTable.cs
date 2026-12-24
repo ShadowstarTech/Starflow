@@ -23,6 +23,16 @@ public static class CardTable
 
     internal static bool Blank(string? value) => string.IsNullOrWhiteSpace(value);
 
+    // "Zone Mist", "Zone: Mist, The Goblet", or "Zone: Any of 12".
+    internal static string Listed(string head, Card card, string blank, Func<string, string>? name = null) => ValueList.Parts(card.Value).Count switch
+    {
+        0 => $"{head} {blank}",
+        1 => $"{head} {ValueList.Say(card.Value, card.All, name)}",
+        _ => $"{head}: {ValueList.Say(card.Value, card.All, name)}",
+    };
+
+    internal static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+
     internal static string? NeedsValue(Card card, string what) => Blank(card.Value) ? what : null;
 
     internal static int Seconds(Card card, int usual = 5) => card.Number > 0 ? card.Number : usual;

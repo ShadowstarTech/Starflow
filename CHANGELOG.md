@@ -4,6 +4,13 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- One card can hold a whole list: zones, regions, worlds, data centers, places, weather, jobs, online statuses, mounts, minions, effects, states, and game windows. Tick them, search, add a region or group with Add All, or paste a list
+- State, Effect, and Game Window lists can ask for any of them or all of them
+- A ticked zone matches its whole name, so Mist no longer matches a private house in Mist. Typed text still matches part of a name, and existing cards work as before
+- A Saved sign at the top shows Saved, Saving, or Not Saved with the reason. Settings are written once you stop typing, checked on disk, and tried again if that fails
+- The flow options are tidier: Folder and Priority, Name and Cooldown, and Hold to Start next to Hold to Stop
+- Empty boxes show an example or say what they are for
+
 ## [0.0.4.2] - 2026-12-24
 
 - New Do cards: Custom Title, Mount, and Fashion Accessory. The Sound card also plays the game's menu sounds and your own files

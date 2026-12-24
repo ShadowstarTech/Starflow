@@ -57,10 +57,33 @@ public sealed class Configuration : IPluginConfiguration
     // Goes up with every save, so the main window knows when to look for a change to undo.
     internal int Revision { get; private set; }
 
+    // A mark that changes with every write, so the file can be checked afterwards.
+    public long SaveStamp { get; set; }
+
+    internal SaveKeeper Saver { get; }
+
+    public Configuration() => Saver = new SaveKeeper(WriteFile, CheckFile);
+
+    // The change counts right away. The file is written a moment later, by Saver.
     public void Save()
     {
         Revision++;
+        Saver.Changed(SaveKeeper.Now);
+    }
+
+    private void WriteFile(long mark)
+    {
+        SaveStamp = mark;
         Plugin.PluginInterface.SavePluginConfig(this);
+    }
+
+    private static string? CheckFile(long mark)
+    {
+        var file = Plugin.PluginInterface.ConfigFile.FullName;
+        if (!System.IO.File.Exists(file)) return "The settings file isn't there.";
+        var text = System.IO.File.ReadAllText(file);
+        return System.Text.RegularExpressions.Regex.IsMatch(text, $"\"{nameof(SaveStamp)}\"\\s*:\\s*{mark}\\b") && text.TrimEnd().EndsWith('}')
+            ? null : "The settings file on disk is older than your changes.";
     }
 
     // Loads the saved settings. On the first run after the rename, brings over flows saved under the

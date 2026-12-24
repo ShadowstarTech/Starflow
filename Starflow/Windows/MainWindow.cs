@@ -65,6 +65,8 @@ public sealed partial class MainWindow : Window
         ImGui.SameLine();
         DrawUndo(cfg);
         ImGui.SameLine();
+        SavedSign.Draw(cfg);
+        ImGui.SameLine();
         var waiting = plugin.Engine.Waiting;
         if (waiting > 0) ImGui.PushStyleColor(ImGuiCol.Text, Amber);
         if (ImGui.Button(waiting > 0 ? $"Prompts ({waiting})###ask" : "Prompts###ask")) plugin.OpenAsk();
@@ -129,6 +131,4 @@ public sealed partial class MainWindow : Window
     private static void Next(float width) => Ui.Next(width);
 
     private static void NextButton(string label) => Ui.Next(Ui.ButtonWidth(label));
-
-    private static float Field(string label, float wanted) => Ui.Wrap ? Ui.FieldWidth(label, wanted) : wanted;
 }

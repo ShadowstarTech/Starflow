@@ -66,6 +66,7 @@ public sealed class Plugin : IDalamudPlugin
         Eval.PluginAnswer = Bridges.CardAnswer;
         Eval.PluginEvent = Bridges.Events.Last;
         Eval.EmotesWatched = () => EmoteWatch.Available;
+        Eval.ZoneName = GameData.ZoneName;
 
         mainWindow = new MainWindow(this);
         configWindow = new ConfigWindow(this);
@@ -122,6 +123,8 @@ public sealed class Plugin : IDalamudPlugin
         Framework.Update -= OnFramework;
         ClientState.TerritoryChanged -= OnTerritory;
         ClientState.Logout -= OnLogout;
+        Configuration.Saver.Flush(SaveKeeper.Now);
+        if (Configuration.Saver.State == SaveState.Failed) Log.Error("The last changes could not be saved: {Error}", Configuration.Saver.Error);
         ChatWatch.Stop();
         EmoteWatch.Stop();
         GameWatch.Stop();
@@ -162,8 +165,25 @@ public sealed class Plugin : IDalamudPlugin
     public FlowItem? Find(string name) =>
         Configuration.Flows.FirstOrDefault(f => f.Token.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    private bool saveFailed;
+
+    private void KeepSaved()
+    {
+        var saver = Configuration.Saver;
+        saver.Tick(SaveKeeper.Now);
+        var failed = saver.State == SaveState.Failed;
+        if (failed == saveFailed) return;
+        saveFailed = failed;
+        if (failed) Log.Error("Could not save the settings: {Error}", saver.Error);
+        Notify(failed ? $"Your last changes aren't saved yet: {saver.Error} Starflow keeps trying." : "Your changes are saved now.");
+    }
+
+    // Zones you've been in since Starflow loaded, newest first.
+    internal List<uint> Visited { get; } = [];
+
     private void OnFramework(IFramework _)
     {
+        KeepSaved();
         Engine.Advance(Framework.UpdateDelta);
         if (paused && pauseUntil is TimeSpan until && Engine.Clock >= until)
         {
@@ -262,8 +282,11 @@ public sealed class Plugin : IDalamudPlugin
 
     private string lastCharacter = string.Empty;
 
-    private void OnTerritory(uint _)
+    private void OnTerritory(uint zone)
     {
+        Visited.Remove(zone);
+        Visited.Insert(0, zone);
+        if (Visited.Count > 20) Visited.RemoveAt(20);
         if (!paused && leaving is null) Engine.Tick(true);
     }
 
@@ -274,6 +297,7 @@ public sealed class Plugin : IDalamudPlugin
         Engine.Reset();
         OwnedThing.Drop();
         OwnNameplate.Set(null);
+        Configuration.Saver.Flush(SaveKeeper.Now);
         leaving = Engine.Clock;
     }
 

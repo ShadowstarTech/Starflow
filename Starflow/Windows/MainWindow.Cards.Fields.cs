@@ -10,23 +10,6 @@ namespace Starflow.Windows;
 // Card editor: shared fields and pickers used by every card.
 public sealed partial class MainWindow
 {
-    private static string[] StatusNames()
-    {
-        try
-        {
-            return Plugin.DataManager.GetExcelSheet<OnlineStatus>()
-                .Select(r => r.Name.ToString())
-                .Where(n => n.Length > 0)
-                .Distinct()
-                .OrderBy(n => n)
-                .ToArray();
-        }
-        catch
-        {
-            return [];
-        }
-    }
-
     private static HashSet<string> Words(string? value) =>
         (value ?? string.Empty).Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -86,18 +69,18 @@ public sealed partial class MainWindow
         ImGui.TextDisabled(value ? on : off);
     }
 
-    private static void Text(Configuration cfg, string label, Action<string> set, string current, string hint)
+    private static void Text(Configuration cfg, string label, Action<string> set, string current, string hint, int max = 240)
     {
         var value = current ?? string.Empty;
-        if (!ImGui.InputTextWithHint(label, hint, ref value, 240)) return;
+        if (!ImGui.InputTextWithHint(label, hint, ref value, max)) return;
         set(value);
         cfg.Save();
     }
 
     // A text field that matches words or a /regex/. A pattern that does not compile shows why.
-    private static void MatchText(Configuration cfg, string label, Action<string> set, string current, string hint)
+    private static void MatchText(Configuration cfg, string label, Action<string> set, string current, string hint, int max = 240)
     {
-        Text(cfg, label, set, current, hint);
+        Text(cfg, label, set, current, hint, max);
         var error = Match.RegexError(current ?? string.Empty);
         if (error is not null) Ui.Wrapped(Red, "Regex: " + error);
         else if (Match.IsRegex(current ?? string.Empty, out _)) ImGui.TextDisabled("Regular expression, no case.");

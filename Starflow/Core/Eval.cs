@@ -14,6 +14,8 @@ public static class Eval
     public static Func<Card, string?> PluginAnswer { get; set; } = _ => null;
     public static Func<string, PluginHeard?> PluginEvent { get; set; } = _ => null;
     public static Func<bool> EmotesWatched { get; set; } = () => false;
+    // A zone's name by its number, or blank.
+    public static Func<uint, string> ZoneName { get; set; } = _ => string.Empty;
 
     public static bool CardMatches(Card card, World world)
     {
@@ -121,12 +123,43 @@ public static class Eval
         return false;
     }
 
+    // Limsa: part of a name. #129: that one zone. =129: picked from the list, so every zone with the same name as 129.
+    // The game has several copies of some zones, and names change with the game's language. The number covers both.
     internal static bool Zone(World world, string value)
     {
-        if (value.StartsWith('#'))
-            return uint.TryParse(value.AsSpan(1), out var id) && id == world.TerritoryId;
-        return Match.AnyTerm(world.TerritoryName, value) || value == world.TerritoryId.ToString();
+        if (Match.IsRegex(value, out _)) return Match.AnyTerm(world.TerritoryName, value);
+        var here = world.TerritoryName;
+        foreach (var part in ValueList.Parts(value))
+        {
+            if (uint.TryParse(part.TrimStart('#', '='), out var id) && id == world.TerritoryId) return true;
+            if (here.Length == 0 || part.StartsWith('#')) continue;
+            if (part.StartsWith('='))
+            {
+                var name = id > 0 ? ZoneName(id) : part[1..].Trim();
+                if (name.Equals(here, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            else if (here.Contains(part, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
     }
+
+    // What a zone in a list is called on the card.
+    internal static string ZoneLabel(string part)
+    {
+        if (!part.StartsWith('=')) return part;
+        var name = part[1..].Trim();
+        if (!uint.TryParse(name, out var id)) return name;
+        return ZoneName(id) is { Length: > 0 } known ? CardTable.Capital(known) : $"Zone {id}";
+    }
+
+    internal static bool States(World world, Card card, string value)
+    {
+        var words = Words(value);
+        return words.Length > 0 && (card.All ? words.All(world.Has) : words.Any(world.Has));
+    }
+
+    internal static bool Windows(World world, Card card, string value) =>
+        card.All && Words(value) is { Length: > 1 } words ? words.All(w => WindowTable.Open(world.Windows, w)) : WindowTable.Open(world.Windows, value);
 
     internal static bool Duty(World world, string value)
     {
@@ -176,7 +209,7 @@ public static class Eval
             "" or "any" => mounted,
             "none" => !mounted,
             "flying" => world.Has("Flying"),
-            _ => mounted && Match.AnyTerm(world.Mount, value),
+            _ => mounted && Match.AnyOf(world.Mount, value),
         };
     }
 
@@ -216,25 +249,24 @@ public static class Eval
         };
     }
 
-    public static bool HasEffect(Unit unit, string value) => unit.Present && HasEffect(unit.Effects, value);
+    public static bool HasEffect(Unit unit, string value, bool all = false) => unit.Present && HasEffect(unit.Effects, value, all);
 
-    public static bool HasEffect(IReadOnlyList<string> effects, string value)
+    public static bool HasEffect(IReadOnlyList<string> effects, string value, bool all = false)
     {
         if (value.Length == 0) return false;
         if (Match.IsRegex(value, out _)) return effects.Any(e => Match.AnyTerm(e, value));
-        foreach (var word in Words(value))
-        {
-            if (effects.Any(e => e.Equals(word, StringComparison.OrdinalIgnoreCase))) return true;
-        }
-        return false;
+        var words = Words(value);
+        return words.Length > 0 && (all ? words.All(Has) : words.Any(Has));
+
+        bool Has(string word) => effects.Any(e => e.Equals(word, StringComparison.OrdinalIgnoreCase));
     }
 
     internal static bool Effect(World world, Card card, string value) => (card.Extra.Length == 0 ? "me" : card.Extra) switch
     {
-        "target" => HasEffect(world.TargetUnit, value),
-        "party" => HasEffect(world.Me, value) || world.Party.Any(u => HasEffect(u, value)),
-        "party-others" => world.Party.Any(u => HasEffect(u, value)),
-        _ => HasEffect(world.Me, value),
+        "target" => HasEffect(world.TargetUnit, value, card.All),
+        "party" => HasEffect(world.Me, value, card.All) || world.Party.Any(u => HasEffect(u, value, card.All)),
+        "party-others" => world.Party.Any(u => HasEffect(u, value, card.All)),
+        _ => HasEffect(world.Me, value, card.All),
     };
 
     // Seconds in Number, minimum in Value (blank, 5000, or 10% of max HP), source in Option.

@@ -10,6 +10,8 @@ public sealed partial class MainWindow
 {
     private static readonly string[] CrowdWords = ["empty", "quiet", "busy", "packed"];
     private static readonly string[] CrowdNames = ["Empty", "Quiet (1 to 8)", "Busy (9 to 24)", "Packed (25 or More)"];
+    private static readonly ListItem[] MinionWords = [new("any", "Any Minion", Alone: true), new("none", "No Minion Out", Alone: true)];
+    private static readonly ListItem[] MountWords = [new("any", "Any Mount", Alone: true), new("none", "Not Mounted", Alone: true), new("flying", "Flying", Alone: true)];
     private static readonly string[] OwnedNames = ["Bring Out One at Random", "Bring Out This One", "Put It Away"];
 
     private bool EditNearCard(Configuration cfg, FlowItem flow, Card card, World here)
@@ -33,9 +35,8 @@ public sealed partial class MainWindow
                 ImGui.TextWrapped("Close to the shoreline, but not exact.");
                 return true;
             case CardType.MinionOut:
-                MatchText(cfg, "Minion", v => card.Value = v, card.Value, "any, none, a name, or /regex/");
-                if (here.Minion.Length > 0) Fill(cfg, card, here.Minion);
-                Pick(cfg, "Your Minions", OwnedThing.Minions.OwnedNames(), v => card.Value = v);
+                EditList(cfg, card, new ListSpec("Minions", [.. MinionWords, .. GameData.Plain(OwnedThing.Minions.OwnedNames())], "Search your minions")
+                    { Exact = true, Here = Named(here.Minion), Typed = "any, none, a name, or /regex/", Blank = "Nothing picked, so any minion counts." });
                 return true;
             case CardType.Minion:
                 EditOwned(cfg, card, OwnedThing.Minions, "Minion", "Wayward Hatchling");
@@ -155,13 +156,17 @@ public sealed partial class MainWindow
     }
 
     // Minions, mounts, and fashion accessories.
-    private static void EditOwned(Configuration cfg, Card card, OwnedThing thing, string label, string example)
+    private void EditOwned(Configuration cfg, Card card, OwnedThing thing, string label, string example)
     {
         Choice(cfg, "Do", OwnedPick.Keys, OwnedNames, v => card.Option = v, card.Option);
         if (card.Option == OwnedPick.Dismiss) return;
-        var one = card.Option == OwnedPick.Summon;
-        Text(cfg, one ? label : "Pick From", v => card.Value = v, card.Value, one ? example : "blank for all of yours, or Name | Other Name");
-        Pick(cfg, "Pick from Yours", thing.OwnedNames(), v => card.Value = one ? v : AddWord(card.Value, v));
+        if (card.Option == OwnedPick.Summon)
+        {
+            Text(cfg, label, v => card.Value = v, card.Value, example);
+            Pick(cfg, "Pick from Yours", thing.OwnedNames(), v => card.Value = v);
+            return;
+        }
+        EditList(cfg, card, new ListSpec("Pick From", GameData.Plain(thing.OwnedNames()), "Search yours") { Blank = "Nothing picked, so any of yours can come out." });
     }
 
     private static void EditPlayerAction(Configuration cfg, FlowItem flow, Card card, World here)

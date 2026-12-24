@@ -182,6 +182,12 @@ public static class Match
         return false;
     }
 
+    // Like AnyTerm, for lists picked from the game's own names: "=Mist" is Mist and nothing longer.
+    public static bool AnyOf(string have, string spec) => IsRegex(spec, out _) ? AnyTerm(have, spec)
+        : ValueList.Parts(spec).Exists(part => part.StartsWith('=')
+            ? part[1..].Trim().Equals(have, StringComparison.OrdinalIgnoreCase)
+            : (have ?? string.Empty).Contains(part, StringComparison.OrdinalIgnoreCase));
+
     public static bool AnyName(System.Collections.Generic.IEnumerable<string> names, string spec)
     {
         var text = (spec ?? string.Empty).Trim();

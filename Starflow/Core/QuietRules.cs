@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Starflow;
 
@@ -32,6 +33,6 @@ internal static class QuietRules
     ];
 
     private static bool WaitsFor(FlowItem flow, World world, string state) => flow.Active(Section.When).Exists(c =>
-        c.Type == CardType.State && !c.Not && StateTable.Find(c.Value) is { } mode && world.Has(mode.Key)
-        && (mode.Key == state || (state == "Occupied" && mode.Busy)));
+        c.Type == CardType.State && !c.Not && Eval.Words(c.Value).Any(v => StateTable.Find(v) is { } mode && world.Has(mode.Key)
+            && (mode.Key == state || (state == "Occupied" && mode.Busy))));
 }

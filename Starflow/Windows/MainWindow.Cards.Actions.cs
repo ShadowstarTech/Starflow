@@ -106,7 +106,7 @@ public sealed partial class MainWindow
         Text(cfg, "Content Type", v => card.Option = v, card.Option ?? string.Empty, "application/json");
         ImGui.TextUnformatted("Body");
         var body = card.Extra ?? string.Empty;
-        if (ImGui.InputTextMultiline("##body", ref body, 8000, new Vector2(-1, 140))) { card.Extra = body; cfg.Save(); }
+        if (Ui.Paragraph("##body", "{\"content\": \"In {zone} as {job}\"}", ref body, 8000, new Vector2(-1, 140))) { card.Extra = body; cfg.Save(); }
         if (ImGui.SmallButton("Discord Template")) { card.Extra = WebhookText.DiscordTemplate; card.Option = "application/json"; cfg.Save(); }
         Tip("Discord wants {\"content\": \"...\"}. Anything else that takes a POST works too; write the body it expects.");
         Ui.Next(Ui.ButtonWidth("Send Test"));

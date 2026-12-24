@@ -16,7 +16,6 @@ public sealed partial class MainWindow
     private string optionFilter = string.Empty;
     private string modFilter = string.Empty;
     private string commandFilter = string.Empty;
-    private string[]? statusNames;
     private string pickMessage = string.Empty;
     private string probeMessage = string.Empty;
 
@@ -186,9 +185,11 @@ public sealed partial class MainWindow
         var here = plugin.Engine.Last;
         switch (card.Type)
         {
-            case CardType.State: EditState(cfg, card); break;
+            case CardType.State: EditState(cfg, card, here); break;
             case CardType.GameWindow: EditGameWindow(cfg, card, here); break;
-            case CardType.Place: Combo(cfg, "Place", Catalog.Places, v => card.Value = v, card.Value); break;
+            case CardType.Place:
+                EditList(cfg, card, new ListSpec("Place", GameData.PlaceRows, "Search: town, inn, dungeon...") { Now = i => here.Places.Contains(i.Key) || here.Has(i.Key) });
+                break;
             case CardType.Duty:
                 Combo(cfg, "Kind", Catalog.Duties, v => card.Value = v, card.Value);
                 MatchText(cfg, "Or Name", v => card.Value = v, card.Value, "duty name, or /regex/");
@@ -210,16 +211,35 @@ public sealed partial class MainWindow
                 Combo(cfg, "World", Catalog.Accounts, v => card.Value = v, card.Value);
                 if (here.Account.Length > 0) Fill(cfg, card, here.Account);
                 break;
-            case CardType.Job: EditJobs(cfg, card, here); break;
-            case CardType.Zone:
-                MatchText(cfg, "Zone", v => card.Value = v, card.Value, "Limsa | #129 | /regex/");
-                Fill(cfg, card, here.TerritoryName);
-                Ui.Next(Ui.ButtonWidth("Current: id #0000"));
-                Fill(cfg, card, "#" + here.TerritoryId, "id #" + here.TerritoryId);
+            case CardType.Job:
+                EditList(cfg, card, new ListSpec("Jobs", GameData.JobRows(), "Search: WHM, bard...")
+                {
+                    Here = GameData.JobRows().Where(j => j.Key == here.JobAbbr).ToList(),
+                    Now = i => i.Key == here.JobAbbr,
+                    Typed = "WHM | SCH, names, or /regex/",
+                });
                 break;
-            case CardType.Region: MatchText(cfg, "Region", v => card.Value = v, card.Value, "La Noscea | /regex/"); Fill(cfg, card, here.RegionName); break;
-            case CardType.World: MatchText(cfg, "World", v => card.Value = v, card.Value, "World name"); Fill(cfg, card, here.WorldName); break;
-            case CardType.DataCenter: MatchText(cfg, "Data Center", v => card.Value = v, card.Value, "Name"); Fill(cfg, card, here.DataCenterName); break;
+            case CardType.Zone:
+                EditList(cfg, card, new ListSpec("Zones", GameData.Zones(), "Search: limsa, noscea, 129")
+                {
+                    Exact = true,
+                    Here = GameData.Zone(here.TerritoryId) is { } zone ? [zone] : [],
+                    Recent = plugin.Visited.Select(GameData.Zone).OfType<ListItem>().DistinctBy(z => z.Key).ToList(),
+                    Now = i => i.Label.Equals(here.TerritoryName, StringComparison.OrdinalIgnoreCase),
+                    Typed = "Limsa | #129 | /regex/",
+                    Name = Eval.ZoneLabel,
+                });
+                break;
+            case CardType.Region:
+                EditList(cfg, card, new ListSpec("Regions", GameData.Regions(), "Search: noscea, thanalan...") { Exact = true, Here = Named(here.RegionName), Typed = "La Noscea | /regex/" });
+                break;
+            case CardType.World:
+                EditList(cfg, card, new ListSpec("Worlds", GameData.Worlds(), "Search: a world or data center") { Exact = true, Here = Named(here.WorldName, here.HomeWorldName), Typed = "World name" });
+                ImGui.TextDisabled("Your home world or the one you're on.");
+                break;
+            case CardType.DataCenter:
+                EditList(cfg, card, new ListSpec("Data Centers", GameData.DataCenters(), "Search: a data center") { Exact = true, Here = Named(here.DataCenterName), Typed = "Name" });
+                break;
             case CardType.Character:
                 MatchText(cfg, "Character", v => card.Value = v, card.Value, "First Last | First Last@World");
                 if (here.CharacterKey.Length > 0) Fill(cfg, card, here.CharacterKey);
@@ -251,21 +271,14 @@ public sealed partial class MainWindow
             case CardType.Schedule: EditSchedule(cfg, card); break;
             case CardType.Chance: EditChance(cfg, flow, card); break;
             case CardType.Weather:
-                MatchText(cfg, "Weather", v => card.Value = v, card.Value, "Clear Skies | Rain | 7 | /regex/");
-                Fill(cfg, card, here.Weather);
-                Pick(cfg, "All Weathers", GameData.Weathers(), v => card.Value = v);
+                EditList(cfg, card, new ListSpec("Weather", GameData.WeatherRows(), "Search: rain, snow, clear...") { Here = Named(here.Weather), Typed = "Clear Skies | Rain | 7 | /regex/" });
                 break;
             case CardType.Mount:
-                MatchText(cfg, "Mount", v => card.Value = v, card.Value, "any, none, flying, a name, or /regex/");
-                if (here.Mount.Length > 0) Fill(cfg, card, here.Mount);
-                Pick(cfg, "Your Mounts", OwnedThing.Mounts.OwnedNames(), v => card.Value = v);
+                EditList(cfg, card, new ListSpec("Mounts", [.. MountWords, .. GameData.Plain(OwnedThing.Mounts.OwnedNames())], "Search your mounts")
+                    { Exact = true, Here = Named(here.Mount), Typed = "any, none, flying, a name, or /regex/", Blank = "Nothing picked, so any mount counts." });
                 break;
             case CardType.Status:
-                statusNames ??= StatusNames();
-                MatchText(cfg, "Status", v => card.Value = v, card.Value, "Busy | Away from Keyboard");
-                Fill(cfg, card, here.OnlineStatus);
-                Ui.Next(Ui.ButtonWidth("Names..."));
-                Pick(cfg, "Names", statusNames, v => card.Value = v);
+                EditList(cfg, card, new ListSpec("Statuses", GameData.StatusRows(), "Search: busy, camera...") { Here = Named(here.OnlineStatus), Typed = "Busy | Away from Keyboard" });
                 break;
             case CardType.Housing: EditHousing(cfg, card, here); break;
 
