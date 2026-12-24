@@ -43,6 +43,19 @@ public sealed partial class MainWindow
                 StaysTrue(cfg, card);
                 ImGui.TextDisabled("{partner} is who joined or left. To check that you are the leader, use State, Party Leader.");
                 return true;
+            case CardType.HealthChange:
+                Choice(cfg, "Who", HealthWatch.WhoKeys, HealthWatch.WhoNames, v => card.Option = Swap(card.Option, HealthWatch.WhoKeys, v), People.Pick(card.Option, HealthWatch.WhoKeys));
+                Choice(cfg, "Does", HealthWatch.WhatKeys, HealthWatch.WhatNames, v => card.Option = Swap(card.Option, HealthWatch.WhatKeys, v), People.Pick(card.Option, HealthWatch.WhatKeys));
+                if (People.Pick(card.Option, HealthWatch.WhatKeys) == "hit")
+                {
+                    var least = HealthWatch.Least(card);
+                    if (ImGui.SliderInt("At Least", ref least, HealthWatch.LeastHit, 100, "%d%% of their HP")) { card.Value = $"{least}%"; cfg.Save(); }
+                }
+                MatchText(cfg, "Names", v => card.Extra = v, card.Extra, "blank for anyone, First Last | Other Name");
+                Pick(cfg, "Around Now", here.Party.Select(u => u.Name).Concat(here.People.OrderBy(p => p.Far).Select(p => p.Name)).Distinct().ToList(), v => card.Extra = AddWord(card.Extra, v));
+                StaysTrue(cfg, card);
+                ImGui.TextDisabled("{who} is their name. A shorter time lets the next one set it off again sooner.");
+                return true;
             case CardType.Arrived:
                 Choice(cfg, "When", HappenedCards.ArrivedKeys, HappenedCards.ArrivedNames, v => card.Option = v, card.Option);
                 StaysTrue(cfg, card);

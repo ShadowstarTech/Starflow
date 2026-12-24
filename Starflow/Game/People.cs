@@ -19,6 +19,9 @@ public sealed record Person(string Name, string World, uint Id, Vector3 At, floa
     public bool Party { get; init; }
     public bool Away { get; init; }
     public bool RolePlaying { get; init; }
+    public int Hp { get; init; }
+    public int MaxHp { get; init; }
+    public bool Down => MaxHp > 0 && Hp <= 0;
 
     public string Key => World.Length == 0 ? Name : Name + "@" + World;
 }
@@ -31,8 +34,8 @@ public static class People
     public const int TightUsual = 5;
 
     // Nearby Player: Option is "what|who".
-    public static readonly string[] DoingKeys = ["any", "music", "dance", "sit", "on-me", "combat", "away", "rp"];
-    public static readonly string[] DoingNames = ["Anything", "Playing Music", "Dancing or in a Looping Emote", "Sitting or Dozing", "Targeting You", "In Combat", "Away from Keyboard", "Role-Playing"];
+    public static readonly string[] DoingKeys = ["any", "music", "dance", "sit", "on-me", "combat", "away", "rp", "down"];
+    public static readonly string[] DoingNames = ["Anything", "Playing Music", "Dancing or in a Looping Emote", "Sitting or Dozing", "Targeting You", "In Combat", "Away from Keyboard", "Role-Playing", "Knocked Out"];
     public static readonly string[] WhoKeys = ["anyone", "friends", "party", "strangers"];
     public static readonly string[] WhoNames = ["Anyone", "Friends", "Party Members", "Not a Friend or Party Member"];
 
@@ -96,6 +99,7 @@ public static class People
         "combat" => p.Fighting,
         "away" => p.Away,
         "rp" => p.RolePlaying,
+        "down" => p.Down,
         _ => true,
     };
 
@@ -144,7 +148,7 @@ public static class People
 
     public static string Line(Person p)
     {
-        var doing = p.Music ? ", playing music" : p.Looping ? ", in a looping emote" : p.Sitting ? ", sitting" : p.Away ? ", away" : string.Empty;
+        var doing = p.Down ? ", knocked out" : p.Music ? ", playing music" : p.Looping ? ", in a looping emote" : p.Sitting ? ", sitting" : p.Away ? ", away" : string.Empty;
         return $"{p.Name} at {p.Far:0} yalms{doing}{(p.OnMe ? ", targeting you" : string.Empty)}";
     }
 }

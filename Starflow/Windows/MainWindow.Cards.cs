@@ -135,7 +135,11 @@ public sealed partial class MainWindow
         }
 
         ImGui.PushItemWidth(Ui.Wrap ? -Math.Min(110, ImGui.GetContentRegionAvail().X * 0.4f) : -110);
-        Edit(cfg, flow, card);
+        // So the "Now:" lines can fill in {who}.
+        var here = plugin.Engine.Last;
+        here.About = plugin.Engine.AboutOf(flow);
+        try { Edit(cfg, flow, card); }
+        finally { here.About = string.Empty; }
         ImGui.PopItemWidth();
     }
 
@@ -180,7 +184,7 @@ public sealed partial class MainWindow
         var here = plugin.Engine.Last;
         switch (card.Type)
         {
-            case CardType.State: Combo(cfg, "State", Catalog.States, v => card.Value = v, card.Value); break;
+            case CardType.State: EditState(cfg, card); break;
             case CardType.Place: Combo(cfg, "Place", Catalog.Places, v => card.Value = v, card.Value); break;
             case CardType.Duty:
                 Combo(cfg, "Kind", Catalog.Duties, v => card.Value = v, card.Value);

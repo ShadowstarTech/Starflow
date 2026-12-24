@@ -10,13 +10,14 @@ internal static class YouCards
 
     public static readonly CardInfo[] All =
     [
-        CardInfo.When(CardType.State, "State", "In combat, mounted, crafting, and more", Group) with
+        CardInfo.When(CardType.State, "State", "Combat, GPose, build mode, and more", Group) with
         {
-            Find = "duty party leader targeted afk",
+            Find = "mode duty party leader targeted afk",
             Start = c => c.Value = "InDuty",
             Match = (w, _, v) => w.Has(v),
-            Chip = c => Spaced(Or(c.Value, "State")),
-            Now = (w, _) => w.States.Count == 0 ? "nothing special" : string.Join(", ", w.States.OrderBy(s => s).Select(Spaced)),
+            About = (w, c) => c.Value.Trim().Equals("Targeted", System.StringComparison.OrdinalIgnoreCase) && w.Targeters.Count > 0 ? w.Targeters[0] : null,
+            Chip = c => StateTable.Label(Or(c.Value, "State")),
+            Now = (w, _) => w.States.Count == 0 ? "nothing special" : string.Join(", ", w.States.Select(StateTable.Label).Order()),
         },
         CardInfo.When(CardType.Job, "Job", "One or more jobs", Group) with
         {
@@ -96,6 +97,7 @@ internal static class YouCards
         {
             Start = c => c.Value = "any",
             Match = (w, c, v) => Eval.Target(w, v) && (Blank(c.Extra) || Match.AnyTerm(w.TargetName, c.Extra.Trim())),
+            About = (w, _) => w.People.Find(p => p.IsTarget)?.Key,
             Chip = c => $"Target {Or(c.Value, "any")}",
             Now = (w, _) => w.Target == "none" ? "no target" : $"{w.Target}: {w.TargetName}" + (w.TargetJob.Length > 0 ? $" ({w.TargetJob})" : string.Empty),
             Typed = TypedText.Names,

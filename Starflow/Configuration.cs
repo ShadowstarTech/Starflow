@@ -12,6 +12,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool NotifyInChat { get; set; } = true;
     public bool OpenUiOnLoad { get; set; }
     public bool QuietInCutscene { get; set; } = true;
+    public bool QuietInGpose { get; set; } = true;
     public bool QuietInCombat { get; set; }
     public bool QuietInDuty { get; set; }
     public bool QuietBetweenAreas { get; set; } = true;

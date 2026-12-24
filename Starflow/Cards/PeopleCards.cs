@@ -37,11 +37,12 @@ internal static class PeopleCards
         },
         CardInfo.When(CardType.NearPlayer, "Nearby Player", "Someone close by, and what they're doing", Heading) with
         {
-            Find = "bard music dancing people",
+            Find = "bard music dancing people dead ko",
             Start = c => { c.Value = ">=1"; c.Option = "music|anyone"; c.Number = 15; },
             BlankOk = true,
             Reactive = true,
             Match = (w, c, _) => People.Matches(w, c),
+            About = (w, c) => People.Near(w, c) is { Count: > 0 } near ? near[0].Key : null,
             Chip = NearChip,
             Now = (w, c) => People.Near(w, c) is { Count: > 0 } near ? People.Line(near[0]) + (near.Count > 1 ? $", and {near.Count - 1} more" : string.Empty)
                 : w.People.Count == 0 ? "nobody around" : $"none of the {w.People.Count} players around fit",
@@ -51,6 +52,7 @@ internal static class PeopleCards
         {
             Find = "close",
             Match = (w, _, v) => Match.AnyName(w.NearbyNames, v),
+            About = (w, c) => w.People.Find(p => Match.AnyName([p.Name, p.Key], c.Value.Trim()))?.Key,
             Chip = c => $"Near {Or(c.Value, "name")}",
             Now = (w, _) => w.NearbyNames.Count == 0 ? "nobody within 30 yalms" : $"{w.NearbyNames.Count} nearby",
             Yours = c => Blank(c.Value) ? null : "names",

@@ -52,6 +52,7 @@ public sealed class HelpWindow : Window
             Para("Commands, search comments, and your Penumbra collection are not put back. Add a card to After for those. The card tells you which kind it is.");
             Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
             Para("Right-click a card to Copy, Duplicate, or move it: between When and Until, or between Do and After. After a Copy, + Paste shows next to + Add, in any flow.");
+            Para("{who} is the player who set off the flow: who went down, targeted you, sent the tell, or used the emote. It stays the same until the flow starts again. To act on them, add a Player Action and pick Whoever Set Off This Flow. To keep the name for other flows, put {who} in a Set Value card.");
             Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
             Para("Hold to Start: When must stay true this long before Do runs. Hold to Stop: When must stay false this long before the flow stops, so a short change does nothing. Cooldown leaves time between one start and the next.");
             Para("A Wait card only delays the next card. When and Until are checked the whole time. If the flow stops during a Wait in Do, the rest of Do is dropped. If When comes true again during a Wait in After, the rest of After is dropped and nothing is put back.");

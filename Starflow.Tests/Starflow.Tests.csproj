@@ -16,6 +16,10 @@
     <Compile Include="..\Starflow\Core\Engine.cs" Link="Source\Engine.cs" />
     <Compile Include="..\Starflow\Game\World.cs" Link="Source\World.cs" />
     <Compile Include="..\Starflow\Core\Picks.cs" Link="Source\Picks.cs" />
+    <Compile Include="..\Starflow\Core\HealthWatch.cs" Link="Source\HealthWatch.cs" />
+    <Compile Include="..\Starflow\Core\Subject.cs" Link="Source\Subject.cs" />
+    <Compile Include="..\Starflow\Core\StateTable.cs" Link="Source\StateTable.cs" />
+    <Compile Include="..\Starflow\Core\QuietRules.cs" Link="Source\QuietRules.cs" />
     <Compile Include="..\Starflow\Core\CardMoves.cs" Link="Source\CardMoves.cs" />
     <Compile Include="..\Starflow\Core\PlayerActs.cs" Link="Source\PlayerActs.cs" />
     <Compile Include="..\Starflow\Game\People.cs" Link="Source\People.cs" />

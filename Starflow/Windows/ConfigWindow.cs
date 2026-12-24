@@ -37,8 +37,9 @@ public sealed class ConfigWindow : Window
         if (cfg.PerCharacterOnOff) ImGui.TextDisabled($"Remembered for {cfg.CharacterOnOff.Count} character{(cfg.CharacterOnOff.Count == 1 ? string.Empty : "s")}. A new character starts from how flows are now.");
         ImGui.Separator();
         ImGui.TextDisabled("Pause flows during any of these:");
-        ImGui.TextDisabled("A flow set to Ignore Quiet Options still runs.");
+        ImGui.TextDisabled("A flow that waits for one of these still runs, and so does one set to Ignore Quiet Options.");
         changed |= Flag("Cutscene", cfg.QuietInCutscene, v => cfg.QuietInCutscene = v);
+        changed |= Flag("GPose", cfg.QuietInGpose, v => cfg.QuietInGpose = v);
         changed |= Flag("Between Areas", cfg.QuietBetweenAreas, v => cfg.QuietBetweenAreas = v);
         changed |= Flag("Occupied", cfg.QuietWhenOccupied, v => cfg.QuietWhenOccupied = v);
         changed |= Flag("Dead", cfg.QuietWhenDead, v => cfg.QuietWhenDead = v);

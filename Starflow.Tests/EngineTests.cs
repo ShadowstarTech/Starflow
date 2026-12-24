@@ -15,6 +15,7 @@ namespace Starflow.Tests
         {
             Actions.Ran.Clear();
             Actions.Bgm = "100";
+            World.Fell = [];
             engine = new Engine(config);
         }
 
@@ -94,6 +95,88 @@ namespace Starflow.Tests
             Assert.Equal(["/first", "/after"], Actions.Ran);
         }
 
+        private FlowItem PointAndLaugh()
+        {
+            var flow = new FlowItem { Name = "Point and Laugh", Enabled = true, Mode = RunMode.Auto };
+            flow.Cards.Add(new Card { Section = Section.When, Type = CardType.HealthChange, Option = "down|party-others", Number = 5 });
+            flow.Cards.Add(Card(Section.Do, CardType.Toast, "{who} is down"));
+            flow.Cards.Add(new Card { Section = Section.Do, Type = CardType.PlayerAction, Option = "emote", Value = "Point", Extra = "who" });
+            flow.Cards.Add(Card(Section.Do, CardType.Wait, "", 2000));
+            flow.Cards.Add(new Card { Section = Section.Do, Type = CardType.PlayerAction, Option = "emote", Value = "Laugh", Extra = "who" });
+            flow.Cards.Add(Card(Section.After, CardType.Command, "/echo sorry {who}"));
+            config.Flows.Add(flow);
+            return flow;
+        }
+
+        [Fact]
+        public void AFlowRemembersWhoSetItOff()
+        {
+            PointAndLaugh();
+            World.Fell = [new HealthLine("down", "party", "Ann Ash@Gilgamesh", 100, 1)];
+            Run(1);
+            // Someone else goes down while the flow is on. It stays about the first one.
+            World.Fell = [new HealthLine("down", "party", "Bob Birch@Gilgamesh", 100, 0)];
+            Run(3);
+            World.Fell = [];
+            Run(1);
+            Assert.Equal(["Ann Ash is down", "Point at Ann Ash", "Laugh at Ann Ash", "/echo sorry Ann Ash"], Actions.Ran);
+
+            // The next time is about the next one.
+            Actions.Ran.Clear();
+            World.Fell = [new HealthLine("down", "party", "Bob Birch@Gilgamesh", 100, 0)];
+            Run(1);
+            Assert.Equal(["Bob Birch is down", "Point at Bob Birch"], Actions.Ran);
+        }
+
+        [Fact]
+        public void PlayerActionsWaitForTheFightToEnd()
+        {
+            PointAndLaugh();
+            World.Fell = [new HealthLine("down", "party", "Ann Ash@Gilgamesh", 100, 1)];
+            Run(4, "InCombat");
+            World.Fell = [];
+            Run(60, "InCombat");
+            Assert.Equal(["Ann Ash is down", "/echo sorry Ann Ash"], Actions.Ran);
+
+            Actions.Ran.Clear();
+            Run(1);
+            Assert.Equal(["Point at Ann Ash"], Actions.Ran);
+            Run(2);
+            Assert.Equal(["Point at Ann Ash", "Laugh at Ann Ash"], Actions.Ran);
+            Run(10);
+            Assert.Equal(2, Actions.Ran.Count);
+        }
+
+        [Fact]
+        public void ALongFightDropsThem()
+        {
+            PointAndLaugh();
+            World.Fell = [new HealthLine("down", "party", "Ann Ash@Gilgamesh", 100, 1)];
+            Run(4, "InCombat");
+            World.Fell = [];
+            Run(660, "InCombat");
+            Actions.Ran.Clear();
+            Run(5);
+            Assert.Empty(Actions.Ran);
+        }
+
+        [Fact]
+        public void AFlowAboutAModeIsNotHeldByThatPause()
+        {
+            config.QuietInGpose = config.QuietWhenOccupied = true;
+            var posing = new FlowItem { Name = "Pose", Enabled = true, Mode = RunMode.Auto };
+            posing.Cards.Add(Card(Section.When, CardType.State, "GPose"));
+            posing.Cards.Add(Card(Section.Do, CardType.Command, "/pose"));
+            config.Flows.Add(posing);
+            Flow(0, 0, Card(Section.Do, CardType.Command, "/ride"));
+
+            // The game can call you Occupied in GPose too.
+            Run(1, "GPose", "Occupied", "Mounted");
+            Assert.Equal(["/pose"], Actions.Ran);
+            Run(1, "Mounted");
+            Assert.Equal(["/pose", "/ride"], Actions.Ran);
+        }
+
         [Fact]
         public void AWaitKeepsItsDecimals()
         {
@@ -149,6 +232,7 @@ namespace Starflow
         public bool QuietBetweenAreas { get; set; }
         public bool QuietInCombat { get; set; }
         public bool QuietInCutscene { get; set; }
+        public bool QuietInGpose { get; set; }
         public bool QuietInDuty { get; set; }
         public bool QuietWhenDead { get; set; }
         public bool QuietWhenEmoting { get; set; }
@@ -174,7 +258,7 @@ namespace Starflow
             if (card.Type == CardType.Wait) return new ActResult(true, "Wait");
             if (card.Type != CardType.Setting)
             {
-                Ran.Add(card.Value);
+                Ran.Add(card.Type == CardType.PlayerAction ? $"{card.Value} at {PlayerActs.Find(card, world, out _)?.Name}" : Tokens.Fill(card.Value, world));
                 return new ActResult(true, card.Value);
             }
             var before = Bgm;
@@ -232,6 +316,7 @@ namespace Starflow
     public sealed partial class World
     {
         internal static string[] Around = [];
-        internal static World Capture() => new() { LoggedIn = true, TerritoryId = 129, States = [.. Around] };
+        internal static List<HealthLine> Fell = [];
+        internal static World Capture() => new() { LoggedIn = true, TerritoryId = 129, States = [.. Around], Health = [.. Fell] };
     }
 }

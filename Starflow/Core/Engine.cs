@@ -12,6 +12,21 @@ internal sealed class Engine
     private static readonly TimeSpan AskGrace = TimeSpan.FromSeconds(4);
     // How long a prompt about another player waits before it goes away by itself.
     private static readonly TimeSpan AskFor = TimeSpan.FromMinutes(5);
+    // How long something to do to another player waits for a fight to end.
+    private static readonly TimeSpan FightFor = TimeSpan.FromMinutes(10);
+
+    private sealed class Kept
+    {
+        public required FlowItem Flow;
+        public required Card Card;
+        public required TimeSpan At;
+        public TimeSpan? Due;
+    }
+
+    // Player actions that came up during a fight, with the player already settled.
+    private readonly List<Kept> afterFight = [];
+    // The player each flow is about, by flow. See Subject.
+    private readonly Dictionary<string, string> about = new(StringComparer.Ordinal);
 
     // What can be put back without a character logged in.
     private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:"];
@@ -93,6 +108,8 @@ internal sealed class Engine
 
         foreach (var flow in config.Flows.Where(f => active.Contains(f.Id))) Log.Add(flow, Did.Stopped, "logged out or unloaded");
         later.Clear();
+        afterFight.Clear();
+        about.Clear();
         active.Clear();
         held.Clear();
         accepted.Clear();
@@ -111,7 +128,7 @@ internal sealed class Engine
     {
         if (!force && Clock < nextPoll)
         {
-            Pump(Quiet(Last));
+            Pump(true);
             return;
         }
         nextPoll = Clock + TimeSpan.FromSeconds(Math.Max(0.15f, config.PollSec));
@@ -129,15 +146,14 @@ internal sealed class Engine
             return;
         }
 
-        var quiet = Quiet(Last);
-        Pump(quiet);
+        Pump(true);
 
         // Mid zone line the snapshot is not trustworthy. Nothing starts or stops on it.
         if (Last.Has("BetweenAreas") || Last.TerritoryId == 0) return;
 
         foreach (var flow in Ordered().ToList())
         {
-            if (quiet && !flow.IgnoreQuiet) continue;
+            if (Quiet(flow)) continue;
 
             var gaps = Catalog.Missing(flow);
             if (!flow.Enabled || gaps.Count > 0)
@@ -197,6 +213,7 @@ internal sealed class Engine
                 else if (!pending.Contains(flow.Id) && CooldownLeft(flow) <= 0)
                 {
                     pending.Add(flow.Id);
+                    about[flow.Id] = Subject.Of(flow, Last);
                     lastStart[flow.Id] = Clock;
                     AskSerial++;
                     Log.Add(flow, Did.Asked, "waiting for a yes in Prompts");
@@ -207,7 +224,7 @@ internal sealed class Engine
             if (CooldownLeft(flow) <= 0) Start(flow, true);
         }
         confirms.RemoveAll(c => c.Until < Clock);
-        Upkeep(quiet);
+        Upkeep();
     }
 
     // A flow that is on keeps a little more room at the edge of a distance, so standing on the line does not flicker it.
@@ -230,7 +247,7 @@ internal sealed class Engine
     private bool SitsOut(FlowItem flow, Card card) => sittingOut.TryGetValue(flow.Id, out var cards) && cards.Contains(card.Id);
 
     // Cards that keep working while their flow is on: values that follow the game, and the Moodles savestate.
-    private void Upkeep(bool quiet)
+    private void Upkeep()
     {
         var watched = new HashSet<string>(StringComparer.Ordinal);
         foreach (var flow in config.Flows.Where(f => active.Contains(f.Id)))
@@ -238,7 +255,7 @@ internal sealed class Engine
             foreach (var card in flow.Active(Section.Do).Where(c => !SitsOut(flow, c)))
             {
                 if (card.Type == CardType.SaveValue && card.Permanent) unsaved |= Actions.Follow(card, Last, flow.Name);
-                else if (card.Type == CardType.MoodleKeep && watched.Add(card.Id)) KeepMoodles(flow, card, !quiet || flow.IgnoreQuiet);
+                else if (card.Type == CardType.MoodleKeep && watched.Add(card.Id)) KeepMoodles(flow, card, !Quiet(flow));
             }
         }
         foreach (var id in keeps.Keys.Where(k => !watched.Contains(k)).ToList()) keeps.Remove(id);
@@ -327,6 +344,7 @@ internal sealed class Engine
         if (!Last.LoggedIn) Last = World.Capture();
         var on = active.Contains(flow.Id);
         Log.Add(flow, Did.Started, "Run Once, by you");
+        if (!on && Subject.Of(flow, Last) is { Length: > 0 } who) about[flow.Id] = who;
         Enqueue(flow, Section.Do, false, on, !on);
     }
 
@@ -340,6 +358,7 @@ internal sealed class Engine
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.Do);
         // Something to do to another player waits for its answer even when what set it off is over.
         confirms.RemoveAll(c => c.FlowId == flow.Id && c.Card.Section == Section.Do && (manual || c.Card.Type != CardType.PlayerAction));
+        if (manual) afterFight.RemoveAll(k => k.Flow.Id == flow.Id);
         if (flow.Active(Section.After).Count == 0) Release(flow);
         else Enqueue(flow, Section.After, true, true, false);
         if (!quiet && config.NotifyInChat) Plugin.Notify(was ? $"Stopped {flow.Name}" : $"Ran After for {flow.Name}");
@@ -363,7 +382,7 @@ internal sealed class Engine
         if (!flow.Enabled) return "this flow is switched off. Tick On to let it run.";
         if (StopsIn(flow) is { } left0) return $"it is on, but When is false. It stops in {Timing.Say(Math.Ceiling(left0))} unless When comes true again.";
         if (active.Contains(flow.Id)) return "it is on. When matched, and Until has not tripped.";
-        if (Quiet(world) && !flow.IgnoreQuiet) return "a quiet option in Settings is holding it right now.";
+        if (QuietRules.Holding(config, world, flow) is { } pause) return $"the {pause} pause in Settings is holding it right now.";
         if (flow.Active(Section.When).Count == 0) return flow.In(Section.When).Count == 0 ? "When is empty, so it does not start on its own." : "Every When card is off, so it does not start on its own.";
         if (!Eval.SectionMatches(flow, Section.When, world))
             return flow.WhenJoin == Join.All ? "When is false. Every When card must be true; the 'no' lines below are the ones stopping it." : "When is false. At least one When card must be true, and none are.";
@@ -413,6 +432,7 @@ internal sealed class Engine
 
             var times = Math.Clamp(card.Repeat <= 0 ? 1 : card.Repeat, 1, 30);
             var gap = Math.Max(0, card.WaitMs);
+            world.About = AboutOf(flow);
             var text = card.Type switch
             {
                 CardType.Command or CardType.Notice => Tokens.Fill(card.Value, world),
@@ -420,6 +440,7 @@ internal sealed class Engine
                 CardType.SaveValue when SavedValues.How(card) == SaveHow.Text => $"{card.Label}, now \"{Tokens.Fill(card.Value, world)}\"",
                 _ => card.Described,
             };
+            world.About = string.Empty;
             var repeat = times > 1 ? $"  ×{times}, {Timing.SayMs(gap)} apart" : string.Empty;
             var slot = section != Section.Do || !CardType.IsSlotted(card) ? string.Empty
                 : card.Keep || flow.OnStop == StopMode.Keep ? "  [slot, keep]" : "  [slot, reverts]";
@@ -469,6 +490,8 @@ internal sealed class Engine
         if (active.Contains(flow.Id)) return;
         active.Add(flow.Id);
         lastStart[flow.Id] = Clock;
+        // One you said yes to is about whoever the prompt was about.
+        if (!accepted.Contains(flow.Id) || !about.ContainsKey(flow.Id)) about[flow.Id] = Subject.Of(flow, Last);
         // It came true again while After was still waiting. The rest of After is dropped, and nothing is put back yet:
         // the flow still owns what it changed, with the value from before it first started.
         if (runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.After) > 0)
@@ -529,7 +552,8 @@ internal sealed class Engine
         runs.Add(run);
     }
 
-    private void Pump(bool quiet)
+    // canHold: whether the pauses in Settings apply.
+    private void Pump(bool canHold)
     {
         var dt = Clock - lastPump;
         lastPump = Clock;
@@ -551,7 +575,7 @@ internal sealed class Engine
                 continue;
             }
 
-            if (quiet && !flow.IgnoreQuiet)
+            if (canHold && Quiet(flow))
             {
                 // Paused, so the gaps between cards keep their length.
                 for (var i = run.Cursor; i < run.Items.Count; i++) run.Items[i].Due += dt;
@@ -568,6 +592,58 @@ internal sealed class Engine
             if (run.Cursor < run.Items.Count) continue;
             runs.Remove(run);
             if (run.ReleaseAfter) Release(flow);
+        }
+        AfterFight(canHold);
+    }
+
+    // The player this flow is about: the one it started with, or else whoever would set it off now.
+    public string AboutOf(FlowItem flow) => about.TryGetValue(flow.Id, out var who) && who.Length > 0 ? who : Subject.Of(flow, Last);
+
+    private ActResult Carry(string flowId, Card card, string by = "")
+    {
+        Last.About = about.GetValueOrDefault(flowId, string.Empty);
+        try { return Actions.Run(card, Last, by: by); }
+        finally { Last.About = string.Empty; }
+    }
+
+    // In a fight, your target is yours. The player is settled now, and the card runs when the fight is over.
+    private bool KeepForAfter(FlowItem flow, Card card)
+    {
+        if (card.Type != CardType.PlayerAction || !Last.Has("InCombat") || Last.Has("PvP")) return false;
+        Last.About = about.GetValueOrDefault(flow.Id, string.Empty);
+        try
+        {
+            if (PlayerActs.Find(card, Last, out _) is not { } who) return false;
+            afterFight.RemoveAll(k => k.Card.Id == card.Id);
+            afterFight.Add(new Kept { Flow = flow, Card = PlayerActs.Settle(card, who, Tokens.Fill(card.Value, Last).Trim()), At = Clock });
+        }
+        finally { Last.About = string.Empty; }
+        errors.Remove(card.Id);
+        Log.Add(flow, Did.Skipped, card.Title + ": waits until the fight is over");
+        return true;
+    }
+
+    // Runs what waited for a fight to end, with the same gaps between the cards.
+    private void AfterFight(bool canHold)
+    {
+        if (afterFight.Count == 0) return;
+        afterFight.RemoveAll(k => Clock - k.At > FightFor || !config.Flows.Contains(k.Flow));
+        if (Last.Has("InCombat") || Last.Has("Dead") || Last.Has("BetweenAreas"))
+        {
+            foreach (var kept in afterFight) kept.Due = null;
+            return;
+        }
+        foreach (var group in afterFight.Where(k => !canHold || !Quiet(k.Flow)).GroupBy(k => k.Flow).ToList())
+        {
+            if (!group.Any(k => k.Due is null)) continue;
+            var first = group.Min(k => k.At);
+            foreach (var kept in group) kept.Due = Clock + (kept.At - first);
+        }
+        foreach (var kept in afterFight.ToArray())
+        {
+            if (kept.Due is not { } due || due > Clock || (canHold && Quiet(kept.Flow))) continue;
+            afterFight.Remove(kept);
+            Finish(kept.Flow, null, kept.Card, Carry(kept.Flow.Id, kept.Card, kept.Flow.Name));
         }
     }
 
@@ -589,7 +665,13 @@ internal sealed class Engine
             return;
         }
 
-        var result = Actions.Run(card, Last, by: flow.Name);
+        if (KeepForAfter(flow, card)) return;
+        Finish(flow, run, card, Carry(flow.Id, card, flow.Name));
+    }
+
+    // Writes down how a card went, and claims what it changed. No run: it waited for a fight to end.
+    private void Finish(FlowItem flow, Run? run, Card card, ActResult result)
+    {
         if (card.Type == CardType.SaveValue && result.Ok) unsaved = true;
         if (result.NeedsConfirm)
         {
@@ -611,7 +693,7 @@ internal sealed class Engine
         errors.Remove(card.Id);
         Log.Add(flow, Did.Ran, result.Detail.Length == 0 || result.Detail == card.Title ? card.Title : $"{card.Title}: {result.Detail}");
         if (result.Look is { } look) later.Add((Clock + TimeSpan.FromSeconds(5), flow, card, look));
-        if (!run.Slot || result.SlotKey is null || result.Original is null) return;
+        if (run is not { Slot: true } || result.SlotKey is null || result.Original is null) return;
 
         if (run.Phase == Section.After)
         {
@@ -656,7 +738,7 @@ internal sealed class Engine
                 // Hand the slot to the next active flow and apply its card. The original stays as it was.
                 slot.OwnerId = next.Flow.Id;
                 slot.Keep = next.Card.Keep;
-                var result = Actions.Run(next.Card, Last);
+                var result = Carry(next.Flow.Id, next.Card);
                 if (!result.Ok) errors[next.Card.Id] = result.Detail;
                 continue;
             }
@@ -748,20 +830,7 @@ internal sealed class Engine
         _ => null,
     };
 
-    private bool Quiet(World world)
-    {
-        if (config.QuietInCombat && world.Has("InCombat")) return true;
-        if (config.QuietInCutscene && world.Has("Cutscene")) return true;
-        if (config.QuietBetweenAreas && world.Has("BetweenAreas")) return true;
-        if (config.QuietWhenOccupied && world.Has("Occupied")) return true;
-        if (config.QuietWhenDead && world.Has("Dead")) return true;
-        if (config.QuietInDuty && world.Has("InDuty")) return true;
-        if (config.QuietWhenTargeting && world.Has("HasTarget")) return true;
-        if (config.QuietWhenTargeted && world.Has("Targeted")) return true;
-        if (config.QuietWhenEmoting && world.Has("Emoting")) return true;
-        if (config.QuietWhenPluginBusy && world.Has("PluginBusy")) return true;
-        return false;
-    }
+    private bool Quiet(FlowItem flow) => QuietRules.Holding(config, Last, flow) is not null;
 
     private IEnumerable<FlowItem> Ordered() =>
         config.Flows.OrderByDescending(f => f.Priority).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase);

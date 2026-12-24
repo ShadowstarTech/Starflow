@@ -7,16 +7,6 @@ namespace Starflow;
 // The + Add list, new cards, and what a card or flow still needs. The cards themselves are in the Cards folder.
 public static class Catalog
 {
-    public static readonly string[] States = Alpha(
-    [
-        "InCombat", "InDuty", "DutyReady", "InQueue", "Cutscene", "Mounted", "Flying",
-        "Swimming", "Diving", "Crafting", "Gathering", "Dead", "Occupied", "BetweenAreas",
-        "Casting", "Fishing", "PvP", "Housing", "WeaponDrawn", "InParty", "HasTarget",
-        "Emoting", "Performing", "Trade", "RolePlaying", "Sitting", "Talking", "DeepDungeon",
-        "Town", "Overworld", "Inn", "GoldSaucer", "Accessory", "Targeted", "PluginBusy",
-        "PartyLeader", "Background", "LoggedIn",
-    ]);
-
     public static readonly string[] Places = Alpha(
     [
         "Town", "Overworld", "Inn", "Dungeon", "Trial", "Raid", "Alliance", "Housing",

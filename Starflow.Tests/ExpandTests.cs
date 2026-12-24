@@ -51,7 +51,7 @@ public class ExpandTests
         Assert.Contains(Catalog.For(Section.When), d => d.Type == CardType.Emote);
         Assert.Contains(Catalog.For(Section.Do), d => d.Type == CardType.Speak);
         Assert.Contains(Catalog.For(Section.Do), d => d.Type == CardType.PluginControl);
-        Assert.Contains("PluginBusy", Catalog.States);
+        Assert.NotNull(StateTable.Find("PluginBusy"));
         Assert.True(CardType.IsReactive(CardType.Emote));
         Assert.True(CardType.IsSlotted(Catalog.Make(Section.Do, CardType.PluginControl)));
 

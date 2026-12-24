@@ -43,6 +43,8 @@ public static class Tokens
         new("mount", "Mount name while mounted", w => w.Mount),
         new("minion", "Your minion, while it is out", w => w.Minion),
         new("accessory", "Fashion accessory you have out", w => w.Accessory),
+        new("who", "The player who set off this flow", w => Subject.Name(w.About)),
+        new("down", "Party members who are knocked out", w => string.Join(", ", System.Linq.Enumerable.Select(w.Party.FindAll(u => u.Down), u => u.Name))),
         new("targeter", "Nearest player targeting you", w => w.Targeters.Count > 0 ? w.Targeters[0] : string.Empty),
         new("emoter", "Who last used an emote on you", w => w.LastEmoteOnMe?.Who ?? string.Empty),
         new("emote", "The last emote used on you", w => w.LastEmoteOnMe?.Name ?? string.Empty),

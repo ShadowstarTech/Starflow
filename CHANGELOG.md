@@ -4,6 +4,15 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- The State card has more modes: GPose, Build Mode, Typing, Walking, First Person, HUD Hidden, Idle Camera, At a Summoning Bell, and others. The list is grouped and searchable, and the ones that are true now are green
+- Type a mode such as `gpose` in + Add to get a State card already set to it
+- A cutscene no longer includes GPose. Settings has a separate GPose pause, on by default
+- A flow that waits for a mode is no longer held by the pause for that same mode
+- New When card, Health Change: you, a party member, or a player nearby goes down, gets back up, or takes a big hit
+- `{who}` is the player who set off the flow, and it stays the same until the flow starts again. `{down}` lists party members who are knocked out
+- Player Action can act on Whoever Set Off This Flow. In combat it now waits until the fight is over. Before, it was skipped
+- Nearby Player can look for someone who is knocked out
+- GPose copies of players are no longer counted as people nearby
 - Right-click a card to Copy, Duplicate, or move it between When and Until, or Do and After. + Paste shows next to + Add, in any flow
 - Hold and Linger are now called Hold to Start and Hold to Stop, and the flow shows how long until it stops
 - A flow that comes true again while After is still waiting drops the rest of After and puts nothing back until it stops again

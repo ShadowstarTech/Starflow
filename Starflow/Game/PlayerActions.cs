@@ -10,13 +10,15 @@ internal static class PlayerActions
     public static ActResult Run(Card card, World world, bool confirmed)
     {
         var key = PlayerActs.Key(card);
-        if (world.Has("InCombat") || world.Has("PvP")) return new ActResult(false, "Player actions wait while you are in combat or PvP.");
+        if (world.Has("PvP")) return new ActResult(false, "Player actions are off in PvP.");
+        // The engine keeps the card until the fight is over. This is for a yes in Prompts during one.
+        if (world.Has("InCombat")) return new ActResult(false, "You're in combat. Try again after the fight.");
         if (key == "mark" && world.Has("InDuty")) return new ActResult(false, "Marks are left to you in a duty.");
         if (PlayerActs.Find(card, world, out var why) is not { } who) return new ActResult(false, why);
 
         if (PlayerActs.AsksFirst(key) && !confirmed)
         {
-            var ask = PlayerActs.Settle(card, who, Tokens.Fill(card.Value, world).Trim());
+            var ask = PlayerActs.Settle(card, who, PlayerActs.Settled(card) ? card.Value : Tokens.Fill(card.Value, world).Trim());
             return new ActResult(true, "Waiting for a yes", NeedsConfirm: true, Ask: ask);
         }
 

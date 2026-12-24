@@ -19,6 +19,13 @@ public sealed partial class MainWindow
         var enter = ImGui.InputTextWithHint("##addSearch", "Search: party, chat, glamour, travel...", ref addSearch, 40, ImGuiInputTextFlags.EnterReturnsTrue);
 
         var hits = Catalog.Search(section, addSearch);
+        // A search also finds single states, such as GPose, and adds the State card already set to it.
+        var states = condition && addSearch.Trim().Length > 0 ? StateTable.Search(addSearch) : [];
+        if (enter && hits.Count == 0 && states.Count > 0)
+        {
+            AddState(cfg, flow, section, states[0]);
+            return;
+        }
         if (enter && hits.Count > 0)
         {
             AddCard(cfg, flow, section, hits[0].Type);
@@ -28,11 +35,18 @@ public sealed partial class MainWindow
 
         var popular = condition && addSearch.Trim().Length > 0 ? PopularPicks.Find(addSearch, IsShared) : [];
         var rowHeight = ImGui.GetTextLineHeightWithSpacing();
-        ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(420, (hits.Count + popular.Count + 8) * rowHeight)), false);
+        ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(420, (hits.Count + states.Count + popular.Count + 8) * rowHeight)), false);
         if (addSearch.Trim().Length > 0)
         {
-            if (hits.Count + popular.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word.");
+            if (hits.Count + states.Count + popular.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word.");
             foreach (var desc in hits) AddRow(cfg, flow, section, desc, true);
+            foreach (var state in states)
+            {
+                if (ImGui.Selectable($"{state.Label}##state{state.Key}")) AddState(cfg, flow, section, state);
+                Tip(state.Hint);
+                ImGui.SameLine(260);
+                ImGui.TextDisabled("State, ready to go");
+            }
             foreach (var pick in popular)
             {
                 if (ImGui.Selectable($"{pick.Label}##{pick.Function}"))
@@ -44,7 +58,7 @@ public sealed partial class MainWindow
                 ImGui.SameLine(260);
                 ImGui.TextDisabled("Plugin Status, ready to go");
             }
-            if (hits.Count > 0) ImGui.TextDisabled("Enter adds the first one.");
+            if (hits.Count + states.Count > 0) ImGui.TextDisabled("Enter adds the first one.");
         }
         else
         {
@@ -67,6 +81,13 @@ public sealed partial class MainWindow
             }
         }
         ImGui.EndChild();
+    }
+
+    private void AddState(Configuration cfg, FlowItem flow, Section section, StateInfo state)
+    {
+        AddCard(cfg, flow, section, CardType.State).Value = state.Key;
+        cfg.Save();
+        ImGui.CloseCurrentPopup();
     }
 
     private static void Heading(string text)

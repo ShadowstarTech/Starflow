@@ -61,7 +61,8 @@ public sealed partial class World
         Add("InDuty", Duty());
         Add("DutyReady", Flag(ConditionFlag.WaitingForDuty) || Flag(ConditionFlag.WaitingForDutyFinder));
         Add("InQueue", Flag(ConditionFlag.InDutyQueue));
-        Add("Cutscene", Flag(ConditionFlag.WatchingCutscene) || Flag(ConditionFlag.WatchingCutscene78) || Flag(ConditionFlag.OccupiedInCutSceneEvent));
+        // The game sets WatchingCutscene in Group Pose too.
+        Add("Cutscene", (Flag(ConditionFlag.WatchingCutscene) && !Plugin.ClientState.IsGPosing) || Flag(ConditionFlag.WatchingCutscene78) || Flag(ConditionFlag.OccupiedInCutSceneEvent));
         Add("Mounted", Flag(ConditionFlag.Mounted) || Flag(ConditionFlag.RidingPillion));
         Add("Flying", Flag(ConditionFlag.InFlight));
         Add("Swimming", Flag(ConditionFlag.Swimming));
@@ -89,6 +90,7 @@ public sealed partial class World
         Add("Sitting", Flag(ConditionFlag.InThatPosition));
         Add("Talking", Flag(ConditionFlag.OccupiedInEvent) || Flag(ConditionFlag.OccupiedInQuestEvent));
         Add("DeepDungeon", Flag(ConditionFlag.InDeepDungeon) || places.Contains("DeepDungeon"));
+        ReadModes(Add);
         var busyPlugins = Bridges.Busy();
         Add("PluginBusy", busyPlugins.Count > 0);
         foreach (var place in places) states.Add(place);
@@ -112,6 +114,8 @@ public sealed partial class World
         var target = Plugin.TargetManager.Target;
         var me = UnitOf(player);
         var hurt = TrackHurt(me, states.Contains("PvP"));
+        var mates = PartyUnits(player?.EntityId ?? 0);
+        if (logged && !states.Contains("BetweenAreas")) Watch.See(Pulses(me, people, territoryId, states.Contains("PvP")), DateTime.UtcNow);
 
         return new World
         {
@@ -164,7 +168,8 @@ public sealed partial class World
             Places = places,
             Me = me,
             TargetUnit = UnitOf(target as Dalamud.Game.ClientState.Objects.Types.ICharacter),
-            Party = PartyUnits(player?.EntityId ?? 0),
+            Party = mates,
+            Health = Watch.Recent(DateTime.UtcNow),
             EnemiesOnMe = EnemiesOn(player),
             HurtAgoSec = hurt.Ago,
             HurtAmount = hurt.Amount,
@@ -447,6 +452,35 @@ public sealed partial class World
         {
             Plugin.Log.Verbose(ex, "Party read failed");
         }
+        return list;
+    }
+
+    private static readonly HealthWatch Watch = new();
+
+    // Everyone whose health is watched: you, the party members in this zone, and the players around you. In PvP only
+    // you and your party, so nobody gets told how the other side is doing.
+    private static List<Pulse> Pulses(Unit me, List<Person> people, uint zone, bool pvp)
+    {
+        var list = new List<Pulse>();
+        if (me.Present) list.Add(new Pulse(me.Name, "me", me.Hp, me.MaxHp));
+        var party = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var member in Plugin.PartyList)
+            {
+                if (member is null || member.Territory.RowId != zone) continue;
+                var name = member.Name.TextValue;
+                if (name.Length == 0 || name == me.Name || !party.Add(name)) continue;
+                list.Add(new Pulse(name, "party", (int)member.CurrentHP, (int)member.MaxHP));
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Verbose(ex, "Party health could not be read");
+        }
+        if (pvp) return list;
+        foreach (var person in people)
+            if (!party.Contains(person.Name)) list.Add(new Pulse(person.Key, "near", person.Hp, person.MaxHp));
         return list;
     }
 

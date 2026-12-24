@@ -163,7 +163,7 @@ public sealed partial class MainWindow
         ImGui.TextDisabled("Now: " + (PlayerActs.Find(card, here, out var why) is { } who ? who.Name : why));
         ImGui.TextWrapped(PlayerActs.AsksFirst(key)
             ? "Waits in Prompts for your yes each time, with the player's name. It goes away after five minutes."
-            : "Runs right away. It waits while you are in combat or PvP.");
+            : "Runs right away. In combat it waits until the fight is over, for up to ten minutes. It is off in PvP.");
         if (flow.CooldownSec > 0) return;
         Ui.Wrapped(Amber, "Other people can set this off over and over. A Cooldown prevents that.");
         if (ImGui.SmallButton("Use a 30 Second Cooldown")) { flow.CooldownSec = 30; cfg.Save(); }

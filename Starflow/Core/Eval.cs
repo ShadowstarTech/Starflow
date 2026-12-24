@@ -249,14 +249,15 @@ public static class Eval
 
     // Seconds in Number, channels in Option, sender in Extra, message in Value. Permanent counts your own lines.
     internal static bool Chat(World world, Card card, string value) =>
-        ChatLines(world, card.Option, card.Extra, value, card.Number > 0 ? card.Number : 5, card.Permanent);
+        ChatLine(world, card.Option, card.Extra, value, card.Number > 0 ? card.Number : 5, card.Permanent) is not null;
 
-    // Chat lines of the last few seconds: channels, sender, and words, each blank for any.
-    internal static bool ChatLines(World world, string? channel, string? from, string value, int window, bool mine)
+    // The newest chat line of the last few seconds that fits: channels, sender, and words, each blank for any.
+    internal static ChatLine? ChatLine(World world, string? channel, string? from, string value, int window, bool mine)
     {
         var channels = Words(channel ?? string.Empty);
         var anyChannel = channels.Length == 0 || channels.Any(c => c.Equals("any", StringComparison.OrdinalIgnoreCase));
         var sender = (from ?? string.Empty).Trim();
+        ChatLine? newest = null;
         foreach (var line in world.Chat)
         {
             if (line.AgeSec > window) continue;
@@ -264,30 +265,37 @@ public static class Eval
             if (!anyChannel && !channels.Any(c => c.Equals(line.Channel, StringComparison.OrdinalIgnoreCase))) continue;
             if (sender.Length > 0 && !Sender(line.Sender, sender)) continue;
             if (value.Length > 0 && !Match.AnyTerm(line.Text, value)) continue;
-            return true;
+            if (newest is null || line.AgeSec <= newest.AgeSec) newest = line;
         }
-        return false;
+        return newest;
     }
 
     // Something of this kind in the last few seconds. Option picks the sort (blank or any for all), who the players.
-    internal static bool Happened(World world, Card card, string kind, string? who, string place = "")
+    internal static bool Happened(World world, Card card, string kind, string? who, string place = "") => Moment(world, card, kind, who, place) is not null;
+
+    // The newest one that fits.
+    internal static Moment? Moment(World world, Card card, string kind, string? who, string place = "")
     {
         var window = CardTable.Seconds(card);
         var sorts = Words(card.Option ?? string.Empty);
         var any = sorts.Length == 0 || sorts.Any(s => s.Equals("any", StringComparison.OrdinalIgnoreCase));
         var names = (who ?? string.Empty).Trim();
-        return world.Happened.Exists(m => m.Kind == kind && m.AgeSec <= window
+        return world.Happened.Where(m => m.Kind == kind && m.AgeSec <= window
             && (any || sorts.Any(s => s.Equals(m.What, StringComparison.OrdinalIgnoreCase)))
             && (names.Length == 0 || Sender(m.Who, names))
-            && (place.Length == 0 || Match.AnyTerm(m.Who, place)));
+            && (place.Length == 0 || Match.AnyTerm(m.Who, place))).MinBy(m => m.AgeSec);
     }
 
     internal static int CommendsWithin(World world, int seconds) =>
         world.Happened.Where(m => m.Kind == Moments.Commended && m.AgeSec <= seconds).Sum(m => m.Count);
 
     // Seconds in Number, who in Option (on-me, by-me, near), sender in Extra, emote names in Value (blank or any for any).
-    internal static bool Emote(World world, Card card, string value)
+    internal static bool Emote(World world, Card card, string value) => EmoteLine(world, card, value) is not null;
+
+    // The newest one that fits.
+    internal static EmoteLine? EmoteLine(World world, Card card, string value)
     {
+        EmoteLine? newest = null;
         var window = card.Number > 0 ? card.Number : 5;
         var who = (card.Option ?? string.Empty).Trim();
         var sender = (card.Extra ?? string.Empty).Trim();
@@ -305,9 +313,9 @@ public static class Eval
             if (!fits) continue;
             if (sender.Length > 0 && who != "by-me" && !Sender(line.Who, sender)) continue;
             if (!anyEmote && !names.Any(n => EmoteIs(line, n))) continue;
-            return true;
+            if (newest is null || line.AgeSec <= newest.AgeSec) newest = line;
         }
-        return false;
+        return newest;
     }
 
     public static bool EmoteIs(EmoteLine line, string name)

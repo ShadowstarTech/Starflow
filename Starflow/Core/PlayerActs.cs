@@ -11,8 +11,8 @@ public static class PlayerActs
     public static readonly string[] Names = ["Examine", "View Adventurer Plate", "Emote", "Face Them", "Target Them", "Focus Target", "Mark",
         "Send Tell", "Invite to Party", "Send Friend Request", "Request Meld", "Add to Blacklist"];
 
-    public static readonly string[] WhoKeys = ["target", "targeter", "emoter", "teller", "near", "music"];
-    public static readonly string[] WhoNames = ["Your Target", "Whoever Targets You", "Whoever Last Emoted at You", "Whoever Last Sent You a Tell", "The Nearest Player", "The Nearest Musician"];
+    public static readonly string[] WhoKeys = ["target", "who", "targeter", "emoter", "teller", "near", "music"];
+    public static readonly string[] WhoNames = ["Your Target", "Whoever Set Off This Flow", "Whoever Targets You", "Whoever Last Emoted at You", "Whoever Last Sent You a Tell", "The Nearest Player", "The Nearest Musician"];
 
     public static readonly string[] Signs = ["attack1", "attack2", "attack3", "attack4", "attack5", "bind1", "bind2", "bind3", "ignore1", "ignore2", "square", "circle", "cross", "triangle", "clear"];
 
@@ -67,6 +67,11 @@ public static class PlayerActs
             _ => null,
         };
         if (person is not null) return new Found(person.Name, person.World, person);
+        if (who == "who" && w.About.Length > 0)
+        {
+            var about = w.About.Split('@', 2);
+            return Named(about[0], about.Length > 1 ? about[1] : string.Empty, w);
+        }
         var name = who switch
         {
             "targeter" => w.Targeters.FirstOrDefault(),
@@ -78,6 +83,7 @@ public static class PlayerActs
         why = who switch
         {
             "target" => "Your target is not a player.",
+            "who" => "No player has set off this flow yet.",
             "targeter" => "Nobody is targeting you.",
             "emoter" => "Nobody has used an emote on you lately.",
             "teller" => "No tell has come in lately.",
@@ -94,7 +100,9 @@ public static class PlayerActs
         return new Found(name, world, person);
     }
 
-    // The same card with the player and the words settled, for the prompt.
+    public static bool Settled(Card card) => (card.Extra ?? string.Empty).TrimStart().StartsWith(Fixed);
+
+    // The same card with the player and the words settled, for the prompt or for after a fight.
     public static Card Settle(Card card, Found who, string text) => new()
     {
         Id = card.Id, Section = card.Section, Type = card.Type, Option = card.Option, Value = text, Extra = Fixed + who.Key,

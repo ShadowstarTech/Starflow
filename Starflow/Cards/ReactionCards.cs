@@ -17,6 +17,12 @@ internal static class ReactionCards
             Reactive = true,
             Start = c => { c.Option = "hp"; c.Extra = "me"; c.Value = "<50%"; },
             Match = Eval.Vitals,
+            About = (w, c) => c.Extra switch
+            {
+                "target" => w.People.Find(p => p.IsTarget)?.Key,
+                "party-any" => w.Party.Where(u => Eval.Stat(u, Or(c.Option, "hp"), c.Value.Trim())).MinBy(u => (double)u.Hp / u.MaxHp)?.Name,
+                _ => null,
+            },
             Chip = c => $"{Who(c.Extra)}{Or(c.Option, "hp").ToUpperInvariant()} {Or(c.Value, "<50%")}",
             Now = (w, c) => Vital(c, w),
         },
@@ -26,6 +32,12 @@ internal static class ReactionCards
             Reactive = true,
             Start = c => c.Extra = "me",
             Match = Eval.Effect,
+            About = (w, c) => c.Extra switch
+            {
+                "target" => w.People.Find(p => p.IsTarget)?.Key,
+                "party" or "party-others" => w.Party.Find(u => Eval.HasEffect(u, c.Value.Trim()))?.Name,
+                _ => null,
+            },
             Chip = c => $"{Who(c.Extra)}Effect {Or(c.Value, "name")}",
             Now = (w, c) => (c.Extra switch
             {
@@ -61,6 +73,7 @@ internal static class ReactionCards
             BlankOk = true,
             Start = c => c.Value = ">=1",
             Match = (w, _, v) => Match.Number(w.PartyDown, Or(v, ">=1")),
+            About = (w, _) => w.Party.Find(u => u.Down)?.Name,
             Chip = c => $"Party Down {Or(c.Value, ">=1")}",
             Now = (w, _) => $"{w.PartyDown} down",
         },
@@ -71,6 +84,7 @@ internal static class ReactionCards
             BlankOk = true,
             Start = c => { c.Option = "tell"; c.Number = 5; c.Permanent = false; },
             Match = Eval.Chat,
+            About = (w, c) => Eval.ChatLine(w, c.Option, c.Extra, c.Value.Trim(), c.Number > 0 ? c.Number : 5, c.Permanent) is { Mine: false } line ? line.Sender : null,
             Gap = c => Blank(c.Option) ? "channel" : null,
             Chip = c => $"Chat {Or(c.Option, "any")}" + From(c.Extra) + (Blank(c.Value) ? string.Empty : $" \"{c.Value.Trim()}\""),
             Now = (w, _) => w.LastChat is { } line ? $"last: [{line.Channel}] {line.Sender}: {Clip(line.Text)} ({Timing.Say(Math.Floor(line.AgeSec))} ago)" : "no chat yet",
@@ -82,6 +96,7 @@ internal static class ReactionCards
             BlankOk = true,
             Start = c => { c.Option = "on-me"; c.Number = 5; },
             Match = Eval.Emote,
+            About = (w, c) => Eval.EmoteLine(w, c, c.Value.Trim()) is { ByMe: false } line ? line.Who : null,
             Chip = c => "Emote " + (c.Option switch { "by-me" => "by You", "near" => "Nearby", _ => "at You" })
                 + (Blank(c.Value) ? string.Empty : $" {c.Value.Trim()}") + (c.Option == "by-me" ? string.Empty : From(c.Extra)),
             Now = (w, _) => w.Emotes.Count == 0 ? (Eval.EmotesWatched() ? "no emotes seen yet" : "emote watching is off")

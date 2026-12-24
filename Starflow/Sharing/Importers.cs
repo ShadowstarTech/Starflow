@@ -469,7 +469,7 @@ public static class Importers
             case "InDuty" or "BoundByDuty": return S("InDuty");
             case "InCombat" or "Crafting" or "Gathering" or "Mounted" or "Flying" or "Swimming" or "Dead" or "InParty"
                 or "Diving" or "WeaponDrawn" or "PvP" or "Sitting" or "Casting" or "Occupied" or "BetweenAreas"
-                or "Fishing" or "Performing":
+                or "Fishing" or "Performing" or "Walking" or "Jumping" or "Carrying":
                 return S(flag);
             case "WatchingCutscene": return S("Cutscene");
             case "WaitingForDutyFinder": return S("DutyReady");

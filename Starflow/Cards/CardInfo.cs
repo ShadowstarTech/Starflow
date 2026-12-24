@@ -34,6 +34,8 @@ public sealed record CardInfo(string Type, string Label, string Hint, string Gro
     public Func<Card, string>? Chip { get; init; }
     // What the game says right now, for the details panel.
     public Func<World, Card, string>? Now { get; init; }
+    // When: the player it is about while it is true, as Name@World or the name alone. For {who}.
+    public Func<World, Card, string?>? About { get; init; }
     // The other plugin this card works through.
     public Func<Card, string?>? Needs { get; init; }
     // Whether the card, as filled in, has something to put back.

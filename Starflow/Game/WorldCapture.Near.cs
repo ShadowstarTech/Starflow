@@ -39,7 +39,8 @@ public sealed partial class World
         var targeted = Plugin.TargetManager.Target?.EntityId;
         foreach (var obj in Plugin.ObjectTable)
         {
-            if (obj is not IPlayerCharacter pc || pc.EntityId == me.EntityId) continue;
+            // From 200 on are copies the game makes for itself, such as the ones that pose in Group Pose.
+            if (obj.ObjectIndex >= 200 || obj is not IPlayerCharacter pc || pc.EntityId == me.EntityId) continue;
             var name = pc.Name.TextValue;
             if (name.Length == 0) continue;
             var mode = ModeOf(pc.Address);
@@ -55,6 +56,8 @@ public sealed partial class World
                 Party = pc.StatusFlags.HasFlag(StatusFlags.PartyMember) || pc.StatusFlags.HasFlag(StatusFlags.AllianceMember),
                 Away = pc.OnlineStatus.RowId == AwayStatus,
                 RolePlaying = pc.OnlineStatus.RowId == RolePlayStatus,
+                Hp = (int)pc.CurrentHp,
+                MaxHp = (int)pc.MaxHp,
             });
         }
         return list;

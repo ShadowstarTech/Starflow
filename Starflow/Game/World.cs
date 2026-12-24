@@ -106,6 +106,10 @@ public sealed partial class World
     public Unit TargetUnit { get; init; } = Unit.None;
     // Other party members, you left out.
     public List<Unit> Party { get; init; } = [];
+    // Who went down, got back up, or took a big hit in the last two minutes.
+    public List<HealthLine> Health { get; init; } = [];
+    // The player the flow that is running right now is about. The engine sets it around each card.
+    public string About { get; set; } = string.Empty;
     public int EnemiesOnMe { get; init; }
     public double HurtAgoSec { get; init; } = double.MaxValue;
     public int HurtAmount { get; init; }
