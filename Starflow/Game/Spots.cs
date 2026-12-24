@@ -56,14 +56,14 @@ public static class Spots
     public static float? Far(World w, Card card) =>
         TryRead(card.Option, out var zone, out var at) && zone == w.TerritoryId && (card.Extra ?? string.Empty) == Home(w) ? Vector3.Distance(w.At, at) : null;
 
-    public static bool AtSpot(World w, Card card) => Far(w, card) is { } far && far <= People.Reach(w, Range(card, SpotUsual));
+    public static bool AtSpot(World w, Card card) => Far(w, card) is { } far && far <= People.Reach(w, Range(card, SpotUsual), card);
 
     // ---------- Near Something ----------
 
     public static List<Thing> Near(World w, Card card)
     {
         var kind = People.Pick(card.Option, KindKeys);
-        var reach = People.Reach(w, Range(card, ThingUsual));
+        var reach = People.Reach(w, Range(card, ThingUsual), card);
         return w.Things.Where(t => t.Far <= reach && (kind == "any" || t.Kind == kind) && (string.IsNullOrWhiteSpace(card.Value) || Match.AnyTerm(t.Name, card.Value)))
             .OrderBy(t => t.Far).ToList();
     }
@@ -73,7 +73,7 @@ public static class Spots
     // Number is how far outside the circle still counts.
     public static FishingHole? Fishing(World w, Card card)
     {
-        var reach = Math.Clamp(card.Number, 0, RangeMax) + (w.Loose ? 4f : 0f);
+        var reach = Math.Clamp(card.Number, 0, RangeMax) + (!w.Loose ? 0f : card.Not ? -4f : 4f);
         return w.FishingHoles.Where(h => h.Edge <= reach && (string.IsNullOrWhiteSpace(card.Value) || Match.AnyTerm(h.Name, card.Value))).MinBy(h => h.Edge);
     }
 

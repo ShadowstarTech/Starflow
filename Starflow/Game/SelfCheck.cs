@@ -32,6 +32,11 @@ internal static class SelfCheck
             new("Emotes", !EmoteWatch.Available ? false : EmoteWatch.Seen > 0 ? true : null,
                 !EmoteWatch.Available ? "The game's emote function was not found, likely after a patch. Emote cards wait for a Starflow update; a Chat card on the emote channel still works."
                 : EmoteWatch.Seen > 0 ? $"{EmoteWatch.Seen} seen since Starflow loaded." : "Ready, none seen yet. Use /wave, then check again."),
+            new("People Around You", world.People.Count > 0 ? true : null, world.People.Count > 0 ? $"{world.People.Count} players loaded, {world.Nearby} within 30 yalms. {world.People.FindAll(p => p.Music).Count} playing music."
+                : "Nobody is around right now."),
+            new("Places and Things", world.LoggedIn ? world.Things.Count > 0 || world.Area.Length > 0 || world.FishingHoles.Count > 0 ? true : null : null,
+                $"{(world.Area.Length > 0 ? world.Area : "No named area")}, {world.Things.Count} things with a name, {world.FishingHoles.Count} fishing holes in this zone."),
+            new("Minions", world.LoggedIn ? Minions.Owned().Count > 0 ? true : null : null, $"{(world.LoggedIn ? Minions.Owned().Count : 0)} are yours. {(world.Minion.Length > 0 ? world.Minion + " is out." : "None is out.")}"),
             new("Speech", Speech.Available, Speech.Available ? "Windows speech is there." : "No Windows speech here. Say Out Loud cards play a sound instead."),
             new("Plugin List", Bridges.Plugins().Count > 0, $"{Bridges.Plugins().Count(p => p.Loaded)} on, {Bridges.Plugins().Count} installed."),
             new("Plugin Functions", Bridges.Shared.All().Count > 0 ? true : false, Bridges.Shared.All().Count > 0 ? $"{Bridges.Shared.All().Count} shared by other plugins." : "Could not read what plugins share, likely after a Dalamud update."),

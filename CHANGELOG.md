@@ -1,8 +1,25 @@
 # Changelog
 
-Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in testing.
+Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in testing, and the last number goes up for a smaller follow-up.
 
 ## [Unreleased]
+
+## [0.0.4.1] - 2026-12-23
+
+- Random picks: run one of a flow's Do or After cards at random each time, with a chance for each card. Click All of These next to Do to switch
+- Cooldown on every flow: at most one start in so many seconds
+- Linger on every flow: When has to stay false this long before the flow stops, so it does not switch off and on at the edge of a crowd or a distance
+- Nearby Player card: someone close by and what they are doing, such as playing music, dancing, or targeting you, by name, friends, or party, within 1 to 50 yalms
+- Nearby Count can use any distance up to 50 yalms, count around your target, a musician, or a named player, find the tightest group, and leave out your party, friends, or anyone away
+- My Spot card: save where you're standing, such as a garden, a door, or a pier, and match when you're close to it
+- Near Something card: an aetheryte, summoning bell, market board, door, NPC, and other named things around you
+- Area card: a named part of a zone. Near Fishing card: at or near a fishing hole
+- Minion cards: summon one, a random one, or one from a list, send it away, and check which one is out. The one you had comes back when the flow stops
+- Player Action card: examine, view the adventurer plate, emote, face, target, focus, or mark one player. Tells, invites, friend requests, meld requests, and the blacklist ask you first each time
+- `{near}`, `{neardistance}`, `{performer}`, `{tight}`, `{area}`, `{fishingspot}`, and `{minion}` tokens
+- Long lists in the card editor have a search box
+- Eight more shared flows, among them Mute Far Bards, Random Minion in Each Zone, and Answer Emotes at Random
+- Self-check covers people, places, and minions
 
 ## [0.0.4.0] - 2026-12-23
 

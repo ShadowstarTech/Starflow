@@ -18,6 +18,20 @@ public sealed partial class World
     private static uint fishingZone;
     private static List<(string Name, Vector2 At, float Radius)> fishing = [];
 
+    // A reader that fails is only blank. The rest of the snapshot still counts.
+    private static T Safe<T>(Func<T> read, T blank, string what)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Verbose(ex, "{What} could not be read", what);
+            return blank;
+        }
+    }
+
     private static List<Person> ReadPeople(IPlayerCharacter? me)
     {
         var list = new List<Person>();

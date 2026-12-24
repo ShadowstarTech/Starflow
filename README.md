@@ -124,6 +124,8 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
 ![Variables](https://img.shields.io/badge/Saved_values-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Alerts](https://img.shields.io/badge/Toast_and_banner_alerts-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Moodles](https://img.shields.io/badge/Moodles-✔-2ea043?style=flat-square&labelColor=0b0c0e)
+![Random](https://img.shields.io/badge/Random_picks-✔-2ea043?style=flat-square&labelColor=0b0c0e)
+![Nearby](https://img.shields.io/badge/People_and_places-✔-2ea043?style=flat-square&labelColor=0b0c0e)
 ![Honorific](https://img.shields.io/badge/Honorific_titles-planned-8b929b?style=flat-square&labelColor=0b0c0e)
 
 </details>
@@ -167,7 +169,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 <summary><b>Every Condition, Reaction and Action</b></summary>
 <br>
 
-**Conditions:** state, duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count or name, online status, target, a saved value, a Moodle you have on.
+**Conditions:** state, duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
 
 **Just happened:** a tell, tells you missed, an invite or request, a friend logging in or out, party changes, arriving in a zone or world or logging in, commendations, and the queue popping or a duty starting, completing, or wiping. While you're Busy the game turns tells away, so those can't be counted.
 
@@ -175,7 +177,9 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 
 **Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
 
-**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a chat sound only you hear (`<se.1>` to `<se.16>`), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
+**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a minion (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a chat sound only you hear (`<se.1>` to `<se.16>`), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
+
+Do and After cards can run all of them, or one picked at random.
 
 Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. Text conditions take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
 
@@ -253,7 +257,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 53 files
+│   └── … 61 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -266,7 +270,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 13 files
+│   └── … 14 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -280,7 +284,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 90%" src="https://img.shields.io/badge/roadmap-18%2F20%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▱ 90%</code>
+<img alt="Roadmap 95%" src="https://img.shields.io/badge/roadmap-21%2F22%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 95%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -303,7 +307,9 @@ Starflow/
 - [x] Activity log, deleted flows, and daily backups
 - [x] Shared flow library with search
 - [ ] Honorific titles
-- [ ] Nearby player card
+- [x] Random picks, cooldowns, and lingering flows
+- [x] Nearby players, crowds, spots, and fishing holes
+- [x] Minion and player action cards
 <!-- ROADMAP:END -->
 
 ## 📦 Releases
@@ -311,9 +317,9 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
+| `0.0.4.1` | 2026-12-23 | Random picks: run one of a flow's Do or After cards at random each time, with a chance for each card. Click All of These next to Do to switch | 14 |
 | `0.0.4.0` | 2026-12-23 | Alerts for what just happened: a tell, an invite, a friend logging in, party changes, arriving somewhere, commendations, and duty pops, each its own When card | 24 |
 | `0.0.3.0` | 2026-12-10 | Emote card: an emote used on you, by you, or by anyone nearby, with emote and sender pickers; tokens {emoter} and {emote} | 10 |
-| `0.0.2.0` | 2026-11-20 | Switch any card off without deleting it; off cards show greyed out and struck through | 13 |
 <!-- AUTO:CHANGELOG:END -->
 
 <sub>Full history in [CHANGELOG.md](CHANGELOG.md).</sub>

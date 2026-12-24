@@ -26,9 +26,11 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
+| [A Crowd Is Forming](a-crowd-is-forming.txt) | Tells you when ten or more people are packed close together near you, such as at a venue or a hunt. |  | Shadowstar |
 | [Another World Banner](another-world-banner.txt) | Shows the world's name when you travel to another one. |  | Shadowstar |
 | [Commendation Total](commendation-total.txt) | Shows the commendations you just received and your new total. |  | Shadowstar |
 | [Duty Pop Alarm](duty-pop-alarm.txt) | A sound, a banner, and a flashing taskbar when your queue pops. |  | Shadowstar |
+| [Fishing Hole Name](fishing-hole-name.txt) | Shows the name of the fishing hole when you walk up to one. |  | Shadowstar |
 | [Friend Is Online](friend-is-online.txt) | A pop-up when a friend or Free Company member logs in. Add names to the card to pick who. |  | Shadowstar |
 | [Hunt Called](hunt-called.txt) | A sound and a pop-up when chat mentions an S rank or a hunt train. |  | Shadowstar |
 | [Invites While in Another Window](invites-while-in-another-window.txt) | Flashes the taskbar when someone invites or asks you while the game is behind another window. |  | Shadowstar |
@@ -59,13 +61,16 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Comment Shows Your Job](comment-shows-your-job.txt) | Puts your job and level in your search comment when you come into town. |  | Shadowstar |
 | [Looking for Party in Town](looking-for-party-in-town.txt) | Shows Looking for Party while you're in town on a combat job without a party. |  | Shadowstar |
 | [Looking to Meld in Town](looking-to-meld-in-town.txt) | Shows Looking to Meld Materia while you're in town on a crafter at level 90 or higher. |  | Shadowstar |
+| [Role-Playing Among Role-Players](role-playing-among-role-players.txt) | Sets you to Role-Playing when three or more role-players are close by, and back when you leave them. |  | Shadowstar |
 | [Role-Playing at Venues](role-playing-at-venues.txt) | Shows Role-Playing in housing areas. Switch on the address card to keep it to one venue. |  | Shadowstar |
 
 ### Social
 
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
+| [Answer Emotes at Random](answer-emotes-at-random.txt) | When someone uses an emote on you, answers with a wave, a bow, or a cheer. At most once a minute. |  | Shadowstar |
 | [Decline Party Invites While Role-Playing](decline-party-invites-while-role-playing.txt) | Turns down party invites while your status is Role-Playing. |  | Shadowstar |
+| [Notice Who Targets You](notice-who-targets-you.txt) | Shows who has had you targeted for a few seconds, and gives them a random greeting. |  | Shadowstar |
 | [Refuse Duels](refuse-duels.txt) | Turns duel requests away from the moment you log in. |  | Shadowstar |
 | [Wave Back](wave-back.txt) | Waves back when someone waves at you, once a minute at most. |  | Shadowstar |
 | [Who Used an Emote on You](who-used-an-emote-on-you.txt) | A pop-up with the emote and who used it. |  | Shadowstar |
@@ -81,9 +86,11 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
+| [Bard Music Over Zone Music](bard-music-over-zone-music.txt) | Turns the zone's music down while a bard plays close to you, so you can hear them. |  | Shadowstar |
 | [Combat Mouse Lock](mouse-window-lock.txt) | Lock your mouse to the game window while weapon drawn. |  | Shadowstar |
 | [Fewer Effects in Crowds](fewer-effects-in-crowds.txt) | Hides other players' battle effects when 30 or more people are near you. |  | Shadowstar |
 | [Hear the Bite](hear-the-bite.txt) | Turns the music down and sound effects up while you fish. |  | Shadowstar |
+| [Mute Far Bards](mute-far-bards.txt) | Turns bard music off when the only bards are far away, and back on when you walk up to one. |  | Shadowstar |
 | [Mute Music While Performing](mute-music-while-performing.txt) | Mutes the background music while you play an instrument. |  | Shadowstar |
 | [Quieter in the Background](quieter-in-the-background.txt) | Turns the game down while you're in another window. |  | Shadowstar |
 | [Quieter Late at Night](quieter-late-at-night.txt) | Lowers the volume between 23:00 and 07:00, your local time. |  | Shadowstar |
@@ -100,6 +107,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Night Outfit](night-outfit.txt) | Puts on a design from 18:00 to 06:00 Eorzea time. | Glamourer | Shadowstar |
 | [Outfit for a Job](outfit-for-a-job.txt) | Puts on a design while you're on one job. Starts with White Mage; change the job to yours. | Glamourer | Shadowstar |
 | [Rainy Day Outfit](rainy-day-outfit.txt) | Puts on a design when it rains, and your own look back when it clears. | Glamourer | Shadowstar |
+| [Random Minion in Each Zone](random-minion-in-each-zone.txt) | Brings out a different minion of yours each time you arrive somewhere. |  | Shadowstar |
 
 ### Travel
 

@@ -105,6 +105,33 @@ public class NearTests
         Assert.True(Eval.CardMatches(card, world));
     }
 
+    // A flow turns on with the strict check and stays on with the loose one, so the loose one has to agree wherever the strict one does.
+    [Theory]
+    [InlineData(">=1", false)]
+    [InlineData(">=1", true)]
+    [InlineData("empty", false)]
+    [InlineData("empty", true)]
+    [InlineData("<1", false)]
+    [InlineData("packed", true)]
+    [InlineData("=1", false)]
+    public void TheRoomAtTheEdgeNeverSwitchesAFlowStraightOff(string count, bool not)
+    {
+        for (var far = 1f; far < 40; far += 0.5f)
+        {
+            var world = Of(P("On Edge", far) with { Music = true });
+            foreach (var type in new[] { CardType.Nearby, CardType.NearPlayer })
+            {
+                if (type == CardType.NearPlayer && count is "empty" or "packed") continue;
+                var card = When(type, count, type == CardType.Nearby ? "me" : "music", "", 12);
+                card.Not = not;
+                world.Loose = false;
+                if (!Eval.CardMatches(card, world)) continue;
+                world.Loose = true;
+                Assert.True(Eval.CardMatches(card, world), $"{type} {count} at {far}");
+            }
+        }
+    }
+
     [Fact]
     public void CrowdsCountByDistanceAndTightness()
     {

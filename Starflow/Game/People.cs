@@ -55,8 +55,21 @@ public static class People
 
     public static int Range(Card card, int usual = RangeUsual) => Math.Clamp(card.Number <= 0 ? usual : card.Number, 1, RangeMax);
 
-    // A flow that is already on keeps a little more room, so someone standing on the line does not flicker it.
-    public static float Reach(World w, int range) => w.Loose ? range + Math.Max(2f, range * 0.15f) : range;
+    // A flow that is already on gets a little more room, so someone standing on the line does not flicker it. Which way
+    // the room goes depends on what keeps the card true: "at least 5" wants a wider circle, "empty" or Not a smaller one.
+    public static float Reach(World w, int range, Card card, string? count = null)
+    {
+        if (!w.Loose) return range;
+        var way = Way(count) * (card.Not ? -1 : 1);
+        return Math.Max(0.5f, range + way * Math.Min(Math.Max(2f, range * 0.15f), range * 0.5f));
+    }
+
+    private static int Way(string? count)
+    {
+        var text = (count ?? string.Empty).Trim().ToLowerInvariant();
+        if (text.Length == 0 || text.StartsWith('>') || text is "crowded" or "packed") return 1;
+        return text.StartsWith('<') || text is "empty" or "0" or "=0" ? -1 : 0;
+    }
 
     // ---------- Nearby Player ----------
 
@@ -64,7 +77,7 @@ public static class People
     {
         var doing = Pick(card.Option, DoingKeys);
         var who = Pick(card.Option, WhoKeys);
-        var reach = Reach(w, Range(card));
+        var reach = Reach(w, Range(card), card, card.Value);
         return w.People.FindAll(p => p.Far <= reach && Does(p, doing) && Is(p, who) && Named(p, card)).OrderBy(p => p.Far).ToList();
     }
 
@@ -105,7 +118,7 @@ public static class People
         if (center == "me" && range == RangeUsual && !skips && !w.Loose) return w.Nearby;
 
         var all = w.People.FindAll(p => !(p.Party && Skips(card.Option, "-party")) && !(p.Friend && Skips(card.Option, "-friends")) && !(p.Away && Skips(card.Option, "-away")));
-        var reach = Reach(w, range);
+        var reach = Reach(w, range, card, card.Value);
         switch (center)
         {
             case "tight": return Tightest(all, reach);

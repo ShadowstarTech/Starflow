@@ -50,6 +50,8 @@ public sealed class HelpWindow : Window
             Bullet("After", "Runs once, in order, when the flow ends for any reason.");
             Para("Revert puts back what slotted Do cards replaced (game settings, online status, Glamourer, Penumbra mods), after After runs. Keep leaves them.");
             Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
+            Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
+            Para("Hold waits before a flow starts, Linger waits before it stops, and Cooldown leaves time between one start and the next.");
             Para("Dry run lists each stage, Do, After, and Revert, with timings. Why says in one line why a flow is on or off, then shows every condition.");
             ImGui.EndTabItem();
         }
@@ -87,6 +89,17 @@ public sealed class HelpWindow : Window
             Bullet("Chat Message", "Someone said something in the channels you pick, from a sender you name, matching a word or /regex/. It stays true for a few seconds after the message.");
             ImGui.Separator();
             Ui.Wrapped(Ui.Amber, "A chat card lets other people trigger your flows. Anyone who can type in those channels can make your character emote, speak, change looks, or travel through whatever that flow does. Keep the senders and channels narrow, prefer Prompt mode, and only use it with people you trust. How you use it is up to you.");
+            ImGui.EndTabItem();
+        }
+        if (Tab("Around You", "around"))
+        {
+            Para("Nearby Player: someone close by, and what they are doing: playing music, dancing, sitting, targeting you, and more. Pick who, how close, and how many.");
+            Para("Nearby Count: how many people there are in how tight a space, around you, your target, a musician, or a player you name. The Tightest Group finds the most people standing close together, even off to the side.");
+            Para("My Spot: stand in your garden, at a door, or on a pier, and press Use Where I'm Standing. Near Something looks for an aetheryte, bell, board, door, or NPC. Area is a named part of a zone, and Near Fishing is a fishing hole.");
+            Para("People run past, so give these flows a little Hold and Linger. Ignore Passersby on the card sets both.");
+            Para("Player Action does something to one player: your target, whoever targeted you, whoever emoted at you, whoever sent you a tell, or the nearest one. Tells, invites, friend requests, meld requests, and the blacklist ask you first each time.");
+            Para("The game has one volume for all bard music. A flow can turn it down when the closest bard is far away, or while one player is playing, but not for one bard while another plays on.");
+            Para("Minion: summon one, a random one from all of yours or a list, or send it away. The one you had comes back when the flow stops.");
             ImGui.EndTabItem();
         }
         if (Tab("Alerts", "alerts"))

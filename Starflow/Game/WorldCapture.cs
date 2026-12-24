@@ -42,7 +42,7 @@ public sealed partial class World
         var eorzeaHour = (int)(eorzeaSeconds / 3600 % 24);
         var eorzeaMinute = (int)(eorzeaSeconds / 60 % 60);
 
-        var people = ReadPeople(player);
+        var people = Safe(() => ReadPeople(player), [], "Players around you");
         var close = people.FindAll(p => p.Far <= Starflow.People.RangeUsual);
         var targeters = people.FindAll(p => p.OnMe);
         targeters.Sort((a, b) => a.Far.CompareTo(b.Far));
@@ -139,7 +139,7 @@ public sealed partial class World
             TargetAt = target?.Position,
             Area = area,
             SubArea = subArea,
-            Minion = Minions.Name(Minions.Out()),
+            Minion = Safe(() => Minions.Name(Minions.Out()), string.Empty, "Your minion"),
             ThingSource = ReadThings,
             FishingSource = ReadFishing,
             Worlds = ChatWatch.HomeWorlds,
