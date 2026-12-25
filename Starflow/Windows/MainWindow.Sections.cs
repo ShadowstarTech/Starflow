@@ -12,6 +12,9 @@ public sealed partial class MainWindow
     private string copyMessage = string.Empty;
     // The card you copied. It stays until the game closes or you copy another, and works in every flow.
     private Card? copied;
+    private const string DragCard = "FLOW_CARD";
+    // The card being dragged, and the flow it is in.
+    private Card? dragCard;
 
     private void DrawSection(Configuration cfg, FlowItem flow, Section section, List<(Vector2 Top, Vector2 Bottom)> boxes)
     {
@@ -99,6 +102,7 @@ public sealed partial class MainWindow
                 if (ImGui.GetCursorScreenPos().X + chipWidth > right) ImGui.NewLine();
             }
             Chip(cfg, flow, card, condition, world, i, cards.Count);
+            DropOnChip(cfg, flow, section, card, i + 1 < cards.Count ? cards[i + 1] : null);
         }
 
         ImGui.EndGroup();
@@ -107,6 +111,7 @@ public sealed partial class MainWindow
         var bottom = new Vector2(start.X + width, max.Y + pad.Y);
         var draw = ImGui.GetWindowDrawList();
         draw.AddRect(min, bottom, ImGui.GetColorU32(ImGuiCol.Border), 4f);
+        DropOnSection(cfg, flow, section, min, bottom);
         ImGui.SetCursorScreenPos(new Vector2(start.X, bottom.Y));
         ImGui.Dummy(new Vector2(width, 18));
         boxes.Add((new Vector2(min.X + width * 0.5f, min.Y), new Vector2(min.X + width * 0.5f, bottom.Y)));
@@ -188,6 +193,14 @@ public sealed partial class MainWindow
         else if (error is not null || missing) { ImGui.PushStyleColor(ImGuiCol.Text, error is not null ? Red : Amber); colors++; }
         if (ImGui.Button(ChipText(card) + "##chip")) { selectedCard = card.Id; side = Side.Card; }
         if (colors > 0) ImGui.PopStyleColor(colors);
+        if (ImGui.BeginDragDropSource())
+        {
+            dragCard = card;
+            ImGui.SetDragDropPayload(DragCard, ReadOnlySpan<byte>.Empty, ImGuiCond.None);
+            ImGui.TextUnformatted(card.Title);
+            ImGui.TextDisabled($"Drop it in {card.Section} or {CardMoves.Other(card.Section)}.");
+            ImGui.EndDragDropSource();
+        }
         if (card.Off) Strike(ChipText(card));
         if (ImGui.IsItemHovered())
         {
@@ -197,7 +210,7 @@ public sealed partial class MainWindow
             if (card.Off) ImGui.SetTooltip($"{key} is off and skipped. Tick the box or right-click to switch it on.");
             else if (error is not null) ImGui.SetTooltip($"{key}: {error}");
             else if (missing) ImGui.SetTooltip($"{key} needs a {Catalog.Missing(card)}");
-            else ImGui.SetTooltip(key + (condition ? " · right-click to copy, move, or set to Not" : " · right-click to copy or move") + list);
+            else ImGui.SetTooltip(key + (condition ? " · drag to move, right-click for more" : " · drag to move, right-click for more") + list);
         }
         if (ImGui.BeginPopupContextItem("chip"))
         {
@@ -240,6 +253,38 @@ public sealed partial class MainWindow
         if (ImGui.SmallButton("x")) Remove(cfg, flow, card);
         ImGui.EndGroup();
         ImGui.PopID();
+    }
+
+    // Dropping on the left half of a card goes before it, and on the right half after it.
+    private void DropOnChip(Configuration cfg, FlowItem flow, Section section, Card card, Card? following)
+    {
+        if (dragCard is null || !CardMoves.Fits(dragCard, section) || !ImGui.BeginDragDropTarget()) return;
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var after = ImGui.GetMousePos().X > (min.X + max.X) * 0.5f;
+        var payload = ImGui.AcceptDragDropPayload(DragCard, ImGuiDragDropFlags.AcceptBeforeDelivery | ImGuiDragDropFlags.AcceptNoDrawDefaultRect);
+        if (!payload.IsNull)
+        {
+            var x = after ? max.X + 2 : min.X - 3;
+            ImGui.GetWindowDrawList().AddLine(new Vector2(x, min.Y), new Vector2(x, max.Y), ImGui.GetColorU32(Teal), 2.5f);
+            if (payload.IsDelivery()) Drop(cfg, flow, section, after ? following : card);
+        }
+        ImGui.EndDragDropTarget();
+    }
+
+    // Anywhere else in a section's box: at the end.
+    private void DropOnSection(Configuration cfg, FlowItem flow, Section section, Vector2 min, Vector2 max)
+    {
+        if (dragCard is null || !CardMoves.Fits(dragCard, section)) return;
+        if (!ImGuiP.BeginDragDropTargetCustom(new ImRect(min, max), ImGui.GetID("drop"))) return;
+        if (!ImGui.AcceptDragDropPayload(DragCard, ImGuiDragDropFlags.None).IsNull) Drop(cfg, flow, section, null);
+        ImGui.EndDragDropTarget();
+    }
+
+    private void Drop(Configuration cfg, FlowItem flow, Section section, Card? next)
+    {
+        if (dragCard is not null && CardMoves.Place(flow, dragCard, section, next)) cfg.Save();
+        dragCard = null;
     }
 
     // A line through the last button's label, for cards that are switched off.

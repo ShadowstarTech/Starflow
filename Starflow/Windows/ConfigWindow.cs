@@ -41,6 +41,19 @@ public sealed class ConfigWindow : Window
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Each character keeps its own flows switched on.");
         if (cfg.PerCharacterOnOff) ImGui.TextDisabled($"Remembered for {cfg.CharacterOnOff.Count} character{(cfg.CharacterOnOff.Count == 1 ? string.Empty : "s")}. A new character starts from how flows are now.");
         ImGui.Separator();
+        ImGui.TextDisabled("On screen:");
+        changed |= Flag("Flows in the Server Info Bar", cfg.InfoBar, v => cfg.InfoBar = v);
+        Ui.Tip("Shows which flows are on, next to the clock. Click it to open Starflow, or right-click it to pause.");
+        changed |= Flag("Quick Buttons", cfg.ShowQuick, v => cfg.ShowQuick = v);
+        Ui.Tip("A small bar to switch or run flows. Right-click a flow or folder in the list to add it. /fl buttons shows or hides the bar.");
+        if (cfg.ShowQuick)
+        {
+            ImGui.SameLine();
+            changed |= Flag("Locked", cfg.QuickLocked, v => cfg.QuickLocked = v);
+            ImGui.SameLine();
+            changed |= Flag("Stacked", cfg.QuickStacked, v => cfg.QuickStacked = v);
+        }
+        ImGui.Separator();
         ImGui.TextDisabled("Pause flows during any of these:");
         ImGui.TextDisabled("A flow that waits for one of these still runs, and so does one set to Ignore Quiet Options.");
         changed |= Flag("Cutscene", cfg.QuietInCutscene, v => cfg.QuietInCutscene = v);

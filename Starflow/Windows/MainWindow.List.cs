@@ -150,6 +150,7 @@ public sealed partial class MainWindow
             AddFolder(cfg, Folders.Clean(folder + "/" + subfolderText));
             ImGui.CloseCurrentPopup();
         }
+        QuickMenu(cfg, FlowSwitch.ForFolder(folder));
         if (Folders.Parent(folder).Length > 0 && ImGui.Selectable("Move to Top Level"))
             Repath(cfg, folder, Folders.Leaf(folder));
         if (cfg.Flows.Exists(f => Folders.Under(f.FolderKey, folder)))
@@ -183,7 +184,9 @@ public sealed partial class MainWindow
     // Moves or renames a folder, with everything under it.
     private static void Repath(Configuration cfg, string from, string to)
     {
-        if (FlowSwitch.Repath(cfg.Flows, cfg.Folders, cfg.FoldersOff, from, to)) cfg.Save();
+        if (!FlowSwitch.Repath(cfg.Flows, cfg.Folders, cfg.FoldersOff, from, to)) return;
+        QuickButtons.Repath(cfg.Quick, from, to);
+        cfg.Save();
     }
 
     private static void SwitchFolder(Configuration cfg, string folder, bool on)
@@ -218,6 +221,11 @@ public sealed partial class MainWindow
             side = Side.Card;
         }
         if (on) ImGui.PopStyleColor();
+        if (ImGui.BeginPopupContextItem("flowmenu" + flow.Id))
+        {
+            FlowMenu(flow);
+            ImGui.EndPopup();
+        }
         if (ImGui.IsItemHovered() && !ImGui.IsMouseDragging(ImGuiMouseButton.Left))
         {
             ImGui.BeginTooltip();
@@ -236,6 +244,42 @@ public sealed partial class MainWindow
             ImGui.SetDragDropPayload(DragFlow, ReadOnlySpan<byte>.Empty, ImGuiCond.None);
             ImGui.TextUnformatted(flow.Name);
             ImGui.EndDragDropSource();
+        }
+    }
+
+    private void FlowMenu(FlowItem flow)
+    {
+        var cfg = plugin.Configuration;
+        var ready = Catalog.Missing(flow).Count == 0;
+        if ((ready || flow.Enabled) && ImGui.Selectable(flow.Enabled ? "Switch Off" : "Switch On")) { flow.Enabled = !flow.Enabled; cfg.Save(); }
+        if (ready && ImGui.Selectable("Run Once")) plugin.Engine.RunOnce(flow);
+        if (ready && ImGui.Selectable("Try It")) plugin.Engine.Try(flow);
+        ImGui.Separator();
+        QuickMenu(cfg, flow.Id);
+        ImGui.Separator();
+        if (ImGui.Selectable("Copy Code")) ImGui.SetClipboardText(Share.Code([flow], out _));
+    }
+
+    // Puts a flow or folder on the Quick Buttons bar, or takes it off.
+    private static void QuickMenu(Configuration cfg, string target)
+    {
+        var have = QuickButtons.Find(cfg.Quick, target)?.Act;
+        if (FlowSwitch.FolderOf(target) is not null)
+        {
+            if (ImGui.MenuItem("Quick Button", string.Empty, have is not null)) Put(QuickButtons.Switch);
+            Tip("A button on screen to switch this folder on or off.");
+            return;
+        }
+        if (!ImGui.BeginMenu("Quick Button")) return;
+        foreach (var (key, label) in QuickButtons.Acts)
+            if (ImGui.MenuItem(label, string.Empty, have == key)) Put(key);
+        ImGui.EndMenu();
+
+        void Put(string act)
+        {
+            QuickButtons.Set(cfg.Quick, target, act);
+            if (have is null) cfg.ShowQuick = true;
+            cfg.Save();
         }
     }
 

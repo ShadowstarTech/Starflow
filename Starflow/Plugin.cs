@@ -33,6 +33,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
     [PluginService] internal static IUnlockState Unlocks { get; private set; } = null!;
     [PluginService] internal static INamePlateGui NamePlates { get; private set; } = null!;
+    [PluginService] internal static IDtrBar DtrBar { get; private set; } = null!;
 
     public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
     private readonly List<string> commandsAdded = [];
@@ -88,6 +89,7 @@ public sealed class Plugin : IDalamudPlugin
         WindowSystem.AddWindow(activityWindow);
         WindowSystem.AddWindow(missedWindow);
         WindowSystem.AddWindow(valuesWindow);
+        WindowSystem.AddWindow(new QuickWindow(this));
 
         foreach (var name in OwnCommands.Names)
         {
@@ -136,6 +138,7 @@ public sealed class Plugin : IDalamudPlugin
         SoundFiles.Close();
         OwnNameplate.Stop();
         Bridges.Events.Dispose();
+        InfoBar.Close();
         PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
         PluginInterface.UiBuilder.Draw -= Banner.Draw;
         Banner.Stop();
@@ -147,6 +150,13 @@ public sealed class Plugin : IDalamudPlugin
 
     public IReadOnlyList<string> CommandNames => commandsAdded;
     public bool IsPaused => paused;
+    public void TogglePause()
+    {
+        paused = !paused;
+        pauseUntil = null;
+        Notify(paused ? "Paused." : "Resumed.");
+        if (!paused) Engine.Tick(true);
+    }
     public void ToggleConfig() => configWindow.Toggle();
     public void ToggleMain() => mainWindow.Toggle();
     public void ToggleHelp() => helpWindow.Toggle();
@@ -189,6 +199,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         KeepSaved();
         Engine.Advance(Framework.UpdateDelta);
+        InfoBar.Tick(this);
         if (paused && pauseUntil is TimeSpan until && Engine.Clock >= until)
         {
             paused = false;
@@ -312,11 +323,17 @@ public sealed class Plugin : IDalamudPlugin
                 Notify("/fl stop Name — After, then revert");
                 Notify("/fl why Name — conditions");
                 Notify("/fl dry Name — Do list");
+                Notify("/fl buttons — show or hide Quick Buttons");
                 Notify("/fl now | zone | plugins | values | log | check | pause | resume | prompts | config");
                 helpWindow.IsOpen = true;
                 break;
             case "config": ToggleConfig(); break;
             case "plugins": TogglePlugins(); break;
+            case "buttons" or "quick":
+                Configuration.ShowQuick = !Configuration.ShowQuick;
+                Configuration.Save();
+                Notify(Configuration.ShowQuick ? "Quick Buttons are on screen." : "Quick Buttons are hidden.");
+                break;
             case "values": OpenValues(); break;
             case "log" or "activity": OpenActivity(null); break;
             case "check": OpenCheck(); break;
