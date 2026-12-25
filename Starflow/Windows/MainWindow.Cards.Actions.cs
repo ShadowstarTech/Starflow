@@ -306,13 +306,13 @@ public sealed partial class MainWindow
         if (RandomPick.Pool(card).Exists(v => PartyFinderText.TooLong(Tokens.Fill(v, here)))) ImGui.TextColored(Amber, "Too long for Party Finder, so the end is cut off.");
 
         var setup = PartyFinderText.Read(card.Extra);
+        var duty = PartyFinderText.ReadDuty(card.Extra);
         var too = setup is not null;
         if (ImGui.Checkbox("Set the Other Choices Too", ref too))
         {
-            card.Extra = too ? PartyFinderText.Write(PartyFinder.Current() ?? new(0, false, 2, false, false)) : string.Empty;
-            cfg.Save();
+            Put(too ? PartyFinder.Current() ?? new(0, false, 2, false, false) : null, duty);
         }
-        Ui.Tip("Starts from what is on your recruitment form now. The duty and the password are left as they are.");
+        Ui.Tip("Starts from what is on your recruitment form now. The password is left as it is.");
         if (setup is not null && too)
         {
             var goal = setup.Objective;
@@ -329,9 +329,46 @@ public sealed partial class MainWindow
             if (ImGui.Checkbox("Your World Only", ref world)) Keep(setup with { WorldOnly = world });
             if (ImGui.Checkbox("One Player per Job", ref jobs)) Keep(setup with { OnePerJob = jobs });
         }
+        var goal2 = duty is not null;
+        if (ImGui.Checkbox("Set the Duty Too", ref goal2))
+        {
+            if (!goal2) Put(setup, null);
+            else if (PartyFinder.Duty() is { } now) Put(setup, now);
+            else Plugin.Notify("Open Party Finder, press Recruit Members, and pick a duty there first.");
+        }
+        Ui.Tip("Takes the duty, the party size, and who each spot is open to from your recruitment form.");
+        if (duty is not null)
+        {
+            ImGui.Text(PartyFinderText.Say(duty));
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Use the One on the Form") && PartyFinder.Duty() is { } now) Put(setup, now);
+            Ui.Tip("Pick a duty on the recruitment form, then press this.");
+        }
         ImGui.TextWrapped("Fills in the recruitment form. You still open Party Finder, press Recruit Members, and post it yourself.");
         ImGui.TextDisabled("To do it every time, use Game Window: Party Finder in When.");
 
-        void Keep(PartyFinderText.Setup to) { card.Extra = PartyFinderText.Write(to); cfg.Save(); }
+        void Keep(PartyFinderText.Setup to) => Put(to, duty);
+        void Put(PartyFinderText.Setup? to, PartyFinderText.Goal? with) { card.Extra = PartyFinderText.Join(to, with); cfg.Save(); }
+    }
+
+    private void EditGearSet(Configuration cfg, Card card)
+    {
+        var sets = Wardrobe.Sets();
+        var rows = sets.Select(s => new ListItem(s.Key, s.Key, string.Empty, $"{s.Job}, item level {s.ItemLevel}", s.Job)).ToList();
+        EditNames(cfg, card, new ListSpec("Gear Sets", rows, "Search: a name or job") { Empty = "Your gear sets aren't loaded yet." }, () =>
+        {
+            Text(cfg, "Gear Set", v => card.Value = v, card.Value, "A name, a number, or a job like WHM");
+            Pick(cfg, "Gear Sets", [.. sets.Select(s => s.Key)], v => card.Value = v);
+            if (Wardrobe.Worn() is { } on && Ui.Current(on.Key, id: "gear")) { card.Value = on.Key; cfg.Save(); }
+        });
+        if (card.Value.Trim().Length > 0 && sets.Count > 0 && RandomPick.Pool(card).Exists(v => GearSets.Find(v, sets) is null)) ImGui.TextColored(Amber, "You have no gear set by that name.");
+        ImGui.TextWrapped("In a fight, it waits until the fight is over. Some duties don't let you change jobs.");
+    }
+
+    private static void EditHudLayout(Configuration cfg, Card card)
+    {
+        var index = HudLayouts.Of(card) - 1;
+        if (Ui.Combo("Layout", ref index, HudLayouts.Names, HudLayouts.Names.Length)) { card.Number = index + 1; cfg.Save(); }
+        if (Wardrobe.Layout() is > 0 and var now) ImGui.TextDisabled($"You're on layout {now}.");
     }
 }

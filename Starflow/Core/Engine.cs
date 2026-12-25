@@ -21,9 +21,13 @@ internal sealed class Engine
         public required Card Card;
         public required TimeSpan At;
         public TimeSpan? Due;
+        public Run? Run;
     }
 
-    // Player actions that came up during a fight, with the player already settled.
+    // Gear sets to put back once a fight is over, and whose they are.
+    private readonly Dictionary<string, (FlowItem Flow, string Original)> owed = [];
+
+    // What came up during a fight. Player actions have the player already settled.
     private readonly List<Kept> afterFight = [];
     // The player each flow is about, by flow. See Subject.
     private readonly Dictionary<string, string> about = new(StringComparer.Ordinal);
@@ -158,6 +162,7 @@ internal sealed class Engine
         foreach (var flow in config.Flows.Where(f => active.Contains(f.Id))) Log.Add(flow, Did.Stopped, "logged out or unloaded");
         later.Clear();
         afterFight.Clear();
+        owed.Clear();
         about.Clear();
         active.Clear();
         held.Clear();
@@ -781,8 +786,16 @@ internal sealed class Engine
     }
 
     // In a fight, your target is yours. The player is settled now, and the card runs when the fight is over.
-    private bool KeepForAfter(FlowItem flow, Card card)
+    private bool KeepForAfter(FlowItem flow, Run run, Card card)
     {
+        if (card.Type == CardType.GearSet && Last.Has("InCombat"))
+        {
+            afterFight.RemoveAll(k => k.Card.Id == card.Id);
+            afterFight.Add(new Kept { Flow = flow, Card = card, At = Clock, Run = run });
+            errors.Remove(card.Id);
+            Log.Add(flow, Did.Skipped, card.Title + ": waits until the fight is over");
+            return true;
+        }
         if (card.Type != CardType.PlayerAction || !Last.Has("InCombat") || Last.Has("PvP")) return false;
         Last.About = about.GetValueOrDefault(flow.Id, string.Empty);
         try
@@ -800,12 +813,20 @@ internal sealed class Engine
     // Runs what waited for a fight to end, with the same gaps between the cards.
     private void AfterFight(bool canHold)
     {
-        if (afterFight.Count == 0) return;
-        afterFight.RemoveAll(k => Clock - k.At > FightFor || !config.Flows.Contains(k.Flow));
+        if (afterFight.Count == 0 && owed.Count == 0) return;
+        // Gear for a flow that stopped meanwhile has no use any more.
+        afterFight.RemoveAll(k => Clock - k.At > FightFor || !config.Flows.Contains(k.Flow) || k.Run is { Slot: true, Phase: Section.Do } && !active.Contains(k.Flow.Id));
         if (Last.Has("InCombat") || Last.Has("Dead") || Last.Has("BetweenAreas"))
         {
             foreach (var kept in afterFight) kept.Due = null;
             return;
+        }
+        // Another card is about to change it anyway, and takes over what to put back.
+        foreach (var key in owed.Keys.Where(k => !afterFight.Exists(a => SlotKey(a.Card) == k)).ToList())
+        {
+            var (flow, original) = owed[key];
+            owed.Remove(key);
+            GiveBack(flow, key, original);
         }
         foreach (var group in afterFight.Where(k => !canHold || !Quiet(k.Flow)).GroupBy(k => k.Flow).ToList())
         {
@@ -817,7 +838,7 @@ internal sealed class Engine
         {
             if (kept.Due is not { } due || due > Clock || (canHold && Quiet(kept.Flow))) continue;
             afterFight.Remove(kept);
-            Finish(kept.Flow, null, kept.Card, Carry(kept.Flow.Id, kept.Card, kept.Flow.Name));
+            Finish(kept.Flow, kept.Run, kept.Card, Carry(kept.Flow.Id, kept.Card, kept.Flow.Name));
         }
     }
 
@@ -846,11 +867,11 @@ internal sealed class Engine
             return;
         }
 
-        if (KeepForAfter(flow, card)) return;
+        if (KeepForAfter(flow, run, card)) return;
         Finish(flow, run, card, Carry(flow.Id, card, flow.Name));
     }
 
-    // Writes down how a card went, and claims what it changed. No run: it waited for a fight to end.
+    // Writes down how a card went, and claims what it changed. No run: a player action that waited for a fight to end.
     private void Finish(FlowItem flow, Run? run, Card card, ActResult result)
     {
         if (card.Type == CardType.SaveValue && result.Ok) unsaved = true;
@@ -902,6 +923,7 @@ internal sealed class Engine
         if (FlowSwitch.Holds(key, flow)) return;
         if (!slots.TryGetValue(key, out var slot))
         {
+            if (owed.Remove(key, out var before)) original = before.Original;
             slots[key] = new Slot { Original = original, OwnerId = flow.Id, CardId = card.Id, Keep = card.Keep };
             return;
         }
@@ -930,19 +952,24 @@ internal sealed class Engine
 
             slots.Remove(key);
             if (slot.Overridden || slot.Keep || flow.OnStop == StopMode.Keep) continue;
-            if (!PutBack(key, slot.Original, out var error))
-            {
-                Plugin.Log.Warning("Flow \"{Name}\" could not restore {Key}: {Error}", flow.Name, key, error);
-                Plugin.Notify($"{flow.Name}: could not put back {SlotName(key)}. {error}");
-                Log.Add(flow, Did.Failed, $"could not put back {SlotName(key)}: {error}");
-            }
-            else
-            {
-                Log.Add(flow, Did.PutBack, SlotName(key));
-                if (Actions.LookBack(key, slot.Original) is { } look && flow.Cards.Find(c => SlotKey(c) == key) is { } card)
-                    later.Add((Clock + TimeSpan.FromSeconds(5), flow, card, look));
-            }
+            // Gear can't change in a fight.
+            if (key == GearSets.Slot && Last.Has("InCombat")) owed[key] = (flow, slot.Original);
+            else GiveBack(flow, key, slot.Original);
         }
+    }
+
+    private void GiveBack(FlowItem flow, string key, string original)
+    {
+        if (!PutBack(key, original, out var error))
+        {
+            Plugin.Log.Warning("Flow \"{Name}\" could not restore {Key}: {Error}", flow.Name, key, error);
+            Plugin.Notify($"{flow.Name}: could not put back {SlotName(key)}. {error}");
+            Log.Add(flow, Did.Failed, $"could not put back {SlotName(key)}: {error}");
+            return;
+        }
+        Log.Add(flow, Did.PutBack, SlotName(key));
+        if (Actions.LookBack(key, original) is { } look && flow.Cards.Find(c => SlotKey(c) == key) is { } card)
+            later.Add((Clock + TimeSpan.FromSeconds(5), flow, card, look));
     }
 
     private (FlowItem Flow, Card Card)? NextOwner(FlowItem leaving, string key)
@@ -994,6 +1021,8 @@ internal sealed class Engine
             "pandora" => "Pandora's Box " + bits[^1],
             "moodle" => "Moodles",
             "title" => "your title",
+            GearSets.Slot => "your gear set",
+            HudLayouts.Slot => "your HUD layout",
             "minion" => "your minion",
             "mount" => "your mount",
             "accessory" => "your fashion accessory",
@@ -1013,6 +1042,8 @@ internal sealed class Engine
         CardType.PluginControl => ControlSlot(card),
         CardType.Moodle => Moodles.Slot(card, card.Extra, card.Value),
         CardType.Title => Titles.Slot(card),
+        CardType.GearSet => GearSets.Slot,
+        CardType.HudLayout => HudLayouts.Slot,
         CardType.Minion => "minion",
         CardType.MountUse => "mount",
         CardType.AccessoryUse => "accessory",

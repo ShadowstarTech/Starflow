@@ -69,6 +69,14 @@ internal static class BasicCards
             Slotted = _ => true,
             Yours = c => Blank(c.Extra) || PublishForm.IsSettingValue(c.Extra) ? null : "value",
         },
+        CardInfo.Do(CardType.HudLayout, "HUD Layout", "Switch to one of your four layouts", Group) with
+        {
+            Find = "interface screen hotbars",
+            Start = c => c.Number = 1,
+            Chip = c => HudLayouts.Names[HudLayouts.Of(c) - 1],
+            Slotted = _ => true,
+            BlankOk = true,
+        },
     ];
 
     private static string Named(Card c) => Or(SavedValues.Clean(c.Option), "a value");

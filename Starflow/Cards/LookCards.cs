@@ -2,13 +2,22 @@ using static Starflow.CardTable;
 
 namespace Starflow;
 
-// Do: outfits, mods, and Moodles, through Glamourer, Penumbra, and Moodles.
+// Do: gear sets, and outfits, mods, and Moodles through Glamourer, Penumbra, and Moodles.
 internal static class LookCards
 {
     private const string Group = "Looks";
 
     public static readonly CardInfo[] All =
     [
+        CardInfo.Do(CardType.GearSet, "Gear Set", "Change to one of your gear sets", Group) with
+        {
+            Find = "job class equip armor weapon random",
+            Random = _ => true,
+            Gap = c => NeedsValue(c, "gear set"),
+            Chip = c => $"Gear Set {Or(c.Value, "?")}",
+            Slotted = _ => true,
+            Yours = c => Blank(c.Value) ? null : "gear set",
+        },
         CardInfo.Do(CardType.Glamour, "Glamourer Design", "Put on one of your designs", Group) with
         {
             Find = "apply glamour outfit look random",

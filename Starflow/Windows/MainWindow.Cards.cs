@@ -330,6 +330,8 @@ public sealed partial class MainWindow
                 Flag(cfg, card, "Enable", "Enables the collection.", "Disables the collection.");
                 break;
             case CardType.Setting: EditSetting(cfg, card); break;
+            case CardType.GearSet: EditGearSet(cfg, card); break;
+            case CardType.HudLayout: EditHudLayout(cfg, card); break;
             case CardType.Glamour:
                 EditNames(cfg, card, new ListSpec("Designs", GameData.Plain(Bridges.GlamourNames()), "Search your designs"), () =>
                 {

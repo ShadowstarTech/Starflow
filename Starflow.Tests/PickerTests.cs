@@ -114,6 +114,38 @@ public class PickerTests
     }
 
     [Fact]
+    public void TheDutyIsKeptAndChecked()
+    {
+        var duty = new PartyFinderText.Goal(5, 777, 2, 3, 1, [0x1ful, 0xfffffffffffffffful, 2]);
+        var text = PartyFinderText.Join(new(1, false, 2, true, false), duty);
+        Assert.Equal(new PartyFinderText.Setup(1, false, 2, true, false), PartyFinderText.Read(text));
+        var back = PartyFinderText.ReadDuty(text)!;
+        Assert.Equal(PartyFinderText.Write(duty), PartyFinderText.Write(back));
+        Assert.Equal("Raids", PartyFinderText.Say(back));
+        Assert.Null(PartyFinderText.ReadDuty("goal=1 speaks=2"));
+        Assert.Null(PartyFinderText.Read(PartyFinderText.Join(null, duty)));
+        Assert.Empty(PartyFinderText.ReadDuty("cat=14 duty=5 count=2 spots=8 parties=6 roles=1")!.Roles);
+        foreach (var bad in new[] { "cat=16 duty=1 count=2 spots=8 parties=1", "cat=5 duty=70000 count=2 spots=8 parties=1", "cat=5 duty=1 count=9 spots=8 parties=1",
+            "cat=5 duty=1 count=2 spots=9 parties=1", "cat=5 duty=1 count=2 spots=8 parties=2", "cat=5 duty=1 count=2 spots=2 parties=1 roles=1", "cat=5 duty=1 count=2 spots=1 parties=1 roles=zz" })
+            Assert.Null(PartyFinderText.ReadDuty(bad));
+    }
+
+    [Fact]
+    public void GearSetsAreFoundByNameFirst()
+    {
+        GearSets.GearSet[] sets = [new(1, "White Mage", "WHM", 700), new(2, "Fisher", "FSH", 690), new(5, "Heals", "WHM", 720)];
+        Assert.Equal(2, GearSets.Find("2. Fisher", sets)?.Number);
+        // Moved since the card was made.
+        Assert.Equal(2, GearSets.Find("9. Fisher", sets)?.Number);
+        Assert.Equal(5, GearSets.Find("5", sets)?.Number);
+        Assert.Equal(1, GearSets.Find("white mage", sets)?.Number);
+        // A job alone is its best set.
+        Assert.Equal(5, GearSets.Find("WHM", sets)?.Number);
+        Assert.Null(GearSets.Find("3. Gone", sets));
+        Assert.Null(GearSets.Find("", sets));
+    }
+
+    [Fact]
     public void PickedAreasFishingHolesAndThingsMatchTheWholeName()
     {
         var world = new World

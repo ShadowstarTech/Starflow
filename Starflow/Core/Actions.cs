@@ -51,6 +51,8 @@ internal static class Actions
                 CardType.MountUse => OwnedThing.Mounts.Run(card),
                 CardType.AccessoryUse => OwnedThing.Accessories.Run(card),
                 CardType.Title => Title(card, world),
+                CardType.GearSet => Wardrobe.Wear(card.Value),
+                CardType.HudLayout => Wardrobe.ShowLayout(HudLayouts.Of(card)),
                 CardType.PlayerAction => PlayerActions.Run(card, world, confirmed),
                 _ => new ActResult(false, "Unknown card " + card.Type),
             };
@@ -66,7 +68,7 @@ internal static class Actions
     {
         var text = PartyFinderText.Fit(Tokens.Fill(card.Value, world));
         if (text.Length == 0) return new ActResult(false, "There is no text to fill in.");
-        if (!PartyFinder.Fill(text, PartyFinderText.Read(card.Extra), out var error)) return new ActResult(false, error);
+        if (!PartyFinder.Fill(text, PartyFinderText.Read(card.Extra), PartyFinderText.ReadDuty(card.Extra), out var error)) return new ActResult(false, error);
         var open = WindowTable.Open(world.Windows, "Party Finder Setup");
         return new ActResult(true, $"Party Finder text is ready: {text}" + (open ? " Close the recruitment window and open it again to see it." : string.Empty));
     }
@@ -98,6 +100,8 @@ internal static class Actions
             return Bridges.PutBackSwitch(key, original, out error);
 
         if (Array.Find(OwnedThing.All, t => t.Slot == key) is { } thing) return thing.PutBack(original, out error);
+
+        if (key is GearSets.Slot or HudLayouts.Slot) return Wardrobe.PutBack(key, original, out error);
 
         if (key == "glamour") return Bridges.RevertGlamour(out error);
 
@@ -319,7 +323,9 @@ internal static class Actions
 
     // What to look at a few seconds after something was put back, or null when there is nothing to check.
     public static Func<string?>? LookBack(string key, string original) =>
-        key.StartsWith("plugin:", StringComparison.Ordinal) && original.Split('|', 3) is { Length: 3 } bits ? () => StillWrong(bits[2], bits[0] == "on") : null;
+        key == GearSets.Slot && GearSets.Find(original, Wardrobe.Sets()) is { } set ? () => Wardrobe.StillWearing(set.Number)
+        : key == HudLayouts.Slot && int.TryParse(original, out var layout) ? () => Wardrobe.StillShowing(layout)
+        : key.StartsWith("plugin:", StringComparison.Ordinal) && original.Split('|', 3) is { Length: 3 } bits ? () => StillWrong(bits[2], bits[0] == "on") : null;
 
     private static ActResult Glamour(Card card)
     {

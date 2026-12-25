@@ -372,6 +372,38 @@ namespace Starflow.Tests
         }
 
         [Fact]
+        public void GearWaitsForTheFightToEnd()
+        {
+            Actions.Worn = "1. Bard";
+            Flow(0, 0, Card(Section.Do, CardType.GearSet, "2. Fisher"));
+            // Starts in a fight: the change waits, then goes back when the flow stops.
+            Run(5, "Mounted", "InCombat");
+            Assert.Empty(Actions.Ran);
+            Run(2, "Mounted");
+            Assert.Equal(["wear 2. Fisher"], Actions.Ran);
+            // Stops in a fight: putting it back waits too.
+            Run(5, "InCombat");
+            Assert.Single(Actions.Ran);
+            Run(1);
+            Assert.Equal(["wear 2. Fisher", "wear 1. Bard"], Actions.Ran);
+
+            // Stops before the fight is over: nothing to do.
+            Actions.Ran.Clear();
+            Run(5, "Mounted", "InCombat");
+            Run(5, "InCombat");
+            Run(5);
+            Assert.Empty(Actions.Ran);
+
+            // On again before the first set is back on: that one is still what it goes back to.
+            Run(2, "Mounted");
+            Run(3, "InCombat");
+            Run(3, "Mounted", "InCombat");
+            Run(2, "Mounted");
+            Run(2);
+            Assert.Equal("1. Bard", Actions.Worn);
+        }
+
+        [Fact]
         public void ALongFightDropsThem()
         {
             PointAndLaugh();
@@ -478,11 +510,18 @@ namespace Starflow
     {
         public static readonly List<string> Ran = [];
         public static string Bgm = "100";
+        public static string Worn = "1. Bard";
 
         public static ActResult Run(Card card, World world, bool confirmed = false, string by = "")
         {
             if (card.Type == CardType.Wait) return new ActResult(true, "Wait");
             if (card.Type == CardType.Title) return new ActResult(true, card.Value, Engine.SlotKey(card), string.Empty);
+            if (card.Type == CardType.GearSet)
+            {
+                var was = Worn;
+                Ran.Add("wear " + (Worn = card.Value));
+                return new ActResult(true, card.Value, Engine.SlotKey(card), was);
+            }
             if (card.Type != CardType.Setting)
             {
                 Ran.Add(card.Type == CardType.PlayerAction ? $"{card.Value} at {PlayerActs.Find(card, world, out _)?.Name}" : Tokens.Fill(card.Value, world));
@@ -497,6 +536,11 @@ namespace Starflow
         public static bool Restore(string key, string original, out string error)
         {
             error = string.Empty;
+            if (key == GearSets.Slot)
+            {
+                Ran.Add("wear " + (Worn = original));
+                return true;
+            }
             Bgm = original;
             Ran.Add("bgm back to " + original);
             return true;
