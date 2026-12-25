@@ -22,16 +22,26 @@ public sealed partial class MainWindow
             case CardType.NearPlayer: EditNearPlayer(cfg, flow, card, here); return true;
             case CardType.Spot: EditSpot(cfg, card, here); return true;
             case CardType.Area:
-                MatchText(cfg, "Area", v => card.Value = v, card.Value, "Summerford Farms | /regex/");
-                if (here.Area.Length > 0) Fill(cfg, card, here.Area, "area " + here.Area);
-                if (here.SubArea.Length > 0) Fill(cfg, card, here.SubArea, "smaller area " + here.SubArea);
+                EditList(cfg, card, new ListSpec("Areas", GameData.Areas(), "Search: summerford, aetheryte plaza...")
+                {
+                    Here = Named(here.Area, here.SubArea),
+                    Now = i => Spots.InArea(here, i.Key),
+                    Own = "Area name",
+                    Typed = "Summerford Farms | part of a name | /regex/",
+                });
                 ImGui.TextDisabled("The names the game shows as you walk around a zone.");
                 return true;
             case CardType.NearThing: EditNearThing(cfg, card, here); return true;
             case CardType.FishingHole:
-                MatchText(cfg, "Name", v => card.Value = v, card.Value, "blank for any, or a fishing hole's name");
-                Pick(cfg, "In This Zone", here.FishingHoles.Select(h => h.Name).Distinct().OrderBy(n => n).ToList(), v => card.Value = v);
                 Yalms(cfg, card, "Extra Yalms", 0, 0, Spots.RangeMax);
+                EditList(cfg, card, new ListSpec("Fishing Holes", GameData.Holes(), "Search a fishing hole or zone")
+                {
+                    Here = GameData.Plain(here.FishingHoles.Select(h => h.Name)),
+                    HereLabel = "In This Zone",
+                    Now = i => here.FishingHoles.Any(h => h.Edge <= 0 && h.Name.Equals(i.Key, StringComparison.OrdinalIgnoreCase)),
+                    Typed = "Name | part of a name | /regex/",
+                    Blank = "Nothing picked, so any fishing hole counts.",
+                });
                 ImGui.TextWrapped("Close to the shoreline, but not exact.");
                 return true;
             case CardType.MinionOut:
@@ -58,13 +68,7 @@ public sealed partial class MainWindow
 
     private void EditCrowd(Configuration cfg, FlowItem flow, Card card, World here)
     {
-        ImGui.TextDisabled("How Many");
-        for (var i = 0; i < CrowdWords.Length; i++)
-        {
-            if (i > 0) Ui.Next(Ui.ButtonWidth(CrowdNames[i]));
-            if (ImGui.SmallButton(CrowdNames[i])) { card.Value = CrowdWords[i]; cfg.Save(); }
-        }
-        Text(cfg, "Compare", v => card.Value = v, card.Value, ">=10, 5-12, empty, quiet, busy, packed");
+        Number(cfg, "People", card, 200, ">=10", CrowdWords, CrowdNames);
         var center = People.Pick(card.Option, People.CenterKeys);
         Choice(cfg, "Where", People.CenterKeys, People.CenterNames, v => card.Option = Swap(card.Option, People.CenterKeys, v), center);
         if (center == "name")
@@ -112,7 +116,7 @@ public sealed partial class MainWindow
             if (ImGui.Checkbox("Anyone but These", ref others)) { card.Permanent = others; cfg.Save(); }
         }
         Yalms(cfg, card, "Within (Yalms)", People.RangeUsual, 1, People.RangeMax);
-        Text(cfg, "How Many", v => card.Value = v, card.Value, ">=1");
+        Number(cfg, "How Many", card, 100);
         foreach (var p in People.Near(here, card).Take(4)) ImGui.TextDisabled(People.Line(p));
         if (doing == "music")
             ImGui.TextWrapped("The game has one volume for all bards. Turning it down quiets every bard, not only this one.");
@@ -147,15 +151,25 @@ public sealed partial class MainWindow
         if (card.Extra.Length > 0) ImGui.TextWrapped("A housing spot is yours, so Publish leaves it out.");
     }
 
-    private static void EditNearThing(Configuration cfg, Card card, World here)
+    private void EditNearThing(Configuration cfg, Card card, World here)
     {
         Choice(cfg, "Kind", Spots.KindKeys, Spots.KindNames, v => card.Option = v, People.Pick(card.Option, Spots.KindKeys));
-        MatchText(cfg, "Name", v => card.Value = v, card.Value, "blank for any, Summoning Bell | Market Board");
-        var around = new Dictionary<string, Thing>();
-        foreach (var thing in here.Things.OrderBy(t => t.Far)) around.TryAdd($"{thing.Name}, {People.Name(Spots.KindKeys, Spots.KindNames, thing.Kind).ToLowerInvariant()}, {thing.Far:0} yalms", thing);
-        Pick(cfg, "Around You Now", [.. around.Keys], v => { card.Value = around[v].Name; card.Option = around[v].Kind; });
         Yalms(cfg, card, "Within (Yalms)", Spots.ThingUsual, 1, Spots.RangeMax);
-        ImGui.TextWrapped("Only named things are listed. For anything else, use My Spot.");
+        var kind = People.Pick(card.Option, Spots.KindKeys);
+        var rows = here.Things.Where(t => kind == "any" || t.Kind == kind).OrderBy(t => t.Far).DistinctBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(t => new ListItem(t.Name, t.Name, "Around You", $"{People.Name(Spots.KindKeys, Spots.KindNames, t.Kind)}, {t.Far:0} yalms away.")).ToList();
+        if (kind == "furniture") rows.AddRange(GameData.Furnishings());
+        EditList(cfg, card, new ListSpec("Things", rows, kind == "furniture" ? "Search: garden, bell, bed..." : "Search the things here")
+        {
+            Now = i => here.Things.Any(t => t.Far <= Spots.Range(card, Spots.ThingUsual) && t.Name.Equals(i.Key, StringComparison.OrdinalIgnoreCase)),
+            Own = "Summoning Bell",
+            Typed = "Summoning Bell | part of a name | /regex/",
+            Blank = "Nothing picked, so any of this kind counts.",
+            Empty = "Nothing with a name around right now. Type one above.",
+            Open = true,
+        });
+        ImGui.TextWrapped("Only things with a name are listed. For anywhere else, use My Spot.");
     }
 
     // Minions, mounts, and fashion accessories.

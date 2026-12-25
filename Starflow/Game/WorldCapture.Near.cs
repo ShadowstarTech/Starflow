@@ -4,6 +4,7 @@ using System.Numerics;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Lumina.Excel.Sheets;
 using GameCharacter = FFXIVClientStructs.FFXIV.Client.Game.Character.Character;
@@ -112,7 +113,31 @@ public sealed partial class World
         {
             Plugin.Log.Verbose(ex, "Things around you could not be read");
         }
+        try { ReadFurniture(list); }
+        catch (Exception ex)
+        {
+            Plugin.Log.Verbose(ex, "Furniture could not be read");
+        }
         return list;
+    }
+
+    // Furnishings and garden beds that are placed around you. The game keeps them apart from everything else, without their names.
+    private static unsafe void ReadFurniture(List<Thing> list)
+    {
+        var houses = HousingManager.Instance();
+        if (houses is null || Plugin.ObjectTable.LocalPlayer is not { } me) return;
+        var now = (void*)houses->CurrentTerritory;
+        if (now is null) return;
+        var indoors = now == houses->IndoorTerritory;
+        if (!indoors && now != houses->OutdoorTerritory) return;
+        ref var placed = ref (indoors ? ref houses->IndoorTerritory->FurnitureManager : ref houses->OutdoorTerritory->FurnitureManager).ObjectManager.ObjectArray;
+        foreach (var slot in placed.Objects)
+        {
+            var thing = slot.Value;
+            if (thing is null || GameData.FurnitureName(thing->BaseId, indoors) is not { Length: > 0 } name) continue;
+            var at = new Vector3(thing->Position.X, thing->Position.Y, thing->Position.Z);
+            list.Add(new Thing(Title(name), "furniture", Vector3.Distance(at, me.Position)));
+        }
     }
 
     private static IReadOnlyList<FishingHole> ReadFishing()

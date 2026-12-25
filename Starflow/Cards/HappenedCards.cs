@@ -42,7 +42,7 @@ internal static class HappenedCards
             BlankOk = true,
             Start = c => c.Value = ">=1",
             Match = (w, _, v) => Match.Number(w.MissedTells, Or(v, ">=1")),
-            Chip = c => $"Missed Tells {Or(c.Value, ">=1")}",
+            Chip = c => $"Missed Tells {NumberRule.Say(Or(c.Value, ">=1"))}",
             Now = (w, _) => w.MissedTells == 0 ? "none missed" : $"{w.MissedTells} from {string.Join(", ", w.MissedFrom)}",
         },
         CardInfo.When(CardType.Invited, "Invited or Asked", "An invite, trade, duel, or ready check", Group) with
@@ -107,7 +107,7 @@ internal static class HappenedCards
             BlankOk = true,
             Start = c => { c.Value = ">=1"; c.Number = 10; },
             Match = (w, c, v) => Eval.CommendsWithin(w, Seconds(c, 10)) is > 0 and var got && Match.Number(got, Or(v, ">=1")),
-            Chip = c => $"Commendations {Or(c.Value, ">=1")}",
+            Chip = c => $"Commendations {NumberRule.Say(Or(c.Value, ">=1"))}",
             Now = (w, _) => Last(w, Moments.Commended, m => $"{m.Count} received") + (w.Commends > 0 ? $", {w.Commends} in all" : string.Empty),
         },
         CardInfo.When(CardType.DutyMoment, "Duty Moment", "Queue pop, start, finish, or wipe", Group) with

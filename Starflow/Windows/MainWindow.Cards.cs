@@ -266,17 +266,16 @@ public sealed partial class MainWindow
             {
                 var days = DayChecks(card.Value, out var changed);
                 if (changed) { card.Value = days.Length == 0 ? "sat,sun" : days; cfg.Save(); }
-                Text(cfg, "Days", v => card.Value = v, card.Value, "sat,sun or weekday");
                 break;
             }
             case CardType.Level:
-                Text(cfg, "Compare", v => card.Value = v, card.Value, ">=4  <8  =1  1-4");
+                Number(cfg, "Level", card, 100, ">=100");
                 break;
             case CardType.NearbyName:
                 EditPeople(cfg, card, here, "Named", "Pick a player, or type a name.", at: ListField.Value, none: "Nobody Yet");
                 break;
             case CardType.Time:
-                Text(cfg, "Range", v => card.Value = v, card.Value, "18:00-06:00 or et 17-22");
+                EditClock(cfg, card, here);
                 break;
             case CardType.Schedule: EditSchedule(cfg, card); break;
             case CardType.Chance: EditChance(cfg, flow, card); break;
@@ -310,6 +309,7 @@ public sealed partial class MainWindow
                 if (RandomPick.Pool(card).Exists(v => Tokens.Fill(v, here).Length > ChatSender.CommentMax)) ImGui.TextColored(Amber, $"Cut to {ChatSender.CommentMax} characters.");
                 Ui.Wrapped(Amber, "Other players see this in /search and on your profile. It is not put back by itself. To get the old one back, save {comment} with a Set Value card first, and put it in a Search Comment card in After.");
                 break;
+            case CardType.PartyFinder: EditPartyFinder(cfg, card, here); break;
             case CardType.Online:
                 Combo(cfg, "Status", Catalog.StatusTokens, v => card.Value = v, card.Value);
                 ImGui.TextDisabled("Put back when the flow stops, except statuses with no command, such as Mentor.");

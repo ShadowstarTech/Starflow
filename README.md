@@ -76,7 +76,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td width="33%" valign="top">
       <h3>🎛️ Actions</h3>
-      Game settings, commands, online status, search comment, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Moodles, a title over your name, minions, mounts, Lifestream travel, and webhooks. Alerts as a toast, a banner, a game sound or your own file, speech, or a flashing taskbar.
+      Game settings, commands, online status, search comment, Party Finder text, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Moodles, a title over your name, minions, mounts, Lifestream travel, and webhooks. Alerts as a toast, a banner, a game sound or your own file, speech, or a flashing taskbar.
     </td>
   </tr>
   <tr>
@@ -153,7 +153,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
 Open it with `/starflow`, `/flow` or `/fl`. All three work the same.
 
 > [!NOTE]
-> Starflow is in testing. Releases are marked pre-release on GitHub and show in the plugin installer as testing builds.
+> Starflow is still in testing, so expect changes. For the next version early, turn on **Get plugin testing builds** in `/xlsettings` → **Experimental**, then right-click Starflow in the plugin installer and pick **Receive plugin testing versions**.
 
 ## 🧭 How a Flow Works
 
@@ -178,11 +178,11 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 
 **Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
 
-**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
+**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, the comment and choices on your Party Finder form (you still post it yourself), plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
 
 Do and After cards can run all of them, or one picked at random. One card can also hold several texts, commands, emotes, sounds, titles, designs, or Moodles, and use one each time.
 
-Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. One card can hold a whole list, such as 40 zones, with its own any or all. Save a list by name to use it on other cards. Text conditions also take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
+Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {world} {weather}`; Help lists all of them. One card can hold a whole list, such as 40 zones, with its own any or all. Numbers and hours have pickers. Save a list by name to use it on other cards. Text conditions also take words split on `|`, or a `/regex/`. Help lists every System and UI game option with what it does.
 
 </details>
 
@@ -258,7 +258,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 65 files
+│   └── … 70 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -271,7 +271,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 25 files
+│   └── … 26 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -285,7 +285,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 100%" src="https://img.shields.io/badge/roadmap-24%2F24%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 100%</code>
+<img alt="Roadmap 100%" src="https://img.shields.io/badge/roadmap-27%2F27%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 100%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -313,6 +313,9 @@ Starflow/
 - [x] Minion and player action cards
 - [x] Mounts, fashion accessories, and your own sound files
 - [x] Chance, and waits of a random length
+- [x] Pick lists on every card that names something, and saved lists
+- [x] Pickers for numbers and hours
+- [x] Party Finder text, garden beds, and placed furniture
 <!-- ROADMAP:END -->
 
 ## 📦 Releases
@@ -320,9 +323,9 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
+| `0.0.4.5` | 2026-12-24 | New Do card, Party Finder Text: fills in the comment on your recruitment form, and the objective, languages, and other choices if you want them. You still open the form and post it yourself | 9 |
 | `0.0.4.4` | 2026-12-24 | The pick list is on the last cards that had a plain text box: Duty, Emote, Role, Target, Nearby Player, Nearby Name, Character, and every card that asks who, such as Tell, Chat, Invited or Asked, Friend Online, Health Change, and Answer or Refuse | 6 |
 | `0.0.4.3` | 2026-12-24 | One card can hold a whole list: zones, regions, worlds, data centers, places, weather, jobs, online statuses, mounts, minions, effects, states, and game windows. Tick them, search, add a region or group with Add All, or paste a list | 8 |
-| `0.0.4.2` | 2026-12-24 | New Do cards: Custom Title, Mount, and Fashion Accessory. The Sound card also plays the game's menu sounds and your own files | 37 |
 <!-- AUTO:CHANGELOG:END -->
 
 <sub>Full history in [CHANGELOG.md](CHANGELOG.md).</sub>

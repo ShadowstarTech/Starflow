@@ -212,7 +212,7 @@ public sealed partial class MainWindow
         var shown = state.AllChips || parts.Count <= ListChipsMax + 1 ? parts.Count : ListChipsMax;
         for (var i = 0; i < shown; i++)
         {
-            var label = (spec.Items.FirstOrDefault(r => ValueList.Token(r, spec.Exact).Equals(parts[i], StringComparison.OrdinalIgnoreCase))?.Label
+            var label = (spec.Items.FirstOrDefault(r => ValueList.Is(r, parts[i], spec.Exact))?.Label
                 ?? ValueList.Name(parts[i], spec.Name)) + "  x";
             if (i > 0) NextButton(label);
             if (ImGui.SmallButton($"{label}##chip{i}"))
@@ -279,7 +279,7 @@ public sealed partial class MainWindow
         ImGui.EndChild();
 
         // Where whole names are compared, one typed before this list was here is as good as ticked.
-        bool On(ListItem item) => picked.Contains(ValueList.Token(item, spec.Exact)) || (spec.Whole && picked.Contains(item.Key));
+        bool On(ListItem item) => picked.Count > 0 && (picked.Contains(ValueList.Token(item, spec.Exact)) || (spec.Whole && picked.Contains(item.Key)));
 
         IEnumerable<string> Tokens(ListItem item) => spec.Whole ? [ValueList.Token(item, spec.Exact), item.Key] : [ValueList.Token(item, spec.Exact)];
 
@@ -298,7 +298,7 @@ public sealed partial class MainWindow
                 var on = On(item);
                 var now = spec.Now?.Invoke(item) == true;
                 if (now) ImGui.PushStyleColor(ImGuiCol.Text, Green);
-                var clicked = ImGui.Checkbox($"{item.Label}##{id}{item.Key}", ref on);
+                var clicked = ImGui.Checkbox($"{item.Label}##{id}{item.Group}{item.Key}", ref on);
                 if (now) ImGui.PopStyleColor();
                 if (item.Hint.Length > 0) Tip(now ? item.Hint + "\nTrue right now." : item.Hint);
                 if (!clicked) continue;

@@ -47,7 +47,7 @@ internal static class YouCards
             Find = "compare",
             Start = c => c.Value = ">=1",
             Match = (w, _, v) => Match.Number(w.Level, v),
-            Chip = c => $"Level {Or(c.Value, ">=1")}",
+            Chip = c => $"Level {NumberRule.Say(Or(c.Value, ">=1"))}",
             Now = (w, _) => w.Level.ToString(),
         },
         CardInfo.When(CardType.Character, "Character", "The character you're logged in as", Group) with

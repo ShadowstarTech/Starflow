@@ -231,7 +231,7 @@ public sealed class ActivityWindow : Window
         ImGui.TextDisabled("Checks that each part of Starflow works. Handy after a game patch.");
         if (ImGui.Button("Check Again") || SelfCheck.Results.Count == 0) SelfCheck.Run(plugin);
         ImGui.SameLine();
-        if (ImGui.Button("Copy Results")) ImGui.SetClipboardText(string.Join('\n', SelfCheck.Results.Select(r => $"{r.Word}\t{r.Name}\t{r.Detail}")));
+        if (ImGui.Button("Copy Results")) ImGui.SetClipboardText($"Starflow {Plugin.AppVersion}, {DateTime.Now:yyyy-MM-dd HH:mm}\n" + string.Join('\n', SelfCheck.Results.Select(r => $"{r.Word}\t{r.Name}\t{r.Detail}")));
         ImGui.SameLine();
         if (ImGui.Button("Try Sound, Toast, and Speech"))
         {

@@ -85,8 +85,8 @@ public sealed class HelpWindow : Window
             Code("^(?!Limsa)", "anything that does not start with Limsa");
             Para("A bad pattern shows in red under the field and does not match anything.");
             ImGui.Separator();
-            Para("Numbers compare with >=4, <8, =1, !=2, or a range 1-4.");
-            Para("Clock ranges are local, or Eorzea with an et prefix: et 18:00-06:00. A range past midnight wraps.");
+            Para("Numbers: pick At Least, At Most, Between, and so on, then the number. In a text box, write >=4, <8, =1, !=2, or a range 1-4.");
+            Para("Hours: drag the hour or the minutes, or double-click to type. Hours can run past midnight. Clock Range uses your time or the Eorzea clock.");
             ImGui.EndTabItem();
         }
         if (Tab("Reactions", "reactions"))
@@ -95,9 +95,9 @@ public sealed class HelpWindow : Window
             Para("Starflow reacts to them by changing setup around you: settings, status, looks, mods, notices, webhooks, travel. It is meant for reacting, not for playing.");
             Ui.Wrapped(Ui.Amber, "A flow that uses any of these cards holds off on actions and macros (/ac, /action, /pvpaction, /blueaction, /petaction, /gaction, /macro) and says why.");
             ImGui.Separator();
-            Bullet("HP, MP, GP, CP", "Compare a number or a percent: <50%, >=8000, =0. For you, your target, any party member, or every party member.");
+            Bullet("HP, MP, GP, CP", "Compare points, or a percent of the maximum. For you, your target, any party member, or every party member.");
             Bullet("Effect", "A buff or debuff by name, a | b, or /regex/. On you, your target, or anyone in the party.");
-            Bullet("Enmity", "How many enemies are targeting you right now: >=1 means something is on you, =0 means nothing is.");
+            Bullet("Enmity", "How many enemies are targeting you right now. Exactly 0 means nothing is.");
             Bullet("Took Damage", "Your HP dropped within the last few seconds. Other players can only hurt you in PvP, so 'from a player' means PvP and 'from an NPC' means everywhere else.");
             Bullet("Party Down", "How many party members are at 0 HP.");
             Bullet("Chat Message", "Someone said something in the channels you pick, from a sender you name, matching a word or /regex/. It stays true for a few seconds after the message.");
@@ -109,7 +109,7 @@ public sealed class HelpWindow : Window
         {
             Para("Nearby Player: someone close by, and what they are doing: playing music, dancing, sitting, targeting you or someone you name, or with or without an effect. Pick who, how close, and how many.");
             Para("Nearby Count: how many people there are in how tight a space, around you, your target, a musician, or a player you name. The Tightest Group finds the most people standing close together, even off to the side.");
-            Para("My Spot: stand in your garden, at a door, or on a pier, and press Use Where I'm Standing. Near Something looks for an aetheryte, bell, board, door, or NPC. Area is a named part of a zone, and Near Fishing is a fishing hole.");
+            Para("My Spot: stand in your garden, at a door, or on a pier, and press Use Where I'm Standing. Near Something looks for an aetheryte, bell, board, door, NPC, or anything placed in a house or yard, garden beds too. Area is a named part of a zone, and Near Fishing is a fishing hole.");
             Para("People run past, so give these flows a little Hold to Start and Hold to Stop. Ignore Passersby on the card sets both.");
             Para("Player Action does something to one player: your target, whoever targeted you, whoever emoted at you, whoever sent you a tell, or the nearest one. Tells, invites, friend requests, meld requests, and the blacklist ask you first each time.");
             Para("The game has one volume for all bard music. A flow can turn it down when the closest bard is far away, or while one player is playing, but not for one bard while another plays on.");
@@ -135,6 +135,7 @@ public sealed class HelpWindow : Window
             Bullet("Banner", "Big text across the screen for a few seconds.");
             Bullet("Flash the Taskbar", "For when the game is behind another window.");
             Bullet("Sound", "A chat sound, one of the game's menu sounds, or your own .wav, .mp3, or .wma file at the volume you pick. Preview plays it. Share codes leave the file's path out.");
+            Bullet("Party Finder Text", "Fills in the comment on your recruitment form, and its other choices if you like. You still open the form and post it yourself. The duty and password are left alone.");
             Bullet("Answer or Refuse", "Accept or decline a party invite, answer a ready check, or refuse duels. It does not start duties, trade, or spend anything.");
             Bullet("Show the Tells I Missed", "In Settings: a small window with the tells that came while you were away. Off unless you turn it on.");
             ImGui.EndTabItem();

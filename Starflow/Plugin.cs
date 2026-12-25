@@ -70,6 +70,7 @@ public sealed class Plugin : IDalamudPlugin
         Eval.DutyName = GameData.DutyName;
         SavedLists.NameById = id => Configuration.Lists.Find(l => l.Id == id)?.Name ?? string.Empty;
 
+        GameData.Warm();
         mainWindow = new MainWindow(this);
         configWindow = new ConfigWindow(this);
         askWindow = new AskWindow(this);

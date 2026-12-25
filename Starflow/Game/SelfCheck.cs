@@ -43,6 +43,10 @@ internal static class SelfCheck
                 : "Nobody is around right now."),
             new("Places and Things", world.LoggedIn ? world.Things.Count > 0 || world.Area.Length > 0 || world.FishingHoles.Count > 0 ? true : null : null,
                 $"{(world.Area.Length > 0 ? world.Area : "No named area")}, {world.Things.Count} things with a name, {world.FishingHoles.Count} fishing holes in this zone."),
+            new("Furniture and Gardens", !world.Housing.InWard ? null : world.Things.Any(t => t.Kind == "furniture") ? true : null, !world.Housing.InWard ? "Visit a housing ward or a house, then check again."
+                : $"{world.Things.Count(t => t.Kind == "furniture")} placed around you. {(world.Things.Where(t => t.Kind == "furniture").MinBy(t => t.Far) is { } near ? $"The closest is {near.Name}, {near.Far:0} yalms away." : string.Empty)}"),
+            new("Party Finder", !world.LoggedIn ? null : PartyFinder.Ready, !world.LoggedIn ? "Log in on a character first." : !PartyFinder.Ready ? "The recruitment form could not be read, likely after a patch."
+                : (world.PartyFinderComment.Length > 0 ? $"Your comment is \"{PartyFinderText.Fit(world.PartyFinderComment)}\"." : "No comment yet.") + (PartyFinder.Current() is { } form ? $" Set to: {PartyFinderText.Say(form)}." : string.Empty)),
             Owned("Minions", OwnedThing.Minions), Owned("Mounts", OwnedThing.Mounts), Owned("Fashion Accessories", OwnedThing.Accessories),
             new("Game Windows", world.LoggedIn ? world.Windows.Names.Count > 0 : null, world.LoggedIn ? $"{world.Windows.Names.Count} parts of the game's screen are showing. Windows open: {(WindowTable.OpenNow(world.Windows) is { Count: > 0 } open ? string.Join(", ", open) : "none")}." : "Log in first."),
             new("Speech", Speech.Available, Speech.Available ? "Windows speech is there." : "No Windows speech here. Say Out Loud cards play a sound instead."),
@@ -54,6 +58,11 @@ internal static class SelfCheck
             var found = Bridges.FindPlugin(name);
             list.Add(new(name, found is null ? null : found.Loaded ? true : null, found is null ? "Not installed. Only its own cards need it." : $"{found.Line()}, v{found.Version}"));
         }
+        list.Add(new("Saving", cfg.Saver.State switch { SaveState.Failed => false, SaveState.Saved when cfg.Saver.At is not null => true, _ => null },
+            cfg.Saver.State == SaveState.Failed ? cfg.Saver.Error : cfg.Saver.At is { } at ? $"Last saved and read back at {at:HH:mm:ss}." : "Nothing to save since Starflow loaded."));
+        (string Name, int Count)[] lists = [("zones", GameData.Zones().Count), ("duties", GameData.Duties().Count), ("effects", GameData.Effects().Count), ("areas", GameData.Areas().Count),
+            ("fishing holes", GameData.Holes().Count), ("furnishings", GameData.Furnishings().Count), ("worlds", GameData.Worlds().Count), ("emotes", GameData.EmoteRows().Count)];
+        list.Add(new("Pick Lists", lists.All(l => l.Count > 0), string.Join(", ", lists.Select(l => $"{l.Count} {l.Name}")) + "."));
         list.Add(new("Backups", Backups.List().Count > 0 ? true : null, Backups.List() is { Count: > 0 } have ? $"{have.Count} kept, the latest from {have[0].At:ddd d MMM}." : "None yet. The first is made once you have a flow."));
         var gaps = cfg.Flows.Where(f => Catalog.Missing(f).Count > 0).ToList();
         list.Add(new("Your Flows", gaps.Count(f => f.Enabled) == 0, cfg.Flows.Count == 0 ? "None yet." : gaps.Count == 0 ? $"{cfg.Flows.Count}, all ready to run."

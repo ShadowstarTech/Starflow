@@ -23,7 +23,7 @@ internal static class TimeCards
             Find = "et hours",
             Start = c => c.Value = "18:00-06:00",
             Match = (w, _, v) => Eval.Time(w, v),
-            Chip = c => $"Time {Or(c.Value, "range")}",
+            Chip = c => $"Time {ClockRange.Say(Or(c.Value, "range"))}",
             Now = (w, _) => $"local {w.LocalHour:00}:{w.LocalMinute:00} · Eorzea {w.EorzeaHour:00}:{w.EorzeaMinute:00}",
         },
         CardInfo.When(CardType.Weekday, "Weekday", "Days of the week", Group) with

@@ -186,7 +186,7 @@ public sealed partial class World
             Commends = commends,
             SearchComment = logged ? ReadSearchComment() : string.Empty,
             WindowSource = logged ? () => Safe(ReadWindows, GameWindows.None, "The open windows") : null,
-            PartyFinderComment = logged ? ReadPartyFinderComment() : string.Empty,
+            PartyFinderComment = logged ? PartyFinder.Comment() : string.Empty,
             Saved = Plugin.Instance.Configuration.Saved,
             MoodleSource = logged ? Bridges.MyMoodles : null,
         };
@@ -196,12 +196,6 @@ public sealed partial class World
     {
         var detail = InfoProxyDetail.Instance();
         return detail is null ? string.Empty : detail->SearchComment.ToString();
-    }
-
-    private static unsafe string ReadPartyFinderComment()
-    {
-        var finder = AgentLookingForGroup.Instance();
-        return finder is null ? string.Empty : finder->StoredRecruitmentInfo.CommentString;
     }
 
     // Rows in the game's OnlineStatus sheet.

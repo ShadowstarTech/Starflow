@@ -4,6 +4,18 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+## [0.0.4.5] - 2026-12-24
+
+- New Do card, Party Finder Text: fills in the comment on your recruitment form, and the objective, languages, and other choices if you want them. You still open the form and post it yourself
+- Numbers have a picker: At Least, At Most, Exactly, Between, More Than, Less Than, or Anything But. It is on Level, Party Size, Nearby Count, Nearby Player, Missed Tells, Commendation, HP and the rest, Enmity, Took Damage, and Party Down
+- Hours have a picker on Clock Range and Schedule
+- Area, Near Something, and Near Fishing have the search list, with the game's named areas, its fishing holes, and every furnishing
+- Near Something finds garden beds and anything placed in a house or yard, by name
+- Long lists load in the background, so the first card you open should come up without a pause
+- /fl check also looks at saving, the lists, furniture around you, and the Party Finder form
+- Five more shared flows: Party Finder Text Refill, A Different Party Finder Line Each Time, A Friend Is Nearby, Water the Garden, and Raid Night Reminder
+- Card names spell numbers out, such as Level 90 or More
+
 ## [0.0.4.4] - 2026-12-24
 
 - The pick list is on the last cards that had a plain text box: Duty, Emote, Role, Target, Nearby Player, Nearby Name, Character, and every card that asks who, such as Tell, Chat, Invited or Asked, Friend Online, Health Change, and Answer or Refuse

@@ -30,8 +30,8 @@ public sealed partial class MainWindow
             case CardType.Vitals:
                 Choice(cfg, "Stat", StatKeys, StatNames, v => card.Option = v, card.Option);
                 Choice(cfg, "Whose", VitalWhoKeys, VitalWhoNames, v => card.Extra = v, card.Extra);
-                Text(cfg, "Compare", v => card.Value = v, card.Value, "<50%  >=8000  =0  20-40%");
-                ImGui.TextDisabled("Use % for a share of the maximum. GP and CP only work for you.");
+                Number(cfg, (card.Option.Length == 0 ? "hp" : card.Option).ToUpperInvariant(), card, 9_999_999, "<50%", percent: true);
+                ImGui.TextDisabled("GP and CP only work for you.");
                 return true;
             case CardType.Effect:
                 Choice(cfg, "On", EffectWhoKeys, EffectWhoNames, v => card.Extra = v, card.Extra);
@@ -41,17 +41,17 @@ public sealed partial class MainWindow
                     { CanAll = true, Here = Named([.. seen]), HereLabel = "On Someone Now", Typed = "Weakness | Brink of Death | /regex/" });
                 return true;
             case CardType.Enmity:
-                Text(cfg, "Enemies", v => card.Value = v, card.Value, ">=1  =0  >=3");
+                Number(cfg, "Enemies", card, 99);
                 ImGui.TextDisabled("Counts enemies targeting you, and hostile players in PvP.");
                 return true;
             case CardType.Hurt:
                 Choice(cfg, "From", HurtKeys, HurtNames, v => card.Option = v, card.Option);
                 Seconds(cfg, "In the Last", card.Number <= 0 ? 3 : card.Number, 1, 60, v => card.Number = (int)v);
-                Text(cfg, "At Least", v => card.Value = v, card.Value, "blank, 5000, or 10% of max HP");
+                EditHit(cfg, card);
                 ImGui.TextDisabled("Outside PvP, hits usually count as from an NPC.");
                 return true;
             case CardType.PartyDown:
-                Text(cfg, "Down", v => card.Value = v, card.Value, ">=1  =0  >=2");
+                Number(cfg, "Down", card, 8);
                 ImGui.TextDisabled("Party members at 0 HP, you included.");
                 return true;
             case CardType.Chat:

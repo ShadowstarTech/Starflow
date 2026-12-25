@@ -22,7 +22,7 @@ internal static class PeopleCards
             Unlisted = true,
             Start = c => c.Value = ">=1",
             Match = (w, c, v) => Match.Number(w.PartySize + (c.Option == "pets" ? w.Companions : 0), v),
-            Chip = c => $"Party {Or(c.Value, ">=1")}",
+            Chip = c => $"Party {NumberRule.Say(Or(c.Value, ">=1"))}",
             Now = (w, _) => PartyNow(w),
         },
         CardInfo.When(CardType.Nearby, "Nearby Count", "How many people are close to you", Heading) with
@@ -72,7 +72,7 @@ internal static class PeopleCards
             "name" => $" Around {Or(Names(c), "a Player")}",
             _ => string.Empty,
         };
-        return $"Nearby {Or(c.Value, ">=1")}{around}" + (c.Number > 0 && CrowdRange(c) != People.RangeUsual ? $", {CrowdRange(c)} yalms" : string.Empty);
+        return $"Nearby {Capital(NumberRule.Say(Or(c.Value, ">=1")))}{around}" + (c.Number > 0 && CrowdRange(c) != People.RangeUsual ? $", {CrowdRange(c)} yalms" : string.Empty);
     }
 
     private static string NearChip(Card c)
@@ -87,7 +87,7 @@ internal static class PeopleCards
             "no-effect" => $" without {Or(Names(c, ListField.Detail), "an Effect")}",
             _ => " " + People.Name(People.DoingKeys, People.DoingNames, doing),
         };
-        var count = Blank(c.Value) || c.Value.Trim() == ">=1" ? string.Empty : $" {c.Value.Trim()}";
+        var count = Blank(c.Value) || c.Value.Trim() == ">=1" ? string.Empty : $" {NumberRule.Say(c.Value)}";
         return $"{names}{what}{count} within {People.Range(c)} yalms";
     }
 

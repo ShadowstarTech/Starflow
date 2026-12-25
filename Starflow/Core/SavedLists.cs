@@ -72,7 +72,7 @@ public static class SavedLists
         return card.Type switch
         {
             // Words are words, wherever they show up.
-            CardType.Notice or CardType.Toast or CardType.Banner or CardType.Speak or CardType.SearchComment => "text",
+            CardType.Notice or CardType.Toast or CardType.Banner or CardType.Speak or CardType.SearchComment or CardType.PartyFinder => "text",
             CardType.Sound => "sound:" + Sounds.Kind(card),
             CardType.Moodle or CardType.PlayerAction => $"{card.Type}:{card.Option}",
             _ => card.Type,

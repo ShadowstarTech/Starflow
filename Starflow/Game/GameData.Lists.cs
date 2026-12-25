@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Lumina.Excel.Sheets;
 
 namespace Starflow;
@@ -23,6 +25,10 @@ internal static partial class GameData
     private static List<ListItem>? duties;
     private static List<ListItem>? emoteRows;
     private static Dictionary<uint, string>? dutyNames;
+    private static List<ListItem>? areas;
+    private static List<ListItem>? holes;
+    private static List<ListItem>? furnishings;
+    private static Dictionary<uint, string>? furnitureNames;
 
     // The game's own kinds of duty, in the order they are listed. Kinds without a name here go last.
     private static readonly uint[] DutyOrder = [2, 4, 5, AllianceRaids, 37, 28, 30, 21, 26, 29, 38, 6, 3, 9, 16, 19, 27, 7];
@@ -135,6 +141,91 @@ internal static partial class GameData
 
     public static IReadOnlyList<ListItem> JobRows() => jobRows ??= Jobs().OrderBy(j => Array.IndexOf(RoleOrder, j.Role))
         .Select(j => new ListItem(j.Abbr, $"{j.Abbr}  {j.Name}", j.Role, string.Empty, j.Name)).ToList();
+
+    // The places written on each zone's map. Zone exits are left out: they are named after the zone next door.
+    public static IReadOnlyList<ListItem> Areas() => areas ??= Read("Area", () =>
+    {
+        const byte plain = 0, aetheryte = 3;
+        var rows = new List<ListItem>();
+        var markers = Plugin.DataManager.GetSubrowExcelSheet<MapMarker>();
+        foreach (var zone in Plugin.DataManager.GetExcelSheet<TerritoryType>())
+        {
+            if (zone.Map.ValueNullable is not { } map || ZoneName(zone.RowId) is not { Length: > 0 } zoneName || markers.GetRowOrDefault(map.MapMarkerRange) is not { } marks) continue;
+            foreach (var mark in marks)
+            {
+                if (mark.DataType is not (plain or aetheryte)) continue;
+                // A guild's name is on a second line, and isn't part of the area's.
+                var name = (mark.PlaceNameSubtext.ValueNullable?.Name.ToString() ?? string.Empty).Split('\n')[0].Trim();
+                if (name.Length > 1) rows.Add(new ListItem(name, name, CardTable.Capital(zoneName)));
+            }
+        }
+        return Grouped(rows);
+    });
+
+    public static IReadOnlyList<ListItem> Holes() => holes ??= Read("Fishing hole", () => Grouped(Plugin.DataManager.GetExcelSheet<FishingSpot>()
+        .Where(s => s.TerritoryType.RowId > 0 && (s.X != 0 || s.Z != 0))
+        .Select(s => (Name: s.PlaceName.ValueNullable?.Name.ToString() ?? string.Empty, Zone: CardTable.Capital(ZoneName(s.TerritoryType.RowId))))
+        .Where(s => s.Name.Length > 0).Select(s => new ListItem(s.Name, s.Name, s.Zone))));
+
+    public static IReadOnlyList<ListItem> Furnishings()
+    {
+        LoadFurniture();
+        return furnishings!;
+    }
+
+    // What a placed furnishing or garden bed is called. The game numbers the two apart, and sometimes leaves that part off.
+    public static string FurnitureName(uint id, bool indoors)
+    {
+        LoadFurniture();
+        return furnitureNames!.GetValueOrDefault(id) ?? furnitureNames!.GetValueOrDefault((id & 0xFFFF) | (indoors ? 0x30000u : 0x20000u)) ?? string.Empty;
+    }
+
+    private static void LoadFurniture()
+    {
+        if (furnishings is not null) return;
+        var names = new Dictionary<uint, string>();
+        var rows = Read("Furniture", () =>
+        {
+            foreach (var row in Plugin.DataManager.GetExcelSheet<HousingYardObject>()) Add(row.RowId, row.Item.ValueNullable?.Name.ToString());
+            foreach (var row in Plugin.DataManager.GetExcelSheet<HousingFurniture>()) Add(row.RowId, row.Item.ValueNullable?.Name.ToString());
+            return Grouped(names.Select(n => new ListItem(n.Value, n.Value, n.Key < 0x30000 ? "Garden and Yard" : "Indoor Furnishings")));
+        });
+        furnitureNames = names;
+        furnishings = rows;
+
+        void Add(uint id, string? name)
+        {
+            if (!string.IsNullOrEmpty(name)) names[id] = name;
+        }
+    }
+
+    // Reads the long lists ahead of time, off the game's own thread, so the first card you open doesn't wait for them.
+    public static void Warm() => System.Threading.Tasks.Task.Run(() =>
+    {
+        Zones();
+        Duties();
+        Effects();
+        Areas();
+        Holes();
+        Furnishings();
+        Worlds();
+        WeatherRows();
+        StatusRows();
+        JobRows();
+        // The windows are made ready too. Doing that on the first draw stops the game for a moment.
+        foreach (var type in typeof(GameData).Assembly.GetTypes().Where(t => t.Namespace == "Starflow.Windows" && !t.ContainsGenericParameters))
+        {
+            foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            {
+                if (method.IsAbstract || method.ContainsGenericParameters) continue;
+                try { RuntimeHelpers.PrepareMethod(method.MethodHandle); }
+                catch (Exception ex) { Plugin.Log.Verbose(ex, "{Method} wasn't made ready early", method.Name); }
+            }
+        }
+    });
+
+    private static List<ListItem> Grouped(IEnumerable<ListItem> rows) => rows.DistinctBy(r => (r.Group, r.Key))
+        .OrderBy(r => r.Group, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Label, StringComparer.OrdinalIgnoreCase).ToList();
 
     public static List<ListItem> Plain(IEnumerable<string> names) => names.Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
         .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Select(n => new ListItem(n, n)).ToList();

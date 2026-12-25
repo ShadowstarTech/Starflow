@@ -20,7 +20,7 @@ public sealed partial class MainWindow
                 if (string.IsNullOrWhiteSpace(card.Extra)) Ui.Wrapped(Amber, "Anyone who sends you a tell can set this off. Use Prompt mode if Do or After does more than notify you.");
                 return true;
             case CardType.MissedTells:
-                Text(cfg, "How Many", v => card.Value = v, card.Value, ">=1  >=3");
+                Number(cfg, "Tells", card, 999);
                 ImGui.TextWrapped("Counts tells that come while you are Away or in another window. Sending a tell clears it.");
                 ImGui.TextDisabled("{missed} is how many, and {missedfrom} is from whom.");
                 Ui.Wrapped(Amber, BusyNote);
@@ -62,7 +62,7 @@ public sealed partial class MainWindow
                 ImGui.TextDisabled("Add a Zone or World card to pick which one.");
                 return true;
             case CardType.Commended:
-                Text(cfg, "How Many", v => card.Value = v, card.Value, ">=1  >=3  =7");
+                Number(cfg, "Commendations", card, 23);
                 StaysTrue(cfg, card, 10);
                 ImGui.TextDisabled("{commends} is how many just now, and {allcommends} is in all.");
                 return true;

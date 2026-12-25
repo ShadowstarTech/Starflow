@@ -30,6 +30,7 @@ internal static class Actions
                 CardType.MoodleKeep => world.Moodles is null ? new ActResult(false, "Moodles is not answering. Is it on?")
                     : new ActResult(true, $"Watching {Moodles.Group(card.Extra).Count} Moodles"),
                 CardType.SearchComment => Cmd(ChatSender.Comment(Tokens.Fill(card.Value, world))),
+                CardType.PartyFinder => Recruit(card, world),
                 CardType.Setting => SetOption(card),
                 CardType.Online => SetStatus(card, world),
                 CardType.Collection => Collection(card),
@@ -59,6 +60,15 @@ internal static class Actions
             Plugin.Log.Warning(ex, "Action failed: {Type}", card.Type);
             return new ActResult(false, $"{card.Label}: {ex.Message}");
         }
+    }
+
+    private static ActResult Recruit(Card card, World world)
+    {
+        var text = PartyFinderText.Fit(Tokens.Fill(card.Value, world));
+        if (text.Length == 0) return new ActResult(false, "There is no text to fill in.");
+        if (!PartyFinder.Fill(text, PartyFinderText.Read(card.Extra), out var error)) return new ActResult(false, error);
+        var open = WindowTable.Open(world.Windows, "Party Finder Setup");
+        return new ActResult(true, $"Party Finder text is ready: {text}" + (open ? " Close the recruitment window and open it again to see it." : string.Empty));
     }
 
     public static bool Restore(string key, string original, out string error)

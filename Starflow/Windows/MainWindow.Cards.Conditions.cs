@@ -46,7 +46,7 @@ public sealed partial class MainWindow
             ImGui.TextDisabled("Alliance zones count as alliance.");
             return;
         }
-        Text(cfg, "Count", v => card.Value = v, card.Value ?? string.Empty, ">=4  <8  =1  1-4");
+        Number(cfg, "Members", card, 24, ">=2");
         var pets = card.Option == "pets";
         if (ImGui.Checkbox("Count My Chocobo and Pet", ref pets)) { card.Option = pets ? "pets" : string.Empty; cfg.Save(); }
         ImGui.TextDisabled("Tick to count your chocobo or pet too.");
@@ -91,7 +91,8 @@ public sealed partial class MainWindow
         var days = s.Days;
         var from = s.From == default ? DateTime.Today.ToString("yyyy-MM-dd") : s.From.ToString("yyyy-MM-dd");
         var to = s.To == default ? from : s.To.ToString("yyyy-MM-dd");
-        var range = s.HasTime ? $"{s.Start / 60:00}:{s.Start % 60:00}-{s.End / 60:00}:{s.End % 60:00}" : string.Empty;
+        var hours = s.HasTime;
+        var (start, end) = s.HasTime ? (s.Start, s.End) : (18 * 60, 23 * 60);
 
         if (kind == "weekly")
         {
@@ -106,13 +107,14 @@ public sealed partial class MainWindow
         }
         if (kind != "always")
         {
-            changed |= ImGui.InputTextWithHint("Hours", "blank is all day, or 20:00-23:00", ref range, 16);
-            ImGui.TextDisabled("Your local time. A time past midnight counts for the day it started.");
+            changed |= ImGui.Checkbox("Only Between These Hours", ref hours);
+            if (hours) changed |= Hours(ref start, ref end);
+            ImGui.TextDisabled(hours ? "Your local time. Hours past midnight count for the day they started." : "All day, in your local time.");
         }
 
         if (changed)
         {
-            var time = range.Trim().Length > 0 ? " " + range.Trim() : string.Empty;
+            var time = hours ? " " + new ClockRange(start, end).Write() : string.Empty;
             card.Value = kind switch
             {
                 "daily" => "daily" + time,
@@ -122,8 +124,13 @@ public sealed partial class MainWindow
             };
             cfg.Save();
         }
-        Text(cfg, "Text", v => card.Value = v, card.Value, "weekly sat,sun 18:00-02:00");
         var ok = Match.TryParseSchedule(card.Value, out _);
+        if (!ok) ImGui.SetNextItemOpen(true);
+        if (ImGui.TreeNode("Type It Instead"))
+        {
+            Text(cfg, "Schedule", v => card.Value = v, card.Value, "weekly sat,sun 18:00-02:00");
+            ImGui.TreePop();
+        }
         if (!ok) ImGui.TextColored(Red, "Not a schedule Starflow can read.");
         else ImGui.TextDisabled(Match.Schedule(DateTime.Now, card.Value) ? "Inside the window now." : "Outside the window now.");
     }

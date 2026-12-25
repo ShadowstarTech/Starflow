@@ -27,7 +27,7 @@ internal static class NearCards
         {
             Find = "camp farm landmark",
             Match = (w, _, v) => Spots.InArea(w, v),
-            Chip = c => $"Area {Or(c.Value, "name")}",
+            Chip = c => Listed("Area", c, "name"),
             Now = (w, _) => w.Area.Length + w.SubArea.Length == 0 ? "no named area here" : string.Join(", ", new[] { w.Area, w.SubArea }.Where(a => a.Length > 0)),
         },
         CardInfo.When(CardType.NearThing, "Near Something", "A bell, door, aetheryte, NPC, and more", Group) with
@@ -37,7 +37,7 @@ internal static class NearCards
             BlankOk = true,
             Reactive = true,
             Match = (w, c, _) => Spots.Near(w, c).Count > 0,
-            Chip = c => $"Near {Or(c.Value, People.Name(Spots.KindKeys, Spots.KindNames, People.Pick(c.Option, Spots.KindKeys)))}, {Spots.Range(c, Spots.ThingUsual)} yalms",
+            Chip = c => $"Near {Or(Names(c, ListField.Value), People.Name(Spots.KindKeys, Spots.KindNames, People.Pick(c.Option, Spots.KindKeys)))}, {Spots.Range(c, Spots.ThingUsual)} yalms",
             Now = (w, c) => Spots.Near(w, c) is { Count: > 0 } near ? $"{near[0].Name} at {near[0].Far:0.0} yalms" : w.Things.MinBy(t => t.Far) is { } t ? $"closest is {t.Name} at {t.Far:0.0} yalms" : "nothing with a name around",
         },
         CardInfo.When(CardType.FishingHole, "Near Fishing", "At or near a fishing hole", Group) with
@@ -47,7 +47,7 @@ internal static class NearCards
             BlankOk = true,
             Reactive = true,
             Match = (w, c, _) => Spots.Fishing(w, c) is not null,
-            Chip = c => $"Fishing Hole{(Blank(c.Value) ? string.Empty : " " + c.Value.Trim())}",
+            Chip = c => $"Fishing Hole{(Blank(c.Value) ? string.Empty : " " + Names(c, ListField.Value))}",
             Now = (w, _) => w.FishingHoles.MinBy(h => h.Edge) is { } h ? h.Edge <= 0 ? $"at {h.Name}" : $"{h.Name} is about {h.Edge:0} yalms away" : "no fishing holes in this zone",
         },
     ];

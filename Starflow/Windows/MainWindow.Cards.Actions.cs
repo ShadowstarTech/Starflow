@@ -292,4 +292,46 @@ public sealed partial class MainWindow
             cfg.Save();
         }
     }
+
+    // The text, and the other choices on the recruitment form if you want them set too.
+    private void EditPartyFinder(Configuration cfg, Card card, World here)
+    {
+        EditText(cfg, card, "Comment", "Venue open in {zone}, ward {ward}!");
+        if (here.PartyFinderComment.Length > 0 && !Many(card) && Ui.Current(PartyFinderText.Fit(here.PartyFinderComment), id: "pf"))
+        {
+            card.Value = PartyFinderText.Fit(here.PartyFinderComment);
+            cfg.Save();
+        }
+        TokenHint(Said(card), here);
+        if (RandomPick.Pool(card).Exists(v => PartyFinderText.TooLong(Tokens.Fill(v, here)))) ImGui.TextColored(Amber, "Too long for Party Finder, so the end is cut off.");
+
+        var setup = PartyFinderText.Read(card.Extra);
+        var too = setup is not null;
+        if (ImGui.Checkbox("Set the Other Choices Too", ref too))
+        {
+            card.Extra = too ? PartyFinderText.Write(PartyFinder.Current() ?? new(0, false, 2, false, false)) : string.Empty;
+            cfg.Save();
+        }
+        Ui.Tip("Starts from what is on your recruitment form now. The duty and the password are left as they are.");
+        if (setup is not null && too)
+        {
+            var goal = setup.Objective;
+            if (Ui.Combo("Objective", ref goal, PartyFinderText.Objectives, PartyFinderText.Objectives.Length)) Keep(setup with { Objective = goal });
+            for (var i = 0; i < PartyFinderText.Languages.Length; i++)
+            {
+                if (i > 0) Next(Ui.CheckWidth(PartyFinderText.Languages[i]));
+                var on = (setup.Speaks & (1 << i)) != 0;
+                // One language has to stay on.
+                if (ImGui.Checkbox(PartyFinderText.Languages[i], ref on) && (setup.Speaks ^ (1 << i)) != 0) Keep(setup with { Speaks = setup.Speaks ^ (1 << i) });
+            }
+            var (beginners, world, jobs) = (setup.Beginners, setup.WorldOnly, setup.OnePerJob);
+            if (ImGui.Checkbox("Beginners Welcome", ref beginners)) Keep(setup with { Beginners = beginners });
+            if (ImGui.Checkbox("Your World Only", ref world)) Keep(setup with { WorldOnly = world });
+            if (ImGui.Checkbox("One Player per Job", ref jobs)) Keep(setup with { OnePerJob = jobs });
+        }
+        ImGui.TextWrapped("Fills in the recruitment form. You still open Party Finder, press Recruit Members, and post it yourself.");
+        ImGui.TextDisabled("To do it every time, use Game Window: Party Finder in When.");
+
+        void Keep(PartyFinderText.Setup to) { card.Extra = PartyFinderText.Write(to); cfg.Save(); }
+    }
 }

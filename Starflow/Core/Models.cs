@@ -83,6 +83,7 @@ public static class CardType
     public const string Setting = "setting";
     public const string Online = "online";
     public const string SearchComment = "search-comment";
+    public const string PartyFinder = "party-finder";
     public const string Collection = "collection";
     public const string PluginSet = "plugin-set";
     public const string Glamour = "glamour";

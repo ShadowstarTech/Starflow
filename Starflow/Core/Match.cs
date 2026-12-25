@@ -17,7 +17,7 @@ public static class Match
         if (text.StartsWith('=')) return TryInt(text[1..], out var f) && left == f;
         var dash = text.IndexOf('-', 1);
         if (dash > 0 && TryInt(text[..dash], out var lo) && TryInt(text[(dash + 1)..], out var hi))
-            return left >= lo && left <= hi;
+            return left >= Math.Min(lo, hi) && left <= Math.Max(lo, hi);
         return TryInt(text, out var g) && left == g;
     }
 

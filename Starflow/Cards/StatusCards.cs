@@ -24,6 +24,16 @@ internal static class StatusCards
             Chip = c => $"Comment {Or(c.Value, "text")}",
             Typed = TypedText.Value,
         },
+        // Extra keeps the other choices on the form.
+        CardInfo.Do(CardType.PartyFinder, "Party Finder Text", "Fills in your recruitment comment", Group) with
+        {
+            Lasts = true,
+            Find = "pf listing recruit random",
+            Random = _ => true,
+            Gap = c => NeedsValue(c, "comment"),
+            Chip = c => $"Party Finder Text {Or(c.Value, "text")}",
+            Typed = TypedText.Value,
+        },
     ];
 
     private static string StatusName(string? value) => Or(value, "online").ToLowerInvariant() switch

@@ -64,7 +64,7 @@ public static class Spots
     {
         var kind = People.Pick(card.Option, KindKeys);
         var reach = People.Reach(w, Range(card, ThingUsual), card);
-        return w.Things.Where(t => t.Far <= reach && (kind == "any" || t.Kind == kind) && (string.IsNullOrWhiteSpace(card.Value) || Match.AnyTerm(t.Name, card.Value)))
+        return w.Things.Where(t => t.Far <= reach && (kind == "any" || t.Kind == kind) && (string.IsNullOrWhiteSpace(card.Value) || Match.AnyOf(t.Name, card.Value)))
             .OrderBy(t => t.Far).ToList();
     }
 
@@ -74,7 +74,7 @@ public static class Spots
     public static FishingHole? Fishing(World w, Card card)
     {
         var reach = Math.Clamp(card.Number, 0, RangeMax) + (!w.Loose ? 0f : card.Not ? -4f : 4f);
-        return w.FishingHoles.Where(h => h.Edge <= reach && (string.IsNullOrWhiteSpace(card.Value) || Match.AnyTerm(h.Name, card.Value))).MinBy(h => h.Edge);
+        return w.FishingHoles.Where(h => h.Edge <= reach && (string.IsNullOrWhiteSpace(card.Value) || Match.AnyOf(h.Name, card.Value))).MinBy(h => h.Edge);
     }
 
     // The game keeps a hole as a circle on the zone's map picture, 2048 across with the middle at 1024.
@@ -85,5 +85,5 @@ public static class Spots
     }
 
     public static bool InArea(World w, string value) =>
-        (w.Area.Length > 0 && Match.AnyTerm(w.Area, value)) || (w.SubArea.Length > 0 && Match.AnyTerm(w.SubArea, value));
+        (w.Area.Length > 0 && Match.AnyOf(w.Area, value)) || (w.SubArea.Length > 0 && Match.AnyOf(w.SubArea, value));
 }

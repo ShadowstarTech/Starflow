@@ -39,11 +39,13 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [New Zone Banner](new-zone-banner.txt) | Shows the zone's name across the screen when you arrive. |  | Shadowstar |
 | [Party Member Down](party-member-down.txt) | A sound and a red message when someone in your party goes down in a duty. |  | Shadowstar |
 | [Plugins Finished](plugins-finished.txt) | Tells you when plugins that were working for you are done, such as a long crafting list. |  | Shadowstar |
+| [Raid Night Reminder](raid-night-reminder.txt) | A banner half an hour before raid time on the days you pick. Set your own days and hours on the card. |  | Shadowstar |
 | [Ready Check Alarm](ready-check-alarm.txt) | Makes a ready check hard to miss: a sound, a banner, and a flashing taskbar. |  | Shadowstar |
 | [Still Busy Reminder](still-busy-reminder.txt) | Reminds you after 15 minutes that you're still set to Busy, because the game turns tells away while you are. |  | Shadowstar |
 | [Take a Break](take-a-break.txt) | A small reminder after two hours of play. |  | Shadowstar |
 | [Tell While in Another Window](tell-while-in-another-window.txt) | Flashes the taskbar and plays a sound when a tell comes in and the game is behind another window. |  | Shadowstar |
 | [The Party Is Full](the-party-is-full.txt) | Plays a sound when your party reaches eight people, so you can stop watching the list. |  | Shadowstar |
+| [Water the Garden](water-the-garden.txt) | Reminds you about watering when you stand next to a garden bed, at most once an hour. |  | Shadowstar |
 | [Welcome Back](welcome-back.txt) | A banner with your name when you log in. |  | Shadowstar |
 | [You Lead the Party](you-lead-the-party.txt) | Tells you when you were just made the party leader. |  | Shadowstar |
 
@@ -69,10 +71,13 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
+| [A Different Party Finder Line Each Time](a-different-party-finder-line-each-time.txt) | Picks one of three comments when you open Party Finder. Put your own lines on the card first. |  | Shadowstar |
+| [A Friend Is Nearby](a-friend-is-nearby.txt) | A small message when a friend is close to you, at most once every ten minutes. |  | Shadowstar |
 | [Answer Emotes at Random](answer-emotes-at-random.txt) | When someone uses an emote on you, answers with a wave, a bow, or a cheer. At most once a minute. |  | Shadowstar |
 | [Decline Party Invites While Role-Playing](decline-party-invites-while-role-playing.txt) | Turns down party invites while your status is Role-Playing. |  | Shadowstar |
 | [Notice Who Targets You](notice-who-targets-you.txt) | Shows who has had you targeted for a few seconds, and gives them a random greeting. |  | Shadowstar |
-| [Party Finder Text Keeper](party-finder-text-keeper.txt) | Remembers the comment on your Party Finder listing for all your characters, so you can copy it next time. It is under Values, or {v:pf\_comment} in any text. |  | Shadowstar |
+| [Party Finder Text Keeper](party-finder-text-keeper.txt) | Remembers the comment on your Party Finder listing for all your characters, so it isn't lost. Pair it with Party Finder Text Refill to have it filled in next time. |  | Shadowstar |
+| [Party Finder Text Refill](party-finder-text-refill.txt) | Fills in your last Party Finder comment when you open Party Finder. Needs Party Finder Text Keeper on too, which remembers it. |  | Shadowstar |
 | [Refuse Duels](refuse-duels.txt) | Turns duel requests away from the moment you log in. |  | Shadowstar |
 | [Wave Back](wave-back.txt) | Waves back when someone waves at you, once a minute at most. |  | Shadowstar |
 | [Who Used an Emote on You](who-used-an-emote-on-you.txt) | A pop-up with the emote and who used it. |  | Shadowstar |

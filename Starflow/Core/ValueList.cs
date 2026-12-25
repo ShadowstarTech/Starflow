@@ -25,6 +25,10 @@ public static class ValueList
 
     public static string Token(ListItem item, bool exact) => exact && !item.Alone && !item.Word ? "=" + item.Key : item.Key;
 
+    // The same as comparing with its token, without making one. The long lists ask this for every row.
+    public static bool Is(ListItem item, string part, bool exact) => exact && !item.Alone && !item.Word
+        ? part.StartsWith('=') && part.AsSpan(1).Equals(item.Key, StringComparison.OrdinalIgnoreCase) : part.Equals(item.Key, StringComparison.OrdinalIgnoreCase);
+
     public static string Add(string? value, IEnumerable<ListItem> add, bool exact, IReadOnlyList<ListItem> all) =>
         string.Join('|', Add(Match.IsRegex(value ?? string.Empty, out _) ? [] : Parts(value), add, exact, all));
 

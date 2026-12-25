@@ -501,6 +501,7 @@ internal sealed class Engine
         {
             CardType.Command or CardType.Notice => Tokens.Fill(card.Value, world),
             CardType.SearchComment => ChatSender.Comment(Tokens.Fill(card.Value, world)),
+            CardType.PartyFinder => $"{card.Label}: {PartyFinderText.Fit(Tokens.Fill(card.Value, world))}",
             CardType.SaveValue when SavedValues.How(card) == SaveHow.Text => $"{card.Label}, now \"{Tokens.Fill(card.Value, world)}\"",
             _ => card.Described,
         };

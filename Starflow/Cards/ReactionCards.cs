@@ -23,7 +23,7 @@ internal static class ReactionCards
                 "party-any" => w.Party.Where(u => Eval.Stat(u, Or(c.Option, "hp"), c.Value.Trim())).MinBy(u => (double)u.Hp / u.MaxHp)?.Name,
                 _ => null,
             },
-            Chip = c => $"{Who(c.Extra)}{Or(c.Option, "hp").ToUpperInvariant()} {Or(c.Value, "<50%")}",
+            Chip = c => $"{Who(c.Extra)}{Or(c.Option, "hp").ToUpperInvariant()} {NumberRule.Say(Or(c.Value, "<50%"))}",
             Now = (w, c) => Vital(c, w),
         },
         CardInfo.When(CardType.Effect, "Effect", "A buff or debuff on someone", Group) with
@@ -52,7 +52,7 @@ internal static class ReactionCards
             BlankOk = true,
             Start = c => c.Value = ">=1",
             Match = (w, _, v) => Match.Number(w.EnemiesOnMe, Or(v, ">=1")),
-            Chip = c => $"Enmity {Or(c.Value, ">=1")}",
+            Chip = c => $"Enmity {NumberRule.Say(Or(c.Value, ">=1"))}",
             Now = (w, _) => w.EnemiesOnMe == 0 ? "no enemy is targeting you" : $"{w.EnemiesOnMe} targeting you",
         },
         CardInfo.When(CardType.Hurt, "Took Damage", "Your HP just dropped", Group) with
@@ -74,7 +74,7 @@ internal static class ReactionCards
             Start = c => c.Value = ">=1",
             Match = (w, _, v) => Match.Number(w.PartyDown, Or(v, ">=1")),
             About = (w, _) => w.Party.Find(u => u.Down)?.Name,
-            Chip = c => $"Party Down {Or(c.Value, ">=1")}",
+            Chip = c => $"Party Down {NumberRule.Say(Or(c.Value, ">=1"))}",
             Now = (w, _) => $"{w.PartyDown} down",
         },
         CardInfo.When(CardType.Chat, "Chat Message", "Someone said something in chat", Group) with
