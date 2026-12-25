@@ -346,7 +346,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
+| `0.0.4.6` | 2026-12-25 | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
 | `0.0.4.5` | 2026-12-24 | New Do card, Party Finder Text: fills in the comment on your recruitment form, and the objective, languages, and other choices if you want them. You still open the form and post it yourself | 9 |
 | `0.0.4.4` | 2026-12-24 | The pick list is on the last cards that had a plain text box: Duty, Emote, Role, Target, Nearby Player, Nearby Name, Character, and every card that asks who, such as Tell, Chat, Invited or Asked, Friend Online, Health Change, and Answer or Refuse | 6 |
 <!-- AUTO:CHANGELOG:END -->

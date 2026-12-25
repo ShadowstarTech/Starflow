@@ -4,6 +4,8 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+## [0.0.4.6] - 2026-12-25
+
 - Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing
 - New cards about flows: Switch a Flow turns another flow or folder on or off, and Flow State is true while one is running or switched on
 - New When card, Bags: free slots, how many you have of an item, or gil

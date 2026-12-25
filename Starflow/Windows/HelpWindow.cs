@@ -49,7 +49,7 @@ public sealed class HelpWindow : Window
             Bullet("Until", "Optional. Ends the flow early while When is still true. After that it waits for When to go false once before it can start again. Leave it empty and the flow simply ends when When goes false.");
             Bullet("After", "Runs once, in order, when the flow ends for any reason.");
             Para("Revert puts things back the way they were before the flow started, once After is done: game settings, online status, looks, Penumbra mods, Moodles, titles, minions, mounts, fashion accessories, and plugins or collections turned on or off. Something that was already on stays on. Keep leaves everything as it is.");
-            Para("Commands and Party Finder text are not put back, so add a card to After for those. Search Comment, Penumbra Collection, and Moodle presets have a tick for it: Put Back When the Flow Stops. It is on for new cards, and off on ones from before 0.0.5.0.");
+            Para("Commands and Party Finder text are not put back, so add a card to After for those. Search Comment, Penumbra Collection, and Moodle presets have a tick for it: Put Back When the Flow Stops. It is on for new cards, and off on ones from before 0.0.4.6.");
             Para("If you log out or the game closes while a flow is on, what it changed goes back a few seconds after your next login. Anything you changed yourself in the meantime stays.");
             Para("New here? Templates, then Get Started, brings in a few shared flows for what you care about. They come in off.");
             Para("Try It, on an open flow, runs it for a minute as if When were true, then puts everything back. To test one condition, right-click a When card and pick Pretend It's True for a Minute.");
