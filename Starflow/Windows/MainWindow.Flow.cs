@@ -20,6 +20,13 @@ public sealed partial class MainWindow
                 OpenFlow(Trash.Restore(cfg.Deleted, cfg.Flows, cfg.Deleted[0]).Id);
                 cfg.Save();
             }
+            if (cfg.Flows.Count == 0)
+            {
+                ImGui.Spacing();
+                if (ImGui.Button("Get Started")) OpenStarter();
+                Ui.Tip("Tick what you care about, and Starflow adds flows for it. They come in switched off.");
+                ImGui.Spacing();
+            }
             ImGui.TextWrapped("When decides. Do runs at the start. Until can end it early. After runs at the end, and then your old settings come back.");
             return;
         }
@@ -51,6 +58,11 @@ public sealed partial class MainWindow
         NextButton("Run Once");
         if (ImGui.Button("Run Once")) plugin.Engine.RunOnce(flow);
         Ui.Tip("Runs Do once, right now. Cards that would need to be put back are skipped unless the flow is on.");
+        NextButton("Try It");
+        if (missing.Count > 0) ImGui.BeginDisabled();
+        if (ImGui.Button("Try It")) plugin.Engine.Try(flow);
+        if (missing.Count > 0) ImGui.EndDisabled();
+        Ui.Tip("Runs the flow for a minute as if When were true, then stops it and puts things back. It doesn't have to be on.");
         NextButton("Stop");
         if (ImGui.Button("Stop")) plugin.Engine.Stop(flow, false);
         Ui.Tip("Runs After and puts things back. The flow stays off until When goes false.");
@@ -59,7 +71,8 @@ public sealed partial class MainWindow
         Ui.Tip("Shows what the flow would do and when. Nothing is sent.");
 
         var on = engine.IsActive(flow.Id);
-        var state = engine.StopsIn(flow) is { } left ? ($"On, stops in {Timing.Say(System.Math.Ceiling(left))} unless When comes true again", Amber)
+        var state = engine.TryLeft(flow.Id) is > 0 and var trial ? ($"Trying it, {Timing.Say(System.Math.Ceiling(trial))} left", Teal)
+            : engine.StopsIn(flow) is { } left ? ($"On, stops in {Timing.Say(System.Math.Ceiling(left))} unless When comes true again", Amber)
             : on ? ("On", Green)
             : engine.Pending.Contains(flow.Id) ? ("Waiting for a yes in Prompts", Amber)
             : engine.IsHeld(flow.Id) ? ("Held until When goes false", Amber)

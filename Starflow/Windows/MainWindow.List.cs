@@ -33,6 +33,8 @@ public sealed partial class MainWindow
             if (ImGui.Selectable("Schedule: Weekday Evenings")) Add(cfg, Catalog.ScheduleTemplate());
             if (ImGui.Selectable("Town: Search Comment in Town")) Add(cfg, Catalog.TownTemplate());
             ImGui.Separator();
+            if (ImGui.Selectable("Get Started: Pick What You Care About...")) OpenStarter();
+            Tip("Tick a few topics and Starflow adds flows for them.");
             if (ImGui.Selectable("Shared Flows from GitHub...")) OpenShared();
             Tip("Ready-made flows from other players.");
             ImGui.EndPopup();
@@ -120,6 +122,17 @@ public sealed partial class MainWindow
         ImGui.TextDisabled(folder);
         var ticked = FlowSwitch.FolderOn(cfg.FoldersOff, folder);
         if (ImGui.Selectable(ticked ? "Switch Folder Off" : "Switch Folder On")) SwitchFolder(cfg, folder, !ticked);
+        var inside = cfg.Flows.Where(f => Folders.Under(f.FolderKey, folder)).ToList();
+        if (inside.Exists(f => !f.Enabled && Catalog.Missing(f).Count == 0) && ImGui.Selectable("Tick On for Every Flow in It"))
+        {
+            foreach (var flow in inside.Where(f => Catalog.Missing(f).Count == 0)) flow.Enabled = true;
+            cfg.Save();
+        }
+        if (inside.Exists(f => f.Enabled) && ImGui.Selectable("Untick On for Every Flow in It"))
+        {
+            foreach (var flow in inside) flow.Enabled = false;
+            cfg.Save();
+        }
         ImGui.Separator();
         ImGui.SetNextItemWidth(180);
         ImGui.InputTextWithHint("##rename", "Folder name", ref renameText, 60);

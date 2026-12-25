@@ -113,6 +113,34 @@ public static class SharedFlows
         });
     }
 
+    // Several files at once, for Get Started. What could not be read is left out and counted.
+    public static async Task<(List<(SharedIndex.Entry Entry, List<FlowItem> Flows)> Got, int Failed)> Gather(IReadOnlyList<SharedIndex.Entry> entries)
+    {
+        var got = new List<(SharedIndex.Entry, List<FlowItem>)>();
+        var failed = 0;
+        foreach (var entry in entries)
+        {
+            if (FlowsIn(entry) is { } have) { got.Add((entry, have)); continue; }
+            try
+            {
+                var text = await Client.GetStringAsync(entry.Url).ConfigureAwait(false);
+                if (!Share.TryRead(text, out var flows, out var error)) throw new InvalidOperationException(error);
+                lock (Gate)
+                {
+                    Files[entry.File] = flows;
+                    Marks[entry.File] = SharedIndex.Mark(text);
+                }
+                got.Add((entry, flows));
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.Warning(ex, "Shared flow {File} failed", entry.File);
+                failed++;
+            }
+        }
+        return (got, failed);
+    }
+
     public static string ErrorFor(SharedIndex.Entry entry)
     {
         lock (Gate) return FileErrors.TryGetValue(entry.File, out var error) ? error : string.Empty;

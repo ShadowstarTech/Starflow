@@ -154,6 +154,43 @@ namespace Starflow.Tests
         }
 
         [Fact]
+        public void TryingAFlowRunsItForAMinute()
+        {
+            var flow = Flow("Try Me", "Mounted", "", new Card { Section = Section.Do, Type = CardType.Command, Value = "/wave" }, new Card { Section = Section.After, Type = CardType.Command, Value = "/bow" });
+            (flow.Enabled, flow.Mode, flow.HoldSec, flow.CooldownSec) = (false, RunMode.Ask, 30, 300);
+            Run(1);
+            engine.Try(flow);
+            Run(1);
+            Assert.True(engine.IsActive(flow.Id));
+            Assert.InRange(engine.TryLeft(flow.Id), 58, 60);
+            Run(60);
+            Assert.False(engine.IsActive(flow.Id));
+            Assert.Equal(["/wave", "/bow"], Actions.Ran);
+            // Stop ends it early, and it doesn't come straight back.
+            engine.Try(flow);
+            Run(1);
+            engine.Stop(flow, true);
+            Run(5);
+            Assert.Equal(["/wave", "/bow", "/wave", "/bow"], Actions.Ran);
+        }
+
+        [Fact]
+        public void PretendingACardIsTrue()
+        {
+            var flow = Flow("Rain", "Mounted", "", new Card { Section = Section.Do, Type = CardType.Command, Value = "/wave" });
+            flow.Cards[0].Not = true;
+            Run(1, "Mounted");
+            engine.Pretend(flow.Cards[0]);
+            Run(5, "Mounted");
+            Assert.True(engine.IsActive(flow.Id));
+            Run(60, "Mounted");
+            Assert.False(engine.IsActive(flow.Id));
+            engine.Pretend(flow.Cards[0]);
+            engine.Pretend(flow.Cards[0]);
+            Assert.Equal(0, engine.PretendLeft(flow.Cards[0].Id));
+        }
+
+        [Fact]
         public void LoggingOutPutsTheSwitchesBack()
         {
             var music = Flow("Music", "LoggedIn");

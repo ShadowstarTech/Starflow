@@ -29,7 +29,7 @@ public sealed partial class MainWindow : Window
     private string subfolderText = string.Empty;
     private string? dryFor;
     // What the right side shows.
-    private enum Side { Card, Import, Shared, Publish }
+    private enum Side { Card, Import, Shared, Publish, Starter }
     private Side side;
     private int importKind;
     private string importText = string.Empty;

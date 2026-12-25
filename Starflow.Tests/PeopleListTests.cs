@@ -179,16 +179,16 @@ public sealed class PeopleListTests
     public void Names_stay_here_when_a_flow_is_published()
     {
         var tell = When(CardType.Tell, extra: "=Ann Ash|=Bo Cat");
-        tell.ExtraListId = "abc";
+        tell.ExtraListId = "zz-list";
         var near = When(CardType.NearPlayer, ">=1", "=Ann Ash", "at-name|anyone", "=Bo Cat");
-        near.DetailListId = "abc";
+        near.DetailListId = "zz-list";
         var duty = When(CardType.Duty, "=5|dungeon");
         var flow = Flow(tell, near, duty, When(CardType.Character, "Ann Ash@Gilgamesh"), new Card { Section = Section.Do, Type = CardType.Answer, Option = Answers.Join, Extra = "=Ann Ash" });
         var draft = PublishForm.Make(flow, "A Name", "What it does", [], [])!;
         var text = Share.One(draft.Flow);
         Assert.DoesNotContain("Ann Ash", text);
         Assert.DoesNotContain("Bo Cat", text);
-        Assert.DoesNotContain("abc", text);
+        Assert.DoesNotContain("zz-list", text);
         Assert.Equal(4, draft.Flow.Cards.Count(c => c.Off));
         Assert.Equal("=5|dungeon", draft.Flow.Cards.Single(c => c.Type == CardType.Duty).Value);
 

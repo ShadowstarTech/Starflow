@@ -14,6 +14,23 @@ public static class SharedIndex
     // Headings in the list, in this order. tools/flows.py has the same names.
     public static readonly string[] Groups = ["Alerts", "Status", "Social", "Duties", "Sound and Display", "Looks", "Travel", "More"];
 
+    // What Get Started asks about, in this order, and the line under each.
+    public static readonly (string Name, string About)[] Topics =
+    [
+        ("Messages", "Tells, invites, and friends you'd rather not miss."),
+        ("Duty Pops", "Hear the queue and ready checks, and show as busy inside."),
+        ("Raiding", "Raid night, health, and less on screen."),
+        ("Meeting People", "Emotes, friends nearby, and who is looking at you."),
+        ("Role Play and Venues", "Your status, comment, title, and lights at a venue."),
+        ("Music and Sound", "Softer at home, at night, and near bards."),
+        ("Outfits and Minions", "A look for the weather or the hour, and a random minion."),
+        ("Crafting and Fishing", "Bites, melding, and quiet while you craft."),
+        ("Travel and Home", "Zone names, and a nudge to visit your house and garden."),
+        ("Party Finder", "Keeps your recruitment text, and says when you're full."),
+    ];
+
+    public static List<Entry> InTopic(IReadOnlyList<Entry> list, string topic) => [.. list.Where(e => e.Topic.Equals(topic, StringComparison.OrdinalIgnoreCase))];
+
     public sealed class Entry
     {
         public string File { get; set; } = string.Empty;
@@ -22,6 +39,8 @@ public static class SharedIndex
         public List<string> Needs { get; set; } = [];
         public string Author { get; set; } = string.Empty;
         public string Group { get; set; } = string.Empty;
+        // The Get Started topic it belongs to, or blank.
+        public string Topic { get; set; } = string.Empty;
         // Changes when the file does, so a flow added earlier can tell there is a newer version.
         public string Mark { get; set; } = string.Empty;
         // How many flows the file holds.
@@ -66,6 +85,8 @@ public static class SharedIndex
         {
             if (string.IsNullOrWhiteSpace(e.Name)) e.Name = e.File;
             e.Needs ??= [];
+            e.Topic ??= string.Empty;
+            e.Mark ??= string.Empty;
             // A list that is newer or older than this Starflow can hold a heading it doesn't know.
             e.Group = Array.Find(Groups, g => g.Equals(e.Group?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? Groups[^1];
         }

@@ -56,6 +56,10 @@ internal sealed class Engine
     // Who switched a flow or folder off, for the log. By slot.
     private readonly Dictionary<string, string> switchedBy = new(StringComparer.Ordinal);
     private readonly FlipGuard flips = new();
+    // Flows and cards you are trying out, and until when.
+    public const int TryFor = 60;
+    private readonly Dictionary<string, TimeSpan> trying = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TimeSpan> pretending = new(StringComparer.Ordinal);
     private bool unsaved;
     private TimeSpan nextSave;
     private TimeSpan nextPoll;
@@ -78,6 +82,30 @@ internal sealed class Engine
     public int Waiting => pending.Count + confirms.Count;
 
     public bool IsActive(string id) => active.Contains(id);
+    // Seconds left of trying a flow out, or 0.
+    public double TryLeft(string id) => Left(trying, id);
+    public double PretendLeft(string cardId) => Left(pretending, cardId);
+
+    private double Left(Dictionary<string, TimeSpan> list, string id) => list.TryGetValue(id, out var until) && until > Clock ? (until - Clock).TotalSeconds : 0;
+
+    // Runs a flow for a minute as if its When were true, on or off, and then stops it the usual way.
+    public void Try(FlowItem flow)
+    {
+        if (Catalog.Missing(flow).Count > 0) return;
+        trying[flow.Id] = Clock + TimeSpan.FromSeconds(TryFor);
+        held.Remove(flow.Id);
+        Log.Add(flow, Did.Started, "Try It, by you");
+        Tick(true);
+    }
+
+    // Counts one When or Until card as true for a minute. Asking again ends it.
+    public void Pretend(Card card)
+    {
+        var on = PretendLeft(card.Id) > 0;
+        pretending.Remove(card.Id);
+        if (!on) pretending[card.Id] = Clock + TimeSpan.FromSeconds(TryFor);
+    }
+
     // The switched-off folder this flow is in, or null.
     public string? RestsIn(FlowItem flow) => FlowSwitch.RestsIn(config.FoldersOff, flow.FolderKey);
     public bool IsOn(FlowItem flow) => flow.Enabled && RestsIn(flow) is null;
@@ -107,7 +135,7 @@ internal sealed class Engine
     {
         SaveValues(true);
         keeps.Clear();
-        if (active.Count == 0 && runs.Count == 0 && slots.Count == 0 && pending.Count == 0 && confirms.Count == 0)
+        if (active.Count + trying.Count + pretending.Count == 0 && runs.Count == 0 && slots.Count == 0 && pending.Count == 0 && confirms.Count == 0)
         {
             Last = new World();
             return;
@@ -143,6 +171,8 @@ internal sealed class Engine
         falseSince.Clear();
         sittingOut.Clear();
         switchedBy.Clear();
+        trying.Clear();
+        pretending.Clear();
         flips.Clear();
         chances.Clear();
         Last = new World();
@@ -154,6 +184,7 @@ internal sealed class Engine
         var world = World.Capture();
         world.Rolled = chances.Hit;
         world.FlowState = StateOf;
+        world.Pretend = c => pretending.Count > 0 && PretendLeft(c.Id) > 0;
         return world;
     }
 
@@ -194,10 +225,12 @@ internal sealed class Engine
 
             var gaps = Catalog.Missing(flow);
             var sitsOut = !Last.LoggedIn && !LoggedOut.Waits(flow);
-            var on = IsOn(flow);
+            var tried = TryLeft(flow.Id) > 0;
+            var ended = !tried && trying.Remove(flow.Id);
+            var on = tried || IsOn(flow);
             if (!on || gaps.Count > 0 || sitsOut)
             {
-                if (active.Contains(flow.Id)) Stop(flow, true, false, !on ? WhyOff(flow) : gaps.Count > 0 ? gaps[0] : "no character is in");
+                if (active.Contains(flow.Id)) Stop(flow, true, false, ended ? "the try is over" : !on ? WhyOff(flow) : gaps.Count > 0 ? gaps[0] : "no character is in");
                 pending.Remove(flow.Id);
                 // Switching it on again is a fresh start.
                 if (!on) held.Remove(flow.Id);
@@ -205,7 +238,7 @@ internal sealed class Engine
                 continue;
             }
 
-            var when = flow.Active(Section.When).Count > 0 && WhenHolds(flow);
+            var when = tried || (flow.Active(Section.When).Count > 0 && WhenHolds(flow));
             if (when) falseSince.Remove(flow.Id);
             else if (flow.LingerSec > 0 && active.Contains(flow.Id))
             {
@@ -233,7 +266,7 @@ internal sealed class Engine
 
             askLost.Remove(flow.Id);
             if (!trueSince.ContainsKey(flow.Id)) trueSince[flow.Id] = Clock;
-            var ready = flow.HoldSec <= 0 || (Clock - trueSince[flow.Id]).TotalSeconds >= flow.HoldSec;
+            var ready = tried || flow.HoldSec <= 0 || (Clock - trueSince[flow.Id]).TotalSeconds >= flow.HoldSec;
             if (!ready) continue;
 
             if (active.Contains(flow.Id))
@@ -243,6 +276,7 @@ internal sealed class Engine
                 {
                     // Until is a rising end. The flow stays off until When itself goes false.
                     held.Add(flow.Id);
+                    trying.Remove(flow.Id);
                     Stop(flow, true, false, "Until: " + Eval.Because(flow, Section.Until, Last, true));
                 }
                 continue;
@@ -250,7 +284,7 @@ internal sealed class Engine
 
             if (held.Contains(flow.Id)) continue;
 
-            if (flow.Mode == RunMode.Ask)
+            if (flow.Mode == RunMode.Ask && !tried)
             {
                 if (accepted.Contains(flow.Id)) Start(flow, true);
                 else if (!pending.Contains(flow.Id) && CooldownLeft(flow) <= 0)
@@ -264,7 +298,7 @@ internal sealed class Engine
                 continue;
             }
 
-            if (CooldownLeft(flow) <= 0) Start(flow, true);
+            if (tried || CooldownLeft(flow) <= 0) Start(flow, true);
         }
         confirms.RemoveAll(c => c.Until < Clock);
         Upkeep();
@@ -412,6 +446,7 @@ internal sealed class Engine
         // The roll that ended it is not there to end it again the moment it starts.
         chances.Forget(flow, Section.Until);
         Log.Add(flow, Did.Stopped, why);
+        trying.Remove(flow.Id);
         if (manual && Last.Known) held.Add(flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.Do);
         // Something to do to another player waits for its answer even when what set it off is over.
@@ -438,6 +473,7 @@ internal sealed class Engine
         if (Plugin.Instance is { IsPaused: true }) return "Starflow is paused. /fl resume";
         var missing = Catalog.Missing(flow);
         if (missing.Count > 0) return $"it is not ready to run: {missing[0]}.";
+        if (TryLeft(flow.Id) is > 0 and var tryLeft) return $"you are trying it out, for {Timing.Say(Math.Ceiling(tryLeft))} more.";
         if (!flow.Enabled) return "this flow is switched off. Tick On to let it run.";
         if (RestsIn(flow) is { } folder) return $"its folder {folder} is switched off. Tick the folder in the list to let it run.";
         if (StopsIn(flow) is { } left0) return $"it is on, but When is false. It stops in {Timing.Say(Math.Ceiling(left0))} unless When comes true again.";
@@ -538,6 +574,7 @@ internal sealed class Engine
         trueSince.Remove(flow.Id);
         falseSince.Remove(flow.Id);
         lastStart.Remove(flow.Id);
+        trying.Remove(flow.Id);
         sittingOut.Remove(flow.Id);
         askLost.Remove(flow.Id);
         about.Remove(flow.Id);
@@ -567,7 +604,7 @@ internal sealed class Engine
             Log.Add(flow, Did.Skipped, "the rest of After: When is true again");
         }
         switchedBy.Remove(FlowSwitch.Slot(flow.Id));
-        Log.Add(flow, Did.Started, Eval.Because(flow, Section.When, Last, true));
+        if (TryLeft(flow.Id) <= 0) Log.Add(flow, Did.Started, Eval.Because(flow, Section.When, Last, true));
         Enqueue(flow, Section.Do, false, true, false);
         if (announce && config.NotifyInChat) Plugin.Notify($"Started {flow.Name}");
     }

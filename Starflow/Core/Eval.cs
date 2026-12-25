@@ -21,6 +21,7 @@ public static class Eval
 
     public static bool CardMatches(Card card, World world)
     {
+        if (world.Pretend?.Invoke(card) == true) return true;
         // No answer is not a "no". Without this, "not busy" would be true for a plugin that isn't even running.
         if (card.Type is CardType.PluginRead or CardType.PluginSetting && PluginAnswer(card) is null) return false;
         if (card.Type == CardType.MoodleOn && world.Moodles is null) return false;

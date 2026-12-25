@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Utility;
@@ -19,6 +20,22 @@ public sealed partial class MainWindow
         selectedCard = null;
         sharedMessage = string.Empty;
         SharedFlows.Refresh(false);
+    }
+
+    // Adds copies of a listing's flows, switched off.
+    private static List<FlowItem> Bring(Configuration cfg, SharedIndex.Entry entry, List<FlowItem> flows, string folder = "")
+    {
+        if (!Share.TryRead(Share.All(flows), out var copies, out _)) return [];
+        FlowSwitch.Renew(copies);
+        foreach (var flow in copies)
+        {
+            flow.Enabled = false;
+            if (folder.Length > 0 && flow.FolderKey.Length == 0) flow.Folder = folder;
+            (flow.SharedFrom, flow.SharedMark) = (entry.File, SharedFlows.MarkOf(entry));
+            cfg.Flows.Add(flow);
+        }
+        SavedLists.Arrive(cfg.Lists, cfg.Flows);
+        return copies;
     }
 
     private void DrawShared(Configuration cfg)
@@ -142,19 +159,7 @@ public sealed partial class MainWindow
 
         if (ImGui.Button(flows.Count == 1 ? "Add##shared" : $"Add all {flows.Count}##shared"))
         {
-            string last = string.Empty;
-            if (Share.TryRead(Share.All(flows), out var copies, out _))
-            {
-                FlowSwitch.Renew(copies);
-                foreach (var flow in copies)
-                {
-                    flow.Enabled = false;
-                    (flow.SharedFrom, flow.SharedMark) = (entry.File, SharedFlows.MarkOf(entry));
-                    cfg.Flows.Add(flow);
-                    last = flow.Id;
-                }
-            }
-            SavedLists.Arrive(cfg.Lists, cfg.Flows);
+            var last = Bring(cfg, entry, flows).LastOrDefault()?.Id ?? string.Empty;
             cfg.Save();
             sharedMessage = $"Added {flows.Count}. {(flows.Count == 1 ? "It is" : "They are")} off.";
             if (last.Length > 0)

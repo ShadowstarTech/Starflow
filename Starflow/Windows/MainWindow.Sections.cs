@@ -175,7 +175,7 @@ public sealed partial class MainWindow
         if (condition)
         {
             var live = !card.Off && world.Known && Eval.CardMatches(card, world);
-            Ui.Dot(live, live ? Green : Ui.Grey, ImGui.GetFrameHeight());
+            Ui.Dot(live, plugin.Engine.PretendLeft(card.Id) > 0 ? Teal : live ? Green : Ui.Grey, ImGui.GetFrameHeight());
             ImGui.SameLine(0, 4);
         }
 
@@ -203,6 +203,12 @@ public sealed partial class MainWindow
         {
             if (ImGui.Selectable(card.Off ? "Switch On" : "Switch Off")) { card.Off = !card.Off; cfg.Save(); }
             if (condition && ImGui.Selectable(card.Not ? "Remove Not" : "Set to Not")) { card.Not = !card.Not; cfg.Save(); }
+            if (condition)
+            {
+                var left = plugin.Engine.PretendLeft(card.Id);
+                if (ImGui.Selectable(left > 0 ? $"Stop Pretending ({Timing.Say(Math.Ceiling(left))} Left)" : "Pretend It's True for a Minute")) plugin.Engine.Pretend(card);
+                Tip("To see what the flow does without waiting for the real thing. The flow has to be on.");
+            }
             if (!condition && ImGui.Selectable(Picks.Group(card).Length > 0 ? "Run Every Time" : "Add to the Random Pick"))
             {
                 card.Pick = Picks.Group(card).Length > 0 ? string.Empty : Picks.Groups[0];

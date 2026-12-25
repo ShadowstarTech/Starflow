@@ -106,6 +106,9 @@ public class SharedFlowsTests
         var folder = Path.Combine(dir!.FullName, "flows");
         var entries = SharedIndex.Parse(File.ReadAllText(Path.Combine(folder, "index.json")));
         Assert.NotEmpty(entries);
+        // Get Started has something under each topic, and no listing names one it doesn't know.
+        Assert.All(SharedIndex.Topics, t => Assert.InRange(SharedIndex.InTopic(entries, t.Name).Count, 2, 6));
+        Assert.All(entries.Where(e => e.Topic.Length > 0), e => Assert.Contains(e.Topic, SharedIndex.Topics.Select(t => t.Name)));
         // Nothing else in there: the list, the readme, and one code file for each flow.
         Assert.Equal(entries.Select(e => e.File).Append("README.md").Append("index.json").Order(StringComparer.Ordinal),
             Directory.GetFiles(folder).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));

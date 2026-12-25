@@ -184,6 +184,8 @@ public sealed partial class World
     public bool Loose { get; set; }
     // How the last roll of a Chance card went, or null before the first. The engine keeps them.
     public Func<Card, bool?>? Rolled { get; set; }
+    // Cards you asked to count as true for a minute, to see what happens. The engine sets it.
+    public Func<Card, bool>? Pretend { get; set; }
     // Whether a flow or a folder is running, and whether it is switched on. Null when there is no such flow. The engine sets it.
     public Func<string, (bool Running, bool On)?>? FlowState { get; set; }
     public System.Numerics.Vector3 At { get; init; }
