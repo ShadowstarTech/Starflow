@@ -11,6 +11,9 @@ public sealed partial class World
     private static readonly InventoryType[] BagTypes = [InventoryType.Inventory1, InventoryType.Inventory2, InventoryType.Inventory3, InventoryType.Inventory4];
     private static readonly InventoryType[] CarriedTypes = [.. BagTypes, InventoryType.Currency, InventoryType.Crystals];
 
+    // Weapon to rings. The soul crystal comes after them, and it neither wears down nor bonds.
+    private const int GearSlots = 13;
+
     private static unsafe Belongings? ReadBelongings()
     {
         var manager = InventoryManager.Instance();
@@ -21,7 +24,7 @@ public sealed partial class World
 
         // The game keeps durability as 0 to 30000, and spiritbond as 0 to 10000.
         var (lowest, bonded, most) = (30000, 0, 0u);
-        for (var i = 0; i < worn->Size; i++)
+        for (var i = 0; i < Math.Min(worn->Size, GearSlots); i++)
         {
             var item = worn->GetInventorySlot(i);
             if (item is null || item->ItemId == 0) continue;

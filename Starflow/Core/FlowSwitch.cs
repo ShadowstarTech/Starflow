@@ -101,6 +101,18 @@ public static class FlowSwitch
         else if (card.Type == CardType.FlowState) card.Value = string.Join(" | ", ValueList.Parts(card.Value).Select(p => "=" + change(Plain(p))));
     }
 
+    // What a typed name means: a flow by its name, or a folder by its path or its last part. A flow wins. Null when nothing fits.
+    public static string? Named(IReadOnlyList<FlowItem> flows, IEnumerable<string> folders, string? typed)
+    {
+        var name = (typed ?? string.Empty).Trim();
+        if (name.Length == 0) return null;
+        if (flows.FirstOrDefault(f => f.Name.Trim().Equals(name, StringComparison.OrdinalIgnoreCase)) is { } flow) return flow.Id;
+        var all = AllFolders(flows, folders);
+        var path = Folders.Clean(name);
+        return (all.Find(f => f.Equals(path, StringComparison.OrdinalIgnoreCase)) ?? all.Find(f => Folders.Leaf(f).Equals(name, StringComparison.OrdinalIgnoreCase))) is { } folder
+            ? ForFolder(folder) : null;
+    }
+
     // ---------- folders ----------
 
     // Every folder there is, with the ones around it, in order.

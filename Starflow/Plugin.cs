@@ -326,6 +326,29 @@ public sealed class Plugin : IDalamudPlugin
         leaving = Engine.Clock;
     }
 
+    // /fl on, off, and toggle, for macros and hotbars.
+    private void SwitchByName(string how, string name)
+    {
+        var cfg = Configuration;
+        if (FlowSwitch.Named(cfg.Flows, cfg.Folders, name) is not { } target)
+        {
+            Notify(name.Length == 0 ? $"Name a flow or folder: /fl {how} Name" : $"No flow or folder named {name}");
+            return;
+        }
+        var folder = FlowSwitch.FolderOf(target);
+        var flow = folder is null ? FlowSwitch.FlowById(target) : null;
+        var on = how == "toggle" ? !(folder is not null ? FlowSwitch.FolderOn(cfg.FoldersOff, folder) : flow!.Enabled) : how == "on";
+        if (on && flow is not null && Catalog.Missing(flow) is { Count: > 0 } gaps)
+        {
+            Notify($"{flow.Name} is not ready to run: {gaps[0]}.");
+            return;
+        }
+        if (folder is not null) FlowSwitch.SetFolder(cfg.FoldersOff, folder, on);
+        else flow!.Enabled = on;
+        cfg.Save();
+        Notify($"{FlowSwitch.Name(target)} is {(on ? "on" : "off")}.");
+    }
+
     private void OnCommand(string command, string args)
     {
         var text = (args ?? string.Empty).Trim();
@@ -337,6 +360,8 @@ public sealed class Plugin : IDalamudPlugin
                 Notify("/starflow, /flow, or /fl — window. All three work the same.");
                 Notify("/fl Name — run Do once, without turning the flow on");
                 Notify("/fl stop Name — After, then revert");
+                Notify("/fl on | off | toggle Name — switch a flow or a folder");
+                Notify("/fl try Name — run it for a minute, then put things back");
                 Notify("/fl why Name — conditions");
                 Notify("/fl dry Name — Do list");
                 Notify("/fl buttons — show or hide Quick Buttons");
@@ -393,6 +418,22 @@ public sealed class Plugin : IDalamudPlugin
                 var flow = string.IsNullOrWhiteSpace(name) ? null : Find(name);
                 if (flow is null) Notify("Name a flow: /fl stop Name");
                 else Engine.Stop(flow, false);
+                break;
+            }
+            case "on" or "off" or "toggle":
+                SwitchByName(key, parts.Length > 1 ? parts[1] : string.Empty);
+                break;
+            case "try":
+            {
+                var name = parts.Length > 1 ? parts[1] : string.Empty;
+                var flow = string.IsNullOrWhiteSpace(name) ? null : Find(name);
+                if (flow is null) Notify("Name a flow: /fl try Name");
+                else if (Catalog.Missing(flow) is { Count: > 0 } gaps) Notify($"{flow.Name} is not ready to run: {gaps[0]}.");
+                else
+                {
+                    Engine.Try(flow);
+                    Notify($"Trying {flow.Name} for a minute.");
+                }
                 break;
             }
             case "why":

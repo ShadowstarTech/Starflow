@@ -8,20 +8,24 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 - New cards about flows: Switch a Flow turns another flow or folder on or off, and Flow State is true while one is running or switched on
 - New When card, Bags: free slots, how many you have of an item, or gil
 - New When card, Gear: your most worn piece, or pieces at full spiritbond
-- New When card, Resets and Events: the daily and weekly resets, Grand Company, levequests, Cosmic Exploration, ocean fishing, GATEs, and the Fashion Report, some minutes before or once they start
+- New When card, Resets and Events: the daily and weekly resets, Grand Company, levequests, Cosmic Exploration, ocean fishing, GATEs, and the Fashion Report, the Jumbo Cactpot drawing, and the housing lottery, some minutes before or once they start
 - Effect can wait until one is running out, such as food with five minutes left
 - Weather can be coming up, within the minutes you pick
 - New Do cards, Gear Set and HUD Layout. What you had before comes back when the flow stops, and gear waits for a fight to end
 - Party Finder Text can set the duty, the party size, and who each spot is open to, taken from your recruitment form
 - New Do card, Mute a Bard: one player's music, only for you. It is still being tried out, so it is off until you allow it in Settings
+- Search Comment, Penumbra Collection, and Moodle presets can put back what you had: tick Put Back When the Flow Stops. It is on for new cards, and off on the ones you already have
+- If you log out or the game closes while a flow is on, what it changed goes back after your next login. Anything you changed yourself since then stays
+- Banners can show in GPose and cutscenes. Turn it on in Settings
+- New commands: /fl on, off, and toggle for a flow or a folder, and /fl try to run a flow for a minute
 - The game's menu sounds can have your own names
 - Get Started, in Templates: pick what you care about, and it brings in a few shared flows, switched off
 - Try It runs a flow for a minute and puts everything back. Right-click a When card to pretend it is true for a minute
 - Flows in the Server Info Bar, and Quick Buttons on screen. Both are off until you turn them on in Settings
 - Drag cards to move them
 - A shared flow you added tells you when there is a newer version, and Update Mine brings it in
-- New tokens: {bagspace}, {gil}, {durability}, {dailyreset}, {weeklyreset}, and {oceanboat}
-- Eight more shared flows: Bags Almost Full, Gear Needs a Repair, Food Is Running Out, Materia Is Ready, Daily Reset Coming Up, Weekly Reset Coming Up, Ocean Fishing Is Boarding, and Rain Is Coming
+- New tokens: {bagspace}, {gil}, {durability}, {dailyreset}, {weeklyreset}, {oceanboat}, {cactpot}, and {housinglottery}
+- Fifteen more shared flows: Jumbo Cactpot Is Drawn Soon, Housing Lottery Is Open, What Is Coming Up, HUD Layout for Duties, HUD Layout While Performing, Raid Night Folder, Fishing Gear at a Fishing Hole, Bags Almost Full, Gear Needs a Repair, Food Is Running Out, Materia Is Ready, Daily Reset Coming Up, Weekly Reset Coming Up, Ocean Fishing Is Boarding, and Rain Is Coming
 
 ## [0.0.4.5] - 2026-12-24
 

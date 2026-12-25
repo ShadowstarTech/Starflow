@@ -36,8 +36,10 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Food Is Running Out](food-is-running-out.txt) | A sound and a pop-up when Well Fed has five minutes left. |  | Shadowstar |
 | [Friend Is Online](friend-is-online.txt) | A pop-up when a friend or Free Company member logs in. Add names to the card to pick who. |  | Shadowstar |
 | [Gear Needs a Repair](gear-needs-a-repair.txt) | Tells you between duties when your most worn piece of gear is down to 20 percent. |  | Shadowstar |
+| [Housing Lottery Is Open](housing-lottery-is-open.txt) | When you log in during the housing lottery, says how long you can still enter. |  | Shadowstar |
 | [Hunt Called](hunt-called.txt) | A sound and a pop-up when chat mentions an S rank or a hunt train. |  | Shadowstar |
 | [Invites While in Another Window](invites-while-in-another-window.txt) | Flashes the taskbar when someone invites or asks you while the game is behind another window. |  | Shadowstar |
+| [Jumbo Cactpot Is Drawn Soon](jumbo-cactpot-is-drawn-soon.txt) | A pop-up an hour before the Jumbo Cactpot drawing for your home world. |  | Shadowstar |
 | [Low HP Warning](low-hp-warning.txt) | A sound and a red message when your HP drops under 30 percent outside of duties. |  | Shadowstar |
 | [Materia Is Ready](materia-is-ready.txt) | Tells you outside of duties when a piece of gear reaches full spiritbond. |  | Shadowstar |
 | [Missed Tells](missed-tells.txt) | When you come back from Away or another window, shows how many tells came in and who sent them. |  | Shadowstar |
@@ -54,6 +56,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Water the Garden](water-the-garden.txt) | Reminds you about watering when you stand next to a garden bed, at most once an hour. |  | Shadowstar |
 | [Weekly Reset Coming Up](weekly-reset-coming-up.txt) | A banner two hours before the weekly reset, so nothing is left behind. |  | Shadowstar |
 | [Welcome Back](welcome-back.txt) | A banner with your name when you log in. |  | Shadowstar |
+| [What Is Coming Up](what-is-coming-up.txt) | When you log in, shows the time left until the daily reset, the weekly reset, and the Cactpot drawing. |  | Shadowstar |
 | [You Lead the Party](you-lead-the-party.txt) | Tells you when you were just made the party leader. |  | Shadowstar |
 
 ### Status
@@ -72,7 +75,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Looking to Meld in Town](looking-to-meld-in-town.txt) | Shows Looking to Meld Materia while you're in town on a crafter at level 90 or higher. |  | Shadowstar |
 | [Role-Playing Among Role-Players](role-playing-among-role-players.txt) | Sets you to Role-Playing when three or more role-players are close by, and back when you leave them. |  | Shadowstar |
 | [Role-Playing at Venues](role-playing-at-venues.txt) | Shows Role-Playing in housing areas. Switch on the address card to keep it to one venue. |  | Shadowstar |
-| [Venue Host Comment](venue-host-comment.txt) | While you're at your venue, your search comment tells people where to come. Pick the address first. |  | Shadowstar |
+| [Venue Host Comment](venue-host-comment.txt) | While you're at your venue, your search comment tells people where to come. Your own comment is back when you leave. Pick the address first. |  | Shadowstar |
 
 ### Social
 
@@ -95,6 +98,8 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 |:--|:--|:--|:--|
 | [Duty Clock](duty-clock.txt) | Remembers when you went in, and shows it when you come out. |  | Shadowstar |
 | [Fewer Effects in Big Groups](fewer-effects-in-big-groups.txt) | Limits other people's battle effects in full parties and alliances, and puts yours back after. |  | Shadowstar |
+| [HUD Layout for Duties](hud-layout-for-duties.txt) | Uses your HUD Layout 2 inside duties and puts your own back after. Set up layout 2 in the game first. |  | Shadowstar |
+| [Raid Night Folder](raid-night-folder.txt) | Switches a folder of flows on for raid time and back off after. Set your own days and hours on the card. |  | Shadowstar |
 
 ### Sound and Display
 
@@ -104,6 +109,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Combat Mouse Lock](mouse-window-lock.txt) | Lock your mouse to the game window while weapon drawn. |  | Shadowstar |
 | [Fewer Effects in Crowds](fewer-effects-in-crowds.txt) | Hides other players' battle effects when 30 or more people are near you. |  | Shadowstar |
 | [Hear the Bite](hear-the-bite.txt) | Turns the music down and sound effects up while you fish. |  | Shadowstar |
+| [HUD Layout While Performing](hud-layout-while-performing.txt) | Uses your HUD Layout 3 while you play music, then puts your own back. Set up layout 3 in the game first. |  | Shadowstar |
 | [Mute Far Bards](mute-far-bards.txt) | Turns bard music off when the only bards are far away, and back on when you walk up to one. |  | Shadowstar |
 | [Mute Music While Performing](mute-music-while-performing.txt) | Mutes the background music while you play an instrument. |  | Shadowstar |
 | [Quieter in the Background](quieter-in-the-background.txt) | Turns the game down while you're in another window. |  | Shadowstar |
@@ -119,6 +125,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
 | [Battery Moodle Keeper](battery-moodle-keeper.txt) | Remembers which Moodle of a set you had on, and puts it back after a login, zone change, or world visit. | Moodles | Shadowstar |
+| [Fishing Gear at a Fishing Hole](fishing-gear-at-a-fishing-hole.txt) | Asks to change into your fishing set when you walk up to a fishing hole, and puts your own set back when you leave. |  | Shadowstar |
 | [Night Outfit](night-outfit.txt) | Puts on a design from 18:00 to 06:00 Eorzea time. | Glamourer | Shadowstar |
 | [Outfit for a Job](outfit-for-a-job.txt) | Puts on a design while you're on one job. Starts with White Mage; change the job to yours. | Glamourer | Shadowstar |
 | [Rainy Day Outfit](rainy-day-outfit.txt) | Puts on a design when it rains, and your own look back when it clears. | Glamourer | Shadowstar |

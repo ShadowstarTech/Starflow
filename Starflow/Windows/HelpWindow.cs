@@ -282,6 +282,8 @@ public sealed class HelpWindow : Window
             Code("/starflow, /flow, or /fl", "open Starflow. All three take everything below");
             Code("/fl Name", "run that flow's Do once");
             Code("/fl stop Name", "run After, then revert");
+            Code("/fl on Name", "switch on a flow or a folder. off and toggle work the same way");
+            Code("/fl try Name", "run it for a minute, then put things back");
             Code("/fl why Name", "why it is on or off");
             Code("/fl dry Name", "every stage, without sending");
             Code("/fl now", "which flows are on");

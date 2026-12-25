@@ -30,6 +30,24 @@ namespace Starflow.Tests
             return flow;
         }
 
+        [Fact]
+        public void ATypedNameFindsAFlowOrAFolder()
+        {
+            var bard = Flow("Bard", "Mounted", "Music/Venue");
+            var raid = Flow("Raid", "Mounted", "Raid Night");
+            string? Named(string? typed) => FlowSwitch.Named(config.Flows, config.Folders, typed);
+            Assert.Equal(bard.Id, Named(" bard "));
+            Assert.Equal(raid.Id, Named("raid"));
+            Assert.Equal(FlowSwitch.ForFolder("Raid Night"), Named("raid night"));
+            Assert.Equal(FlowSwitch.ForFolder("Music/Venue"), Named("venue"));
+            Assert.Equal(FlowSwitch.ForFolder("Music/Venue"), Named("music/venue"));
+            Assert.Null(Named("nothing like it"));
+            Assert.Null(Named(" "));
+            // A flow and a folder of one name: the flow.
+            Flow("Venue", "Mounted");
+            Assert.Equal(config.Flows[^1].Id, Named("venue"));
+        }
+
         private static Card Set(string target, bool on, Section section = Section.Do) => new() { Section = section, Type = CardType.FlowSet, Value = target, Flag = on };
 
         private void Run(double seconds, params string[] states)

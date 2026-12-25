@@ -184,7 +184,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 <summary><b>Every Condition, Reaction and Action</b></summary>
 <br>
 
-**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, resets and events (daily, weekly, ocean fishing, GATEs, and more), weather now or coming up, bag space, items, gil, gear durability and spiritbond, another flow, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing (with or without an effect, or targeting someone you name), a chance in percent, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
+**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, resets and events (daily, weekly, ocean fishing, GATEs, the Cactpot drawing, the housing lottery, and more), weather now or coming up, bag space, items, gil, gear durability and spiritbond, another flow, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing (with or without an effect, or targeting someone you name), a chance in percent, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
 
 **Just happened:** a tell, tells you missed, an invite or request, a friend logging in or out, party changes, arriving in a zone or world or logging in, commendations, and the queue popping or a duty starting, completing, or wiping. While you're Busy the game turns tells away, so those can't be counted.
 
@@ -204,7 +204,7 @@ Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {wor
 <summary><b>Revert, Priority and Card Switches</b></summary>
 <br>
 
-**Revert** runs after After and puts things back the way they were: game settings, online status, Glamourer, Penumbra mods, Moodles, titles, minions, mounts, fashion accessories, and plugins or collections a flow turned on or off. An After card that writes the same thing wins. **Keep** leaves it, for the flow or one card. Higher priority wins a slot; the first owner's original is what comes back.
+**Revert** runs after After and puts things back the way they were: game settings, online status, Glamourer, Penumbra mods, Moodles, titles, minions, mounts, fashion accessories, and plugins or collections a flow turned on or off. Search Comment, Penumbra Collection, and Moodle presets have their own tick for it, **Put Back When the Flow Stops**. If you log out or the game closes while a flow is on, its changes go back after your next login, unless you changed them yourself since. An After card that writes the same thing wins. **Keep** leaves it, for the flow or one card. Higher priority wins a slot; the first owner's original is what comes back.
 
 Each card has a small on/off box. Untick it to keep the card but skip it: it shows greyed out and struck through, and the flow runs as if it were not there. Right-click a card to switch it too. A card can also take a short description; the card shows that in place of its label, and hovering shows both.
 
@@ -242,6 +242,8 @@ Flows shared by Shadowstar.tech and other players are in [flows](flows). In game
 | `/starflow`, `/flow`, `/fl` | Open the window. All three take everything below |
 | `/fl Name` | Run a flow's Do once (cards that need to be put back are skipped unless the flow is on) |
 | `/fl stop Name` | Run After and revert |
+| `/fl on Name` · `/fl off Name` · `/fl toggle Name` | Switch a flow or a folder, for a macro or a hotbar |
+| `/fl try Name` | Run a flow for a minute, then put things back |
 | `/fl why Name` | Print each condition and whether it's true |
 | `/fl dry Name` | Print the Do stack without sending it |
 | `/fl now` | Print which flows are on |
@@ -273,7 +275,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 78 files
+│   └── … 85 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -344,7 +346,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 18 |
+| `Unreleased` | — | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
 | `0.0.4.5` | 2026-12-24 | New Do card, Party Finder Text: fills in the comment on your recruitment form, and the objective, languages, and other choices if you want them. You still open the form and post it yourself | 9 |
 | `0.0.4.4` | 2026-12-24 | The pick list is on the last cards that had a plain text box: Duty, Emote, Role, Target, Nearby Player, Nearby Name, Character, and every card that asks who, such as Tell, Chat, Invited or Asked, Friend Online, Health Change, and Answer or Refuse | 6 |
 <!-- AUTO:CHANGELOG:END -->
@@ -362,7 +364,7 @@ No. It changes your setup to match what's going on: settings, looks, mods, statu
 <details>
 <summary><b>Will a flow leave my settings changed?</b></summary>
 <br>
-Not by default. When a flow ends, Revert puts back what it changed. Tick <b>Keep</b> on a flow or a card to leave the change in place. Unloading the plugin also puts things back.
+Not by default. When a flow ends, Revert puts back what it changed. Tick <b>Keep</b> on a flow or a card to leave the change in place. Unloading the plugin also puts things back, and after a logout or a crash it happens at your next login.
 </details>
 
 <details>
