@@ -68,7 +68,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
   <tr>
     <td width="33%" valign="top">
       <h3>🧭 Conditions</h3>
-      Zone, duty, housing address, party, job, role, level, character, world, schedule, clock, weather, mount, nearby players, online status, target, a roll of the dice and more. Match all or any, and negate any card.
+      Zone, duty, housing address, party, job, role, level, character, world, schedule, clock, weather now or soon, resets, bags and gear, mount, nearby players, online status, target, a roll of the dice and more. Match all or any, and negate any card.
     </td>
     <td width="33%" valign="top">
       <h3>⚡ Reactions</h3>
@@ -76,7 +76,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td width="33%" valign="top">
       <h3>🎛️ Actions</h3>
-      Game settings, commands, online status, search comment, Party Finder text, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Moodles, a title over your name, minions, mounts, Lifestream travel, and webhooks. Alerts as a toast, a banner, a game sound or your own file, speech, or a flashing taskbar.
+      Game settings, commands, online status, search comment, Party Finder text, gear sets, HUD layouts, Glamourer designs, Penumbra mods and collections, plugin collections, YesAlready and Pandora's Box switches, functions other plugins share, Moodles, a title over your name, minions, mounts, Lifestream travel, and webhooks. Alerts as a toast, a banner, a game sound or your own file, speech, or a flashing taskbar.
     </td>
   </tr>
   <tr>
@@ -86,11 +86,25 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td valign="top">
       <h3>🔗 Share Codes</h3>
-      Copy any flow as one short <code>SF1.</code> line for a post or message. Webhook URLs stay out of codes. Paste a code into Import to bring it in.
+      Copy any flow, or a whole folder, as one short <code>SF1.</code> line for a post or message. Webhook URLs stay out of codes. Paste a code into Import to bring it in.
     </td>
     <td valign="top">
       <h3>📚 Shared Flows</h3>
       Search the <a href="flows">library</a> right from the plugin, preview a flow's cards, and add it in one click. Publish your own without an account.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🗂️ Folders and Quick Buttons</h3>
+      Switch a whole folder at once, such as Raid Night, by hand or from another flow. Put flows on a small bar on screen, or in the server info bar.
+    </td>
+    <td valign="top">
+      <h3>🧪 Try It</h3>
+      Run a flow for a minute and see what it does, then everything goes back. Or pretend one condition is true.
+    </td>
+    <td valign="top">
+      <h3>🌱 Get Started</h3>
+      Pick what you care about, such as raiding, crafting, or role play, and it brings in a few flows to begin with.
     </td>
   </tr>
   <tr>
@@ -161,7 +175,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 
 | Section | What it is |
 |:--|:--|
-| **When** | Conditions. All or any. A card can be set to Not. Right-click any card to copy, duplicate, or move it. Empty means the flow stays off. |
+| **When** | Conditions. All or any. A card can be set to Not. Drag a card to move it, or right-click it to copy or duplicate it. Empty means the flow stays off. |
 | **Do** | What runs on the way in, in order. A command repeats up to 30 times. Wait delays the next card, for a set or a random time; When and Until are still checked. |
 | **Until** | Optional. Ends the flow while When is still true. It stays off until When goes false. |
 | **After** | What runs on the way out, every time. |
@@ -170,15 +184,15 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 <summary><b>Every Condition, Reaction and Action</b></summary>
 <br>
 
-**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, weather, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing (with or without an effect, or targeting someone you name), a chance in percent, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
+**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, resets and events (daily, weekly, ocean fishing, GATEs, and more), weather now or coming up, bag space, items, gil, gear durability and spiritbond, another flow, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing (with or without an effect, or targeting someone you name), a chance in percent, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
 
 **Just happened:** a tell, tells you missed, an invite or request, a friend logging in or out, party changes, arriving in a zone or world or logging in, commendations, and the queue popping or a duty starting, completing, or wiping. While you're Busy the game turns tells away, so those can't be counted.
 
 **Other plugins:** a plugin that is on, off, installed, not installed, or out of date; what a plugin answers when asked (busy, enabled, a count, a name); a value in its saved settings; an event it announced.
 
-**Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
+**Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, also ones about to run out, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
 
-**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, the comment and choices on your Party Finder form (you still post it yourself), plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
+**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, the comment, duty, and choices on your Party Finder form (you still post it yourself), gear set, HUD layout, another flow or folder, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
 
 Do and After cards can run all of them, or one picked at random. One card can also hold several texts, commands, emotes, sounds, titles, designs, or Moodles, and use one each time.
 
@@ -233,6 +247,7 @@ Flows shared by Shadowstar.tech and other players are in [flows](flows). In game
 | `/fl now` | Print which flows are on |
 | `/fl zone` | Print where you are: place, job, world, housing, weather |
 | `/fl plugins` | What your other plugins are doing and sharing |
+| `/fl buttons` | Show or hide the Quick Buttons |
 | `/fl values` | What your flows have saved |
 | `/fl log` | What each flow did, and why |
 | `/fl check` | Whether every part of Starflow works right now |
@@ -258,7 +273,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 70 files
+│   └── … 78 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -271,7 +286,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 26 files
+│   └── … 32 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -285,7 +300,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 100%" src="https://img.shields.io/badge/roadmap-27%2F27%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 100%</code>
+<img alt="Roadmap 97%" src="https://img.shields.io/badge/roadmap-32%2F33%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 97%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -316,6 +331,12 @@ Starflow/
 - [x] Pick lists on every card that names something, and saved lists
 - [x] Pickers for numbers and hours
 - [x] Party Finder text, garden beds, and placed furniture
+- [x] Switch, share, and publish whole folders
+- [x] Get Started, Try It, and dragging cards
+- [x] Server info bar and Quick Buttons
+- [x] Bags, gear, food timers, resets, and weather to come
+- [x] Gear sets and HUD layouts
+- [ ] Mute one bard: built, still being tried out
 <!-- ROADMAP:END -->
 
 ## 📦 Releases
@@ -323,9 +344,9 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
+| `Unreleased` | — | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 18 |
 | `0.0.4.5` | 2026-12-24 | New Do card, Party Finder Text: fills in the comment on your recruitment form, and the objective, languages, and other choices if you want them. You still open the form and post it yourself | 9 |
 | `0.0.4.4` | 2026-12-24 | The pick list is on the last cards that had a plain text box: Duty, Emote, Role, Target, Nearby Player, Nearby Name, Character, and every card that asks who, such as Tell, Chat, Invited or Asked, Friend Online, Health Change, and Answer or Refuse | 6 |
-| `0.0.4.3` | 2026-12-24 | One card can hold a whole list: zones, regions, worlds, data centers, places, weather, jobs, online statuses, mounts, minions, effects, states, and game windows. Tick them, search, add a region or group with Add All, or paste a list | 8 |
 <!-- AUTO:CHANGELOG:END -->
 
 <sub>Full history in [CHANGELOG.md](CHANGELOG.md).</sub>

@@ -139,7 +139,7 @@ internal sealed class Engine
     {
         SaveValues(true);
         keeps.Clear();
-        if (active.Count + trying.Count + pretending.Count == 0 && runs.Count == 0 && slots.Count == 0 && pending.Count == 0 && confirms.Count == 0)
+        if (active.Count + trying.Count + pretending.Count + owed.Count + afterFight.Count == 0 && runs.Count == 0 && slots.Count == 0 && pending.Count == 0 && confirms.Count == 0)
         {
             Last = new World();
             return;

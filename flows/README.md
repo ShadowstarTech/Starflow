@@ -28,15 +28,21 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 |:--|:--|:--|:--|
 | [A Crowd Is Forming](a-crowd-is-forming.txt) | Tells you when ten or more people are packed close together near you, such as at a venue or a hunt. |  | Shadowstar |
 | [Another World Banner](another-world-banner.txt) | Shows the world's name when you travel to another one. |  | Shadowstar |
+| [Bags Almost Full](bags-almost-full.txt) | A pop-up when five or fewer bag slots are free. |  | Shadowstar |
 | [Commendation Total](commendation-total.txt) | Shows the commendations you just received and your new total. |  | Shadowstar |
+| [Daily Reset Coming Up](daily-reset-coming-up.txt) | A pop-up half an hour before the daily reset, for the roulettes you still want to run. |  | Shadowstar |
 | [Duty Pop Alarm](duty-pop-alarm.txt) | A sound, a banner, and a flashing taskbar when your queue pops. |  | Shadowstar |
 | [Fishing Hole Name](fishing-hole-name.txt) | Shows the name of the fishing hole when you walk up to one. |  | Shadowstar |
+| [Food Is Running Out](food-is-running-out.txt) | A sound and a pop-up when Well Fed has five minutes left. |  | Shadowstar |
 | [Friend Is Online](friend-is-online.txt) | A pop-up when a friend or Free Company member logs in. Add names to the card to pick who. |  | Shadowstar |
+| [Gear Needs a Repair](gear-needs-a-repair.txt) | Tells you between duties when your most worn piece of gear is down to 20 percent. |  | Shadowstar |
 | [Hunt Called](hunt-called.txt) | A sound and a pop-up when chat mentions an S rank or a hunt train. |  | Shadowstar |
 | [Invites While in Another Window](invites-while-in-another-window.txt) | Flashes the taskbar when someone invites or asks you while the game is behind another window. |  | Shadowstar |
 | [Low HP Warning](low-hp-warning.txt) | A sound and a red message when your HP drops under 30 percent outside of duties. |  | Shadowstar |
+| [Materia Is Ready](materia-is-ready.txt) | Tells you outside of duties when a piece of gear reaches full spiritbond. |  | Shadowstar |
 | [Missed Tells](missed-tells.txt) | When you come back from Away or another window, shows how many tells came in and who sent them. |  | Shadowstar |
 | [New Zone Banner](new-zone-banner.txt) | Shows the zone's name across the screen when you arrive. |  | Shadowstar |
+| [Ocean Fishing Is Boarding](ocean-fishing-is-boarding.txt) | While you're a fisher, a sound and a pop-up when the boat opens. |  | Shadowstar |
 | [Party Member Down](party-member-down.txt) | A sound and a red message when someone in your party goes down in a duty. |  | Shadowstar |
 | [Plugins Finished](plugins-finished.txt) | Tells you when plugins that were working for you are done, such as a long crafting list. |  | Shadowstar |
 | [Raid Night Reminder](raid-night-reminder.txt) | A banner half an hour before raid time on the days you pick. Set your own days and hours on the card. |  | Shadowstar |
@@ -46,6 +52,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Tell While in Another Window](tell-while-in-another-window.txt) | Flashes the taskbar and plays a sound when a tell comes in and the game is behind another window. |  | Shadowstar |
 | [The Party Is Full](the-party-is-full.txt) | Plays a sound when your party reaches eight people, so you can stop watching the list. |  | Shadowstar |
 | [Water the Garden](water-the-garden.txt) | Reminds you about watering when you stand next to a garden bed, at most once an hour. |  | Shadowstar |
+| [Weekly Reset Coming Up](weekly-reset-coming-up.txt) | A banner two hours before the weekly reset, so nothing is left behind. |  | Shadowstar |
 | [Welcome Back](welcome-back.txt) | A banner with your name when you log in. |  | Shadowstar |
 | [You Lead the Party](you-lead-the-party.txt) | Tells you when you were just made the party leader. |  | Shadowstar |
 
@@ -123,6 +130,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
 | [Home After Duty](home-after-duty.txt) | Asks if you want to go home once you leave a duty you completed. | Lifestream | Shadowstar |
+| [Rain Is Coming](rain-is-coming.txt) | A pop-up ten minutes before it starts to rain where you are. |  | Shadowstar |
 | [Visit Your House Weekly](visit-your-house-weekly.txt) | Asks on Sundays if you want to stop by your house, so it isn't forgotten. | Lifestream | Shadowstar |
 
 <!-- FLOWS:END -->

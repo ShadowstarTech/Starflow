@@ -50,10 +50,15 @@ public sealed class HelpWindow : Window
             Bullet("After", "Runs once, in order, when the flow ends for any reason.");
             Para("Revert puts things back the way they were before the flow started, once After is done: game settings, online status, looks, Penumbra mods, Moodles, titles, minions, mounts, fashion accessories, and plugins or collections turned on or off. Something that was already on stays on. Keep leaves everything as it is.");
             Para("Commands, search comments, and your Penumbra collection are not put back. Add a card to After for those. The card tells you which kind it is.");
+            Para("New here? Templates, then Get Started, brings in a few shared flows for what you care about. They come in off.");
+            Para("Try It, on an open flow, runs it for a minute as if When were true, then puts everything back. To test one condition, right-click a When card and pick Pretend It's True for a Minute.");
             Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
             Para("With no character in, at the title screen or character select, only flows with a Logged Out, Title Screen, Character Select, or Character Creation state run. Plugin, game setting, banner, sound, speech, and webhook cards work there. The rest need a character and are skipped.");
             Para("Undo and Redo at the top step back and forward through your last 50 changes, such as a card you deleted by accident. They last until the game closes, and leave the On tick alone. Deleted flows and daily backups are under Activity.");
             Para("Right-click a card to Copy, Duplicate, or move it: between When and Until, or between Do and After. After a Copy, + Paste shows next to + Add, in any flow.");
+            Para("Drag a card to move it, within its section or to the one it can share. Right-click a flow or folder in the list for more, such as ticking on a whole folder.");
+            Para("Switch a Flow, a Do card, turns another flow or a whole folder on or off, such as Raid Night. Flow State, a When card, is true while another flow is running or switched on.");
+            Para("In Settings, under On Screen, you can show the flows that are on in the server info bar, and Quick Buttons: a small bar to switch or run flows. Right-click a flow or folder to put it there.");
             Para("{who} is the player who set off the flow: who went down, targeted you, sent the tell, or used the emote. It stays the same until the flow starts again. To act on them, add a Player Action and pick Whoever Set Off This Flow. To keep the name for other flows, put {who} in a Set Value card.");
             Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
             Para("Pick One at Random, on a card: give one card several texts, commands, emotes, sounds, titles, designs, or Moodles, and it uses one of them each time. With three or more, it won't use the same one twice in a row.");
@@ -96,7 +101,7 @@ public sealed class HelpWindow : Window
             Ui.Wrapped(Ui.Amber, "A flow that uses any of these cards holds off on actions and macros (/ac, /action, /pvpaction, /blueaction, /petaction, /gaction, /macro) and says why.");
             ImGui.Separator();
             Bullet("HP, MP, GP, CP", "Compare points, or a percent of the maximum. For you, your target, any party member, or every party member.");
-            Bullet("Effect", "A buff or debuff by name, a | b, or /regex/. On you, your target, or anyone in the party.");
+            Bullet("Effect", "A buff or debuff by name, a | b, or /regex/. On you, your target, or anyone in the party. It can also wait until one is running out, such as food with five minutes left.");
             Bullet("Enmity", "How many enemies are targeting you right now. Exactly 0 means nothing is.");
             Bullet("Took Damage", "Your HP dropped within the last few seconds. Other players can only hurt you in PvP, so 'from a player' means PvP and 'from an NPC' means everywhere else.");
             Bullet("Party Down", "How many party members are at 0 HP.");
@@ -112,7 +117,11 @@ public sealed class HelpWindow : Window
             Para("My Spot: stand in your garden, at a door, or on a pier, and press Use Where I'm Standing. Near Something looks for an aetheryte, bell, board, door, NPC, or anything placed in a house or yard, garden beds too. Area is a named part of a zone, and Near Fishing is a fishing hole.");
             Para("People run past, so give these flows a little Hold to Start and Hold to Stop. Ignore Passersby on the card sets both.");
             Para("Player Action does something to one player: your target, whoever targeted you, whoever emoted at you, whoever sent you a tell, or the nearest one. Tells, invites, friend requests, meld requests, and the blacklist ask you first each time.");
-            Para("The game has one volume for all bard music. A flow can turn it down when the closest bard is far away, or while one player is playing, but not for one bard while another plays on.");
+            Para("The game has one volume for all bard music. A flow can turn it down when the closest bard is far away, or while one player is playing.");
+            Para("Mute a Bard silences one player's music and leaves the rest. It is still being tried out, so it is off until you allow it in Settings. Bards who stand on the same spot can't be told apart.");
+            Para("Bags: free slots, how many you have of an item, or gil. Gear: your most worn piece, or pieces ready for materia. Weather can also be coming up, within the minutes you pick.");
+            Para("Resets and Events: the daily and weekly resets, levequest allowances, ocean fishing, GATEs, and the Fashion Report, some minutes before or once they start.");
+            Para("Gear Set changes to one of your gear sets, and HUD Layout to one of your four layouts. What you had before comes back when the flow stops. In a fight, gear waits until the fight is over.");
             Para("Minion, Mount, and Fashion Accessory: bring out one, a random one from all of yours or a list, or put it away. The one you had comes back when the flow stops. If you changed mounts or accessories yourself in between, yours stays.");
             Para("Custom Title: a title over your name, with its own color and glow. Starflow draws it for you alone. With Honorific on, the card can set it there instead, and players who sync with you may see it.");
             ImGui.EndTabItem();
@@ -134,8 +143,8 @@ public sealed class HelpWindow : Window
             Bullet("Toast", "A short message over the game, or a pop-up in the corner.");
             Bullet("Banner", "Big text across the screen for a few seconds.");
             Bullet("Flash the Taskbar", "For when the game is behind another window.");
-            Bullet("Sound", "A chat sound, one of the game's menu sounds, or your own .wav, .mp3, or .wma file at the volume you pick. Preview plays it. Share codes leave the file's path out.");
-            Bullet("Party Finder Text", "Fills in the comment on your recruitment form, and its other choices if you like. You still open the form and post it yourself. The duty and password are left alone.");
+            Bullet("Sound", "A chat sound, one of the game's menu sounds, which you can name, or your own .wav, .mp3, or .wma file at the volume you pick. Preview plays it. Share codes leave the file's path out.");
+            Bullet("Party Finder Text", "Fills in the comment on your recruitment form, and its duty and other choices if you like. You still open the form and post it yourself. The password is left alone.");
             Bullet("Answer or Refuse", "Accept or decline a party invite, answer a ready check, or refuse duels. It does not start duties, trade, or spend anything.");
             Bullet("Show the Tells I Missed", "In Settings: a small window with the tells that came while you were away. Off unless you turn it on.");
             ImGui.EndTabItem();
@@ -161,6 +170,8 @@ public sealed class HelpWindow : Window
             Bullet("Publish", "On any flow: a name, the idea behind it, and Publish. No account needed. Someone looks at it first; once approved it is in Shared Flows for everyone.");
             Bullet("Shared Flows", "Templates, then Shared Flows from GitHub: search or open a heading, pick a flow to see what it does, then Add. It comes in off.");
             Bullet("Copy Code", "One line for a post or message. Import reads it.");
+            Bullet("Folders", "Right-click a folder to copy it as one code, or publish it as one listing. Flows that switch each other still find each other.");
+            Bullet("Newer Versions", "When a shared flow you added has changed, it says so on the flow. See It shows the new one, and Update Mine puts it in. Starflow looks once after the game starts; you can turn that off in Settings.");
             Para("Only settings go out. Character names, worlds, house addresses, designs, mods, collections, and webhook links are left out, and text you typed stays out unless you tick it. Publish shows you all of it first.");
             ImGui.EndTabItem();
         }

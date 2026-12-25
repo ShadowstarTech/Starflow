@@ -404,6 +404,19 @@ namespace Starflow.Tests
         }
 
         [Fact]
+        public void GearOfOneCharacterStaysWithThem()
+        {
+            Actions.Worn = "1. Bard";
+            Flow(0, 0, Card(Section.Do, CardType.GearSet, "2. Fisher"));
+            Run(2, "Mounted");
+            Run(3, "InCombat");
+            // Logged out before the fight was over.
+            engine.Reset();
+            Run(3);
+            Assert.Equal(["wear 2. Fisher"], Actions.Ran);
+        }
+
+        [Fact]
         public void ALongFightDropsThem()
         {
             PointAndLaugh();
