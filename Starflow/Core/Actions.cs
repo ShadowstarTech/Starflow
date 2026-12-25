@@ -51,6 +51,7 @@ internal static class Actions
                 CardType.MountUse => OwnedThing.Mounts.Run(card),
                 CardType.AccessoryUse => OwnedThing.Accessories.Run(card),
                 CardType.Title => Title(card, world),
+                CardType.BardMute => BardMute.Mute(card, world),
                 CardType.GearSet => Wardrobe.Wear(card.Value),
                 CardType.HudLayout => Wardrobe.ShowLayout(HudLayouts.Of(card)),
                 CardType.PlayerAction => PlayerActions.Run(card, world, confirmed),
@@ -100,6 +101,12 @@ internal static class Actions
             return Bridges.PutBackSwitch(key, original, out error);
 
         if (Array.Find(OwnedThing.All, t => t.Slot == key) is { } thing) return thing.PutBack(original, out error);
+
+        if (key.StartsWith(BardSpots.Slot, StringComparison.Ordinal))
+        {
+            BardMute.Hear(key[BardSpots.Slot.Length..]);
+            return true;
+        }
 
         if (key is GearSets.Slot or HudLayouts.Slot) return Wardrobe.PutBack(key, original, out error);
 

@@ -19,5 +19,14 @@ internal static class PlayerCards
             BlankOk = true,
             Typed = TypedText.Value,
         },
+        // Extra holds the names. None means whoever set off the flow.
+        CardInfo.Do(CardType.BardMute, "Mute a Bard", "One player's music, only for you", Group) with
+        {
+            Find = "music performance sound quiet silence volume",
+            Chip = c => $"Mute {Or(Names(c), "This Bard")}",
+            Slotted = _ => true,
+            BlankOk = true,
+            Typed = TypedText.Names,
+        },
     ];
 }

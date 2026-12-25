@@ -53,6 +53,7 @@ internal static class SelfCheck
                 : (world.PartyFinderComment.Length > 0 ? $"Your comment is \"{PartyFinderText.Fit(world.PartyFinderComment)}\"." : "No comment yet.") + (PartyFinder.Current() is { } form ? $" Set to: {PartyFinderText.Say(form)}." : string.Empty)),
             Owned("Minions", OwnedThing.Minions), Owned("Mounts", OwnedThing.Mounts), Owned("Fashion Accessories", OwnedThing.Accessories),
             new("Game Windows", world.LoggedIn ? world.Windows.Names.Count > 0 : null, world.LoggedIn ? $"{world.Windows.Names.Count} parts of the game's screen are showing. Windows open: {(WindowTable.OpenNow(world.Windows) is { Count: > 0 } open ? string.Join(", ", open) : "none")}." : "Log in first."),
+            new("Mute a Bard", BardMute.Silenced > 0 ? true : null, !cfg.MuteBards ? "Off in Settings." : BardMute.Silenced > 0 ? $"{BardMute.Silenced} notes turned down since Starflow loaded." : BardMute.Active ? "On, and no notes from that bard yet." : "Ready, and no flow is using it."),
             new("Speech", Speech.Available, Speech.Available ? "Windows speech is there." : "No Windows speech here. Say Out Loud cards play a sound instead."),
             new("Plugin List", Bridges.Plugins().Count > 0, $"{Bridges.Plugins().Count(p => p.Loaded)} on, {Bridges.Plugins().Count} installed."),
             new("Plugin Functions", Bridges.Shared.All().Count > 0 ? true : false, Bridges.Shared.All().Count > 0 ? $"{Bridges.Shared.All().Count} shared by other plugins." : "Could not read what plugins share, likely after a Dalamud update."),

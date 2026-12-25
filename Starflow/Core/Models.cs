@@ -86,6 +86,7 @@ public static class CardType
     public const string PartyFinder = "party-finder";
     public const string GearSet = "gear-set";
     public const string HudLayout = "hud-layout";
+    public const string BardMute = "bard-mute";
     public const string Collection = "collection";
     public const string PluginSet = "plugin-set";
     public const string Glamour = "glamour";

@@ -78,6 +78,9 @@ public sealed partial class MainWindow
                 if (Ui.Combo("Sound", ref index, names, names.Length)) { card.Number = Sounds.Menu[index]; cfg.Save(); Alerts.MenuSound(card.Number); }
                 Tip("Plays as you pick. Hold Ctrl and scroll to go through them.");
                 if (ImGui.SmallButton("Preview")) Alerts.MenuSound(card.Number);
+                var own = Sounds.Own.GetValueOrDefault(card.Number, string.Empty);
+                if (ImGui.InputTextWithHint("Your Name for It", "Bell, chime, error...", ref own, Sounds.NameMost)) { Sounds.Name(card.Number, own); cfg.Save(); }
+                Tip("The game only has numbers for these. Your name shows on every card, and the search finds it.");
                 ImGui.TextDisabled("As loud as System Sounds in the game's settings.");
                 break;
             }
@@ -110,7 +113,7 @@ public sealed partial class MainWindow
     }
 
     private static readonly List<ListItem> ChatSounds = Enumerable.Range(1, 16).Select(n => new ListItem(n.ToString(), $"Chat Sound {n}")).ToList();
-    private static readonly List<ListItem> MenuSounds = Sounds.Menu.Select(n => new ListItem(n.ToString(), $"Menu Sound {Sounds.MenuName(n)}")).ToList();
+    private static List<ListItem> MenuSounds => Sounds.Menu.Select(n => new ListItem(n.ToString(), $"Menu Sound {Sounds.MenuName(n)}")).ToList();
 
     // Several sounds to pick from. Ticking one plays it.
     private void EditSounds(Configuration cfg, Card card, string kind)

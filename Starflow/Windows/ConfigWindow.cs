@@ -87,6 +87,14 @@ public sealed class ConfigWindow : Window
         ImGui.Separator();
         changed |= DrawTemplates(cfg);
         ImGui.Separator();
+        ImGui.TextDisabled("Still being tried out:");
+        changed |= Flag("Allow Muting One Bard", cfg.MuteBards, v =>
+        {
+            cfg.MuteBards = v;
+            if (!v) BardMute.Stop();
+        });
+        ImGui.TextWrapped("For the Mute a Bard card. The game has no setting for one player, so Starflow turns down their notes as they play. It could crash the game. If that happens, this switches itself off.");
+        ImGui.Separator();
         ImGui.TextDisabled("How often Starflow checks your flows. Logging out stops anything still running.");
         var poll = cfg.PollSec;
         if (ImGui.SliderFloat("Check Every", ref poll, 0.15f, 5f, "%.2f sec"))

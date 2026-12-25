@@ -62,6 +62,12 @@ public sealed class Configuration : IPluginConfiguration
     // Card types added most recently, newest first. The + Add list shows these on top.
     public List<string> RecentCards { get; set; } = [];
 
+    // Mute a Bard reads the game's sound list, so it waits for a yes. Running is only true while it does.
+    public bool MuteBards { get; set; }
+    public bool MuteBardsRunning { get; set; }
+    // Your own names for the game's menu sounds.
+    public Dictionary<int, string> SoundNames { get; set; } = [];
+
     // Shared functions the player said are safe to ask again and again. Kept here and not on the card, so an
     // imported flow cannot bring its own yes.
     public List<string> TrustedReads { get; set; } = [];

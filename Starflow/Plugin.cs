@@ -59,6 +59,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         Instance = this;
         Configuration = Configuration.Load();
+        Sounds.Own = Configuration.SoundNames;
         if (Configuration.PollSec <= 0) Configuration.PollSec = 0.4f;
         Backups.Daily(Configuration);
         Engine = new Engine(Configuration);
@@ -110,6 +111,7 @@ public sealed class Plugin : IDalamudPlugin
         EmoteWatch.Start();
         GameWatch.Start();
         OwnNameplate.Start();
+        BardMute.CheckLast(Configuration);
 
         if (Configuration.OpenUiOnLoad) mainWindow.IsOpen = true;
     }
@@ -123,6 +125,7 @@ public sealed class Plugin : IDalamudPlugin
             Framework.RunOnFrameworkThread(() =>
             {
                 Engine.Reset();
+                BardMute.Stop();
                 OwnNameplate.Set(null);
             }).Wait(TimeSpan.FromSeconds(2));
         }
@@ -199,6 +202,7 @@ public sealed class Plugin : IDalamudPlugin
     private void OnFramework(IFramework _)
     {
         KeepSaved();
+        BardMute.Tick();
         Engine.Advance(Framework.UpdateDelta);
         InfoBar.Tick(this);
         if (paused && pauseUntil is TimeSpan until && Engine.Clock >= until)

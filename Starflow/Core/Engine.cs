@@ -33,7 +33,7 @@ internal sealed class Engine
     private readonly Dictionary<string, string> about = new(StringComparer.Ordinal);
 
     // What can be put back without a character logged in.
-    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:", "title"];
+    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:", "title", BardSpots.Slot];
 
     private readonly Configuration config;
     private readonly Dictionary<string, TimeSpan> trueSince = new(StringComparer.Ordinal);
@@ -1021,6 +1021,7 @@ internal sealed class Engine
             "pandora" => "Pandora's Box " + bits[^1],
             "moodle" => "Moodles",
             "title" => "your title",
+            "bard" => "a muted bard",
             GearSets.Slot => "your gear set",
             HudLayouts.Slot => "your HUD layout",
             "minion" => "your minion",
@@ -1043,6 +1044,7 @@ internal sealed class Engine
         CardType.Moodle => Moodles.Slot(card, card.Extra, card.Value),
         CardType.Title => Titles.Slot(card),
         CardType.GearSet => GearSets.Slot,
+        CardType.BardMute => BardSpots.Slot + card.Id,
         CardType.HudLayout => HudLayouts.Slot,
         CardType.Minion => "minion",
         CardType.MountUse => "mount",

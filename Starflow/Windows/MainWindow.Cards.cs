@@ -331,6 +331,16 @@ public sealed partial class MainWindow
                 break;
             case CardType.Setting: EditSetting(cfg, card); break;
             case CardType.GearSet: EditGearSet(cfg, card); break;
+            case CardType.BardMute:
+                if (!cfg.MuteBards)
+                {
+                    Ui.Wrapped(Amber, "This is off until you turn on Allow Muting One Bard in Settings.");
+                    if (ImGui.Button("Open Settings")) plugin.ToggleConfig();
+                }
+                EditPeople(cfg, card, here, "Who", "Nobody picked, so it mutes whoever set off the flow.", current: here.TargetName, none: "Whoever Set Off This Flow");
+                ImGui.TextWrapped("Bards who stand on the same spot can't be told apart. You may still hear a tick at the start of a note.");
+                ImGui.TextDisabled("Pairs well with When, Nearby Player, Playing Music.");
+                break;
             case CardType.HudLayout: EditHudLayout(cfg, card); break;
             case CardType.Glamour:
                 EditNames(cfg, card, new ListSpec("Designs", GameData.Plain(Bridges.GlamourNames()), "Search your designs"), () =>

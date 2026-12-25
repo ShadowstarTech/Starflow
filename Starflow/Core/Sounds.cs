@@ -43,13 +43,24 @@ public static class Sounds
 
     public static string Chip(Card card) => Kind(card) switch
     {
-        Ui => $"Menu Sound {card.Number}",
+        Ui => Own.TryGetValue(card.Number, out var own) ? $"Sound: {own}" : $"Menu Sound {card.Number}",
         File => $"Sound {(string.IsNullOrWhiteSpace(card.Value) ? "File" : FileName(card.Value))}",
         Stop => "Stop Your Sound Files",
         _ => $"Sound <se.{card.Number}>",
     };
 
-    public static string MenuName(int number) => number switch { 23 => "23, a window opens", 24 => "24, a window closes", _ => number.ToString() };
+    // Your own names for the menu sounds, by number. Kept in Settings, so they stay on this PC.
+    public static Dictionary<int, string> Own { get; set; } = [];
+    public const int NameMost = 30;
+
+    public static void Name(int number, string name)
+    {
+        var clean = name.Replace('|', ' ').Trim();
+        if (clean.Length == 0) Own.Remove(number);
+        else Own[number] = clean.Length > NameMost ? clean[..NameMost] : clean;
+    }
+
+    public static string MenuName(int number) => Own.TryGetValue(number, out var own) ? $"{number}, {own}" : number switch { 23 => "23, a window opens", 24 => "24, a window closes", _ => number.ToString() };
 
     public static int Volume(Card card) => Math.Clamp(card.Number, 0, 100);
 
