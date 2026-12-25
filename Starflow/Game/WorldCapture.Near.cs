@@ -62,7 +62,7 @@ public sealed partial class World
                 RolePlaying = pc.OnlineStatus.RowId == RolePlayStatus,
                 Hp = (int)pc.CurrentHp,
                 MaxHp = (int)pc.MaxHp,
-                Effects = closer ? EffectNames(pc.StatusList) : null,
+                Effects = closer ? EffectsOf(pc.StatusList).Names : null,
                 Targets = players.GetValueOrDefault(pc.TargetObjectId, string.Empty),
             });
         }

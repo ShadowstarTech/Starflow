@@ -40,6 +40,11 @@ public sealed partial class World
     public string WeatherBefore { get; init; } = string.Empty;
     public string WeatherNext { get; init; } = string.Empty;
     public int WeatherNextMinutes { get; init; }
+    // The weather still to come here, and the minutes until each. Read only when a card wants to know.
+    public Func<IReadOnlyList<(string Weather, int Minutes)>>? AheadSource { get; init; }
+    private IReadOnlyList<(string Weather, int Minutes)>? ahead;
+    public IReadOnlyList<(string Weather, int Minutes)> WeatherAhead => ahead ??= AheadSource?.Invoke() ?? [];
+    public long Unix => new DateTimeOffset(Now).ToUnixTimeSeconds();
     public string Mount { get; init; } = string.Empty;
     // The fashion accessory you have out, such as a parasol.
     public string Accessory { get; init; } = string.Empty;
@@ -72,6 +77,20 @@ public sealed partial class World
             if (moodlesRead) return moodles;
             moodlesRead = true;
             return moodles = MoodleSource?.Invoke();
+        }
+    }
+
+    // Your bags and gear, or null before the game has loaded them. Read only when a card or token wants to know.
+    public Func<Belongings?>? BelongingsSource { get; init; }
+    private bool belongingsRead;
+    private Belongings? belongings;
+    public Belongings? Belongings
+    {
+        get
+        {
+            if (belongingsRead) return belongings;
+            belongingsRead = true;
+            return belongings = BelongingsSource?.Invoke();
         }
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Starflow;
 
@@ -16,6 +17,9 @@ public sealed record Unit
     public int Cp { get; init; }
     public int MaxCp { get; init; }
     public List<string> Effects { get; init; } = [];
+    // Seconds left on the effects that run out, the shortest of each name.
+    public Dictionary<string, double> Left { get; init; } = [];
+    public List<string> EndingIn(double seconds) => [.. Left.Where(e => e.Value <= seconds).Select(e => e.Key)];
 
     public bool Present => MaxHp > 0;
     public bool Down => Present && Hp <= 0;

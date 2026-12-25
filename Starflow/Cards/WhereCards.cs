@@ -79,12 +79,13 @@ internal static class WhereCards
             Now = (w, _) => w.DataCenterName,
             Yours = c => Blank(c.Value) ? null : "data center",
         },
-        CardInfo.When(CardType.Weather, "Weather", "The weather right now", Group) with
+        CardInfo.When(CardType.Weather, "Weather", "The weather now, or coming up", Group) with
         {
-            Find = "rain id",
-            Match = (w, _, v) => Eval.Weather(w, v),
-            Chip = c => Listed("Weather", c, "name"),
-            Now = (w, _) => WeatherNow(w),
+            Find = "rain id forecast soon next",
+            Match = Eval.Weather,
+            Chip = c => Listed("Weather", c, "name") + (c.Option == Eval.Soon ? $" Within {(c.Number > 0 ? c.Number : Eval.WeatherMinutes)} min" : string.Empty),
+            Now = (w, c) => c.Option != Eval.Soon ? WeatherNow(w) : w.WeatherAhead.Count == 0 ? "no forecast here"
+                : string.Join(", ", w.WeatherAhead.Take(3).Select(a => $"{a.Weather} in {a.Minutes} min")),
         },
     ];
 

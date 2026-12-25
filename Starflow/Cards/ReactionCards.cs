@@ -26,19 +26,19 @@ internal static class ReactionCards
             Chip = c => $"{Who(c.Extra)}{Or(c.Option, "hp").ToUpperInvariant()} {NumberRule.Say(Or(c.Value, "<50%"))}",
             Now = (w, c) => Vital(c, w),
         },
-        CardInfo.When(CardType.Effect, "Effect", "A buff or debuff on someone", Group) with
+        CardInfo.When(CardType.Effect, "Effect", "A buff or debuff, or one running out", Group) with
         {
-            Find = "you target party status",
+            Find = "you target party status food well fed medicine time left expire",
             Reactive = true,
             Start = c => c.Extra = "me",
-            Match = Eval.Effect,
+            Match = (w, c, _) => Eval.Effect(w, c),
             About = (w, c) => c.Extra switch
             {
                 "target" => w.People.Find(p => p.IsTarget)?.Key,
-                "party" or "party-others" => w.Party.Find(u => Eval.HasEffect(u, c.Value.Trim(), c.All))?.Name,
+                "party" or "party-others" => w.Party.Find(u => Eval.HasEffect(u, c))?.Name,
                 _ => null,
             },
-            Chip = c => Listed($"{Who(c.Extra)}Effect", c, "name"),
+            Chip = c => Listed($"{Who(c.Extra)}Effect", c, "name") + (c.Number > 0 ? $", {Timing.Say(c.Number)} Left" : string.Empty),
             Now = (w, c) => (c.Extra switch
             {
                 "target" => w.TargetUnit.Effects,

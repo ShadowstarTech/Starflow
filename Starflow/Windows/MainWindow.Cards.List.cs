@@ -38,6 +38,8 @@ public sealed partial class MainWindow
         // Said when there are no rows to show.
         public string Empty { get; init; } = "The list isn't available right now.";
         public float Tall { get; init; } = 260;
+        // A much longer list, searched from three letters on. Null while it loads.
+        public Func<IReadOnlyList<ListItem>?>? More { get; init; }
         // Groups start open.
         public bool Open { get; init; }
     }
@@ -51,6 +53,9 @@ public sealed partial class MainWindow
         public string Own = string.Empty;
         public bool Picked;
         public bool AllChips;
+        // What the last search in the longer list found.
+        public string FoundFor = string.Empty;
+        public List<ListItem> Found = [];
     }
 
     private const int ListRowsMax = 200;
@@ -130,7 +135,7 @@ public sealed partial class MainWindow
         Ui.Paragraph("##pasted", "One on each line, or with commas between them.", ref state.Paste, 20000, new Vector2(320, 140));
         if (ImGui.Button("Add These") && state.Paste.Trim().Length > 0)
         {
-            var (found, missing) = ValueList.Paste(state.Paste, spec.Items);
+            var (found, missing) = ValueList.Paste(state.Paste, spec.More?.Invoke() ?? spec.Items);
             if (spec.Own.Length > 0)
             {
                 // Names don't have to be on the list, so all of them go in.
@@ -251,8 +256,8 @@ public sealed partial class MainWindow
             var searching = state.Search.Trim().Length > 0;
             if (searching || state.Picked)
             {
-                var found = ValueList.Search(spec.Items, state.Search).Where(i => !state.Picked || On(i)).ToList();
-                if (found.Count == 0) ImGui.TextDisabled(searching ? "Nothing matches. Try a shorter word." : "Nothing picked yet.");
+                var found = Wide(spec, state).Where(i => !state.Picked || On(i)).ToList();
+                if (found.Count == 0) ImGui.TextDisabled(searching && spec.More is not null && state.Search.Trim().Length < 3 ? "Type three letters or more to search everything." : searching ? "Nothing matches. Try a shorter word." : "Nothing picked yet.");
                 else if (searching && found.Count is > 1 and <= ListRowsMax) AllButton(found, $"Add All {found.Count}", $"Remove All {found.Count}", "found");
                 Rows(found, "found");
             }
@@ -312,6 +317,18 @@ public sealed partial class MainWindow
             }
             if (rows.Count > ListRowsMax) ImGui.TextDisabled($"{rows.Count - ListRowsMax} more. Search to find them.");
         }
+    }
+
+    // The rows a search finds, with the longer list's after them.
+    private static List<ListItem> Wide(ListSpec spec, ListState state)
+    {
+        var near = ValueList.Search(spec.Items, state.Search);
+        var text = state.Search.Trim();
+        if (spec.More is null || text.Length < 3 || spec.More() is not { } all) return near;
+        if (state.FoundFor != text) (state.FoundFor, state.Found) = (text, ValueList.Search(all, text));
+        var have = near.Select(i => i.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        near.AddRange(state.Found.Where(i => !have.Contains(i.Key)));
+        return near;
     }
 
     // A pattern gives way to a list.

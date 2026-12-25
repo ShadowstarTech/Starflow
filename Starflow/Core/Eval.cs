@@ -18,6 +18,11 @@ public static class Eval
     public static Func<uint, string> ZoneName { get; set; } = _ => string.Empty;
     // The same for a duty.
     public static Func<uint, string> DutyName { get; set; } = _ => string.Empty;
+    public static Func<uint, string> ItemName { get; set; } = _ => string.Empty;
+
+    // "=5057" on a Bags card.
+    public static string ItemLabel(string part) =>
+        uint.TryParse(part.TrimStart('='), out var id) ? ItemName(id) is { Length: > 0 } known ? known : $"Item {id}" : part;
 
     public static bool CardMatches(Card card, World world)
     {
@@ -224,6 +229,17 @@ public static class Eval
         return Match.Clock(world.LocalHour, world.LocalMinute, value);
     }
 
+    public const string Soon = "soon";
+    public const int WeatherMinutes = 10;
+
+    internal static bool Weather(World world, Card card, string value)
+    {
+        if (card.Option != Soon) return Weather(world, value);
+        var most = card.Number > 0 ? card.Number : WeatherMinutes;
+        return value.Length > 0 && world.WeatherAhead.Any(a => a.Minutes <= most
+            && (Match.IsRegex(value, out _) ? Match.AnyTerm(a.Weather, value) : Words(value).Contains(a.Weather, StringComparer.OrdinalIgnoreCase)));
+    }
+
     internal static bool Weather(World world, string value)
     {
         if (value.Length == 0) return false;
@@ -296,12 +312,16 @@ public static class Eval
         bool Has(string word) => effects.Any(e => e.Equals(word, StringComparison.OrdinalIgnoreCase));
     }
 
-    internal static bool Effect(World world, Card card, string value) => (card.Extra.Length == 0 ? "me" : card.Extra) switch
+    // Number, when set, is how many seconds may be left on it at most.
+    internal static bool HasEffect(Unit unit, Card card) =>
+        unit.Present && HasEffect(card.Number > 0 ? unit.EndingIn(card.Number) : unit.Effects, card.Value.Trim(), card.All);
+
+    internal static bool Effect(World world, Card card) => (card.Extra.Length == 0 ? "me" : card.Extra) switch
     {
-        "target" => HasEffect(world.TargetUnit, value, card.All),
-        "party" => HasEffect(world.Me, value, card.All) || world.Party.Any(u => HasEffect(u, value, card.All)),
-        "party-others" => world.Party.Any(u => HasEffect(u, value, card.All)),
-        _ => HasEffect(world.Me, value, card.All),
+        "target" => HasEffect(world.TargetUnit, card),
+        "party" => HasEffect(world.Me, card) || world.Party.Any(u => HasEffect(u, card)),
+        "party-others" => world.Party.Any(u => HasEffect(u, card)),
+        _ => HasEffect(world.Me, card),
     };
 
     // Seconds in Number, minimum in Value (blank, 5000, or 10% of max HP), source in Option.

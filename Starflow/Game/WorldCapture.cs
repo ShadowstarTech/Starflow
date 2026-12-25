@@ -159,6 +159,8 @@ public sealed partial class World
             WeatherBefore = before,
             WeatherNext = next,
             WeatherNextMinutes = nextMinutes,
+            AheadSource = () => Safe(() => ReadAhead(territory), [], "The forecast"),
+            BelongingsSource = logged ? () => Safe(ReadBelongings, null, "Your bags") : null,
             Mount = ReadMount(player?.Address ?? IntPtr.Zero),
             Accessory = accessory,
             Targeters = targeters.ConvertAll(t => t.Name),
@@ -393,6 +395,7 @@ public sealed partial class World
         if (c is null) return Unit.None;
         try
         {
+            var (effects, left) = EffectsOf((c as Dalamud.Game.ClientState.Objects.Types.IBattleChara)?.StatusList);
             return new Unit
             {
                 Name = c.Name.TextValue,
@@ -404,7 +407,8 @@ public sealed partial class World
                 MaxGp = (int)c.MaxGp,
                 Cp = (int)c.CurrentCp,
                 MaxCp = (int)c.MaxCp,
-                Effects = c is Dalamud.Game.ClientState.Objects.Types.IBattleChara b ? EffectNames(b.StatusList) : [],
+                Effects = effects,
+                Left = left,
             };
         }
         catch (Exception ex)
@@ -412,19 +416,6 @@ public sealed partial class World
             Plugin.Log.Verbose(ex, "Unit read failed");
             return Unit.None;
         }
-    }
-
-    private static List<string> EffectNames(Dalamud.Game.ClientState.Statuses.StatusList? list)
-    {
-        var names = new List<string>();
-        if (list is null) return names;
-        foreach (var status in list)
-        {
-            if (status is null || status.StatusId == 0) continue;
-            var name = status.GameData.ValueNullable?.Name.ToString() ?? string.Empty;
-            if (name.Length > 0) names.Add(name);
-        }
-        return names;
     }
 
     private static List<Unit> PartyUnits(uint self)
@@ -435,6 +426,7 @@ public sealed partial class World
             foreach (var member in Plugin.PartyList)
             {
                 if (member is null || member.EntityId == self) continue;
+                var (effects, left) = EffectsOf(member.Statuses);
                 list.Add(new Unit
                 {
                     Name = member.Name.TextValue,
@@ -442,7 +434,8 @@ public sealed partial class World
                     MaxHp = (int)member.MaxHP,
                     Mp = (int)member.CurrentMP,
                     MaxMp = (int)member.MaxMP,
-                    Effects = EffectNames(member.Statuses),
+                    Effects = effects,
+                    Left = left,
                 });
             }
         }

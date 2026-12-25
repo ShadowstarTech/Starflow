@@ -63,7 +63,7 @@ public static class SavedLists
     public static string Kind(Card card, ListField at = ListField.Value)
     {
         if (CardTable.Find(card.Type) is not { } info) return string.Empty;
-        if (at == ListField.Extra) return info.Typed.HasFlag(TypedText.Names) ? Players : string.Empty;
+        if (at == ListField.Extra) return info.Typed.HasFlag(TypedText.Names) ? Players : card.Type == CardType.Bags && card.Option == Belongings.Item ? "items" : string.Empty;
         if (at == ListField.Detail) return People.Asks(card) is null ? string.Empty : People.Pick(card.Option, People.DoingKeys) == "at-name" ? Players : CardType.Effect;
         if (card.Type == CardType.NearbyName) return Players;
         if (info.Condition) return card.Type;

@@ -289,9 +289,10 @@ public sealed partial class MainWindow
                 break;
             case CardType.Schedule: EditSchedule(cfg, card); break;
             case CardType.Chance: EditChance(cfg, flow, card); break;
-            case CardType.Weather:
-                EditList(cfg, card, new ListSpec("Weather", GameData.WeatherRows(), "Search: rain, snow, clear...") { Here = Named(here.Weather), Typed = "Clear Skies | Rain | 7 | /regex/" });
-                break;
+            case CardType.Weather: EditWeather(cfg, card, here); break;
+            case CardType.Bags: EditBags(cfg, card); break;
+            case CardType.Gear: EditGear(cfg, card); break;
+            case CardType.GameTime: EditGameTime(cfg, card, here); break;
             case CardType.Mount:
                 EditList(cfg, card, new ListSpec("Mounts", [.. MountWords, .. GameData.Plain(OwnedThing.Mounts.OwnedNames())], "Search your mounts")
                     { Exact = true, Here = Named(here.Mount), Typed = "any, none, flying, a name, or /regex/", Blank = "Nothing picked, so any mount counts." });

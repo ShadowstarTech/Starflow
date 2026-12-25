@@ -50,6 +50,35 @@ internal static class YouCards
             Chip = c => $"Level {NumberRule.Say(Or(c.Value, ">=1"))}",
             Now = (w, _) => w.Level.ToString(),
         },
+        CardInfo.When(CardType.Bags, "Bags", "Free slots, how many of an item, or gil", Group) with
+        {
+            Find = "inventory items space full money currency tomestone count potion food",
+            Start = c => (c.Option, c.Value) = (Belongings.Free, Belongings.Usual(Belongings.Free)),
+            Match = (w, c, v) => w.Belongings?.Bags(c, v) == true,
+            Gap = c => Belongings.Pick(c.Option, Belongings.BagKeys) == Belongings.Item && Belongings.Items(c).Count == 0 ? "item" : NeedsValue(c, "number"),
+            Chip = c => Belongings.Pick(c.Option, Belongings.BagKeys) switch
+            {
+                Belongings.Money => $"Gil: {NumberRule.Say(c.Value)}",
+                Belongings.Item => $"{(Blank(c.Extra) ? "Item" : SavedLists.NameOf(c, ListField.Extra) is { Length: > 0 } list ? list : ValueList.Say(c.Extra, c.All, Eval.ItemLabel))}: {NumberRule.Say(c.Value)}",
+                _ => $"Free Bag Slots: {NumberRule.Say(c.Value)}",
+            },
+            Now = (w, c) => w.Belongings is not { } have ? "your bags aren't loaded yet" : Belongings.Pick(c.Option, Belongings.BagKeys) switch
+            {
+                Belongings.Money => $"{have.Gil:N0} gil",
+                Belongings.Item when Belongings.Items(c) is { Count: > 0 } items => Clip(string.Join(", ", items.Select(i => $"{have.Count(i)} {Eval.ItemLabel(i.ToString())}"))),
+                _ => $"{have.FreeSlots} free",
+            },
+        },
+        CardInfo.When(CardType.Gear, "Gear", "Worn down, or ready for materia", Group) with
+        {
+            Find = "repair durability condition spiritbond extract broken equipment",
+            Start = c => (c.Option, c.Value) = (Belongings.Durability, Belongings.Usual(Belongings.Durability)),
+            Match = (w, c, v) => w.Belongings?.Gear(c, v) == true,
+            Gap = c => NeedsValue(c, "number"),
+            Chip = c => Belongings.Pick(c.Option, Belongings.GearKeys) == Belongings.Bond ? $"Full Spiritbond: {NumberRule.Say(c.Value)}" : $"Durability: {NumberRule.Say(c.Value).Replace(" or", "% or")}",
+            Now = (w, _) => w.Belongings is not { } have ? "your gear isn't loaded yet"
+                : $"lowest durability {have.LowestDurability}%{(have.MostWorn.Length > 0 ? $" ({have.MostWorn})" : string.Empty)}, {have.Bonded} at full spiritbond",
+        },
         CardInfo.When(CardType.Character, "Character", "The character you're logged in as", Group) with
         {
             Match = (w, _, v) => Eval.Character(w, v),

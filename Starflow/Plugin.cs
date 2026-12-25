@@ -69,6 +69,7 @@ public sealed class Plugin : IDalamudPlugin
         Eval.EmotesWatched = () => EmoteWatch.Available;
         Eval.ZoneName = GameData.ZoneName;
         Eval.DutyName = GameData.DutyName;
+        Eval.ItemName = GameData.ItemName;
         FlowSwitch.FlowById = id => Configuration.Flows.Find(f => f.Id == id);
         SavedLists.NameById = id => Configuration.Lists.Find(l => l.Id == id)?.Name ?? string.Empty;
 

@@ -45,6 +45,8 @@ internal static class SelfCheck
                 $"{(world.Area.Length > 0 ? world.Area : "No named area")}, {world.Things.Count} things with a name, {world.FishingHoles.Count} fishing holes in this zone."),
             new("Furniture and Gardens", !world.Housing.InWard ? null : world.Things.Any(t => t.Kind == "furniture") ? true : null, !world.Housing.InWard ? "Visit a housing ward or a house, then check again."
                 : $"{world.Things.Count(t => t.Kind == "furniture")} placed around you. {(world.Things.Where(t => t.Kind == "furniture").MinBy(t => t.Far) is { } near ? $"The closest is {near.Name}, {near.Far:0} yalms away." : string.Empty)}"),
+            new("Bags and Gear", !world.LoggedIn ? null : world.Belongings is not null, world.Belongings is not { } mine ? "Log in on a character first."
+                : $"{mine.FreeSlots} free slots, {mine.Gil:N0} gil, lowest durability {mine.LowestDurability}%, {mine.Bonded} at full spiritbond."),
             new("Party Finder", !world.LoggedIn ? null : PartyFinder.Ready, !world.LoggedIn ? "Log in on a character first." : !PartyFinder.Ready ? "The recruitment form could not be read, likely after a patch."
                 : (world.PartyFinderComment.Length > 0 ? $"Your comment is \"{PartyFinderText.Fit(world.PartyFinderComment)}\"." : "No comment yet.") + (PartyFinder.Current() is { } form ? $" Set to: {PartyFinderText.Say(form)}." : string.Empty)),
             Owned("Minions", OwnedThing.Minions), Owned("Mounts", OwnedThing.Mounts), Owned("Fashion Accessories", OwnedThing.Accessories),
