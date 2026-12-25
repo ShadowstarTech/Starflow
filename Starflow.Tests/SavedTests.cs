@@ -112,6 +112,8 @@ public class SavedTests
         Assert.Equal("moodle:in Battery", Moodles.Slot(on, on.Extra, on.Value));
         on.Option = Moodles.ClearAll;
         Assert.Null(Moodles.Slot(on, on.Extra, on.Value));
+        on.Back = true;
+        Assert.Equal(Moodles.All, Moodles.Slot(on, on.Extra, on.Value));
 
         var when = new Card { Section = Section.When, Type = CardType.MoodleOn, Value = "Battery" };
         Assert.True(Eval.CardMatches(when, Of([], [All[0]])));

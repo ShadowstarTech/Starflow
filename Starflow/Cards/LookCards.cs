@@ -63,6 +63,10 @@ internal static class LookCards
         {
             Find = "assign",
             Lasts = true,
+            Start = c => c.Back = true,
+            CanGoBack = _ => true,
+            Slotted = c => c.Back,
+            OnceToo = _ => true,
             Gap = c => NeedsValue(c, "collection name"),
             Chip = c => $"Penumbra Collection {Or(c.Value, "name")}",
             Needs = _ => "Penumbra",
@@ -80,7 +84,9 @@ internal static class LookCards
             Find = "moodles plugin status random",
             Random = c => c.Option is Moodles.PutOn or Moodles.Preset,
             Lasts = true,
-            Start = c => { c.Option = Moodles.PutOn; c.Flag = false; },
+            CanGoBack = c => c.Option is Moodles.Preset or Moodles.ClearAll,
+            OnceToo = c => c.Option is Moodles.Preset or Moodles.ClearAll,
+            Start = c => { c.Option = Moodles.PutOn; c.Flag = false; c.Back = true; },
             Gap = c => c.Option == Moodles.ClearAll ? null : NeedsValue(c, c.Option == Moodles.Preset ? "preset" : "Moodle"),
             Chip = c => c.Option switch
             {
@@ -90,7 +96,7 @@ internal static class LookCards
                 _ => $"Moodle {Or(c.Value, "name")}",
             },
             Needs = _ => "Moodles",
-            Slotted = c => c.Option is Moodles.PutOn or Moodles.TakeOff,
+            Slotted = c => c.Option is Moodles.PutOn or Moodles.TakeOff || c.Back,
             Yours = c => Blank(c.Value) && Blank(c.Extra) || PublishForm.IsOnlyTokens(c.Value) ? null : "Moodle",
         },
         CardInfo.Do(CardType.MoodleKeep, "Moodles Savestate", "Remembers your Moodle and puts it back", Group) with

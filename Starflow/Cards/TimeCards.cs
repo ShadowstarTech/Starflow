@@ -36,13 +36,13 @@ internal static class TimeCards
         },
         CardInfo.When(CardType.GameTime, "Resets and Events", "Daily reset, ocean fishing, and more", Group) with
         {
-            Find = "weekly tuesday leve boat gold saucer fashion report timer",
+            Find = "weekly tuesday leve boat gold saucer fashion report timer jumbo cactpot housing lottery",
             Start = c => (c.Value, c.Option, c.Number) = ("daily", GameTimes.Soon, GameTimes.MinutesUsual),
-            Match = (w, c, _) => GameTimes.Matches(c, w.Unix),
+            Match = (w, c, _) => GameTimes.Matches(c, w.Unix, w.HomeRegion),
             Gap = c => NeedsValue(c, "reset or event"),
             Chip = c => SavedLists.NameOf(c) is { Length: > 0 } list ? list : $"{(Blank(c.Value) ? "Reset or Event" : ValueList.Say(c.Value, false, GameTimes.Label))}"
                 + (c.Option == GameTimes.On ? " Now" : $" in {GameTimes.Minutes(c)} min"),
-            Now = (w, c) => GameTimes.Now(c, w.Unix),
+            Now = (w, c) => GameTimes.Now(c, w.Unix, w.HomeRegion),
         },
         CardInfo.When(CardType.Chance, "Chance", "True some of the time, at random", Group) with
         {

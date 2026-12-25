@@ -24,6 +24,7 @@ internal static class FlowCards
         },
         CardInfo.Do(CardType.FlowSet, "Switch a Flow", "Turn a flow or a whole folder on or off", Group) with
         {
+            OnceToo = _ => true,
             NoCharacter = _ => true,
             Find = "enable disable folder raid night chain",
             Gap = c => Blank(c.Value) ? "flow or folder" : FlowSwitch.Known(c.Value) ? null : "flow that is still in your list",

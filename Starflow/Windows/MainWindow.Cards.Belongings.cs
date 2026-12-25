@@ -52,13 +52,13 @@ public sealed partial class MainWindow
         Choice(cfg, "When", GameTimes.WhenKeys, GameTimes.WhenNames, v => card.Option = v, card.Option.Length == 0 ? GameTimes.Soon : card.Option);
         var minutes = GameTimes.Minutes(card);
         if (ImGui.SliderInt(card.Option == GameTimes.On ? "Minutes After" : "Minutes Before", ref minutes, 1, 180)) { card.Number = Math.Clamp(minutes, 1, 1440); cfg.Save(); }
-        if (card.Option == GameTimes.On) Ui.Tip("For resets and GATEs. Ocean fishing and the Fashion Report count for as long as they are open.");
+        if (card.Option == GameTimes.On) Ui.Tip("For resets, GATEs, and the Cactpot drawing. Ocean fishing, the Fashion Report, and the housing lottery count for as long as they are open.");
         EditList(cfg, card, new ListSpec("Resets and Events", TimeRows, string.Empty)
         {
             Open = true, Name = GameTimes.Label,
-            Now = i => GameTimes.Matches(new Card { Value = i.Key, Option = card.Option, Number = card.Number }, here.Unix),
+            Now = i => GameTimes.Matches(new Card { Value = i.Key, Option = card.Option, Number = card.Number }, here.Unix, here.HomeRegion),
         });
-        ImGui.TextWrapped("Next: " + GameTimes.Now(card, here.Unix) + ".");
+        ImGui.TextWrapped("Next: " + GameTimes.Now(card, here.Unix, here.HomeRegion) + ".");
     }
 
     private void EditWeather(Configuration cfg, Card card, World here)

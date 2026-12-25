@@ -128,7 +128,14 @@ public sealed partial class MainWindow
             if (ImGui.Checkbox("Not", ref not)) { card.Not = not; cfg.Save(); }
             Tip("Match when this is false.");
         }
-        if (CardType.IsSlotted(card) && card.Section == Section.Do)
+        if (card.Section == Section.Do && CardTable.Find(card.Type)?.CanGoBack?.Invoke(card) == true)
+        {
+            ImGui.SameLine();
+            var back = card.Back;
+            if (ImGui.Checkbox("Put Back When the Flow Stops", ref back)) { (card.Back, card.Keep) = (back, false); cfg.Save(); }
+            Tip("What you had before goes back when the flow stops. Untick it to leave the change in place.");
+        }
+        else if (CardType.IsSlotted(card) && card.Section == Section.Do)
         {
             ImGui.SameLine();
             var keep = card.Keep;
@@ -318,7 +325,9 @@ public sealed partial class MainWindow
                 }
                 TokenHint(Said(card), here);
                 if (RandomPick.Pool(card).Exists(v => Tokens.Fill(v, here).Length > ChatSender.CommentMax)) ImGui.TextColored(Amber, $"Cut to {ChatSender.CommentMax} characters.");
-                Ui.Wrapped(Amber, "Other players see this in /search and on your profile. It is not put back by itself. To get the old one back, save {comment} with a Set Value card first, and put it in a Search Comment card in After.");
+                Ui.Wrapped(Amber, "Other players see this in /search and on your profile.");
+                if (card.Back && card.Section == Section.Do && here.LoggedIn && here.SearchComment.Trim().Length == 0)
+                    Ui.Wrapped(Amber, "Your comment is blank, or the game hasn't loaded it yet. Until it has, there is nothing to put back. Opening your Search Info loads it.");
                 break;
             case CardType.PartyFinder: EditPartyFinder(cfg, card, here); break;
             case CardType.Online:

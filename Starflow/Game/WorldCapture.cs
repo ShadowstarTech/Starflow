@@ -128,6 +128,7 @@ public sealed partial class World
             WorldName = worldName,
             DataCenterName = world?.DataCenter.ValueNullable?.Name.ToString() ?? string.Empty,
             HomeWorldName = home?.Name.ToString() ?? string.Empty,
+            HomeRegion = (int)(home?.DataCenter.ValueNullable?.Region.RowId ?? 0),
             JobAbbr = job?.Abbreviation.ToString() ?? string.Empty,
             JobName = Title(job?.Name.ToString() ?? string.Empty),
             CharacterName = player?.Name.TextValue ?? string.Empty,

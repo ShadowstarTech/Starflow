@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
@@ -100,7 +101,8 @@ public sealed class Plugin : IDalamudPlugin
             else Log.Warning("{Name} is taken by another plugin", name);
         }
 
-        PluginInterface.UiBuilder.Draw += WindowSystem.Draw;
+        PluginInterface.UiBuilder.Draw += DrawWindows;
+        ShowInScenes();
         PluginInterface.UiBuilder.Draw += Banner.Draw;
         PluginInterface.UiBuilder.OpenConfigUi += ToggleConfig;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMain;
@@ -124,7 +126,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             Framework.RunOnFrameworkThread(() =>
             {
-                Engine.Reset();
+                Engine.Reset(!Framework.IsFrameworkUnloading && ClientState.IsLoggedIn && ObjectTable.LocalPlayer is not null);
                 BardMute.Stop();
                 OwnNameplate.Set(null);
             }).Wait(TimeSpan.FromSeconds(2));
@@ -143,13 +145,22 @@ public sealed class Plugin : IDalamudPlugin
         OwnNameplate.Stop();
         Bridges.Events.Dispose();
         InfoBar.Close();
-        PluginInterface.UiBuilder.Draw -= WindowSystem.Draw;
+        PluginInterface.UiBuilder.Draw -= DrawWindows;
         PluginInterface.UiBuilder.Draw -= Banner.Draw;
         Banner.Stop();
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMain;
         WindowSystem.RemoveAllWindows();
         foreach (var name in commandsAdded) CommandManager.RemoveHandler(name);
+    }
+
+    // Dalamud hides a whole plugin in GPose and cutscenes, or none of it. For the banner alone, the windows step aside here.
+    public void ShowInScenes() => PluginInterface.UiBuilder.DisableGposeUiHide = PluginInterface.UiBuilder.DisableCutsceneUiHide = Configuration.BannerAnyway;
+
+    private void DrawWindows()
+    {
+        if (Configuration.BannerAnyway && (ClientState.IsGPosing || Condition[ConditionFlag.OccupiedInCutSceneEvent] || Condition[ConditionFlag.WatchingCutscene] || Condition[ConditionFlag.WatchingCutscene78])) return;
+        WindowSystem.Draw();
     }
 
     public IReadOnlyList<string> CommandNames => commandsAdded;

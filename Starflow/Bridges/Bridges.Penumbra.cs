@@ -42,6 +42,34 @@ internal static partial class Bridges
         }
     }
 
+    private const string NoCollection = "none";
+
+    // The collection you gave your own character, by id, or "none" when it only follows the general ones. Null when Penumbra doesn't say.
+    public static string? OwnCollection()
+    {
+        try
+        {
+            var (found, own, now) = Plugin.PluginInterface.GetIpcSubscriber<int, (bool, bool, (Guid Id, string Name))>("Penumbra.GetCollectionForObject.V5").InvokeFunc(0);
+            return !found ? null : own ? now.Id.ToString() : NoCollection;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Verbose(ex, "Penumbra collection lookup failed");
+            return null;
+        }
+    }
+
+    public static bool PutBackCollection(string original, out string error) =>
+        original == NoCollection ? GiveCollection(null, out error)
+        : Guid.TryParse(original, out var id) ? GiveCollection(id, out error)
+        : NotKnown(out error);
+
+    private static bool NotKnown(out string error)
+    {
+        error = "The collection you had before is not known.";
+        return false;
+    }
+
     public static bool SetPenumbraCollection(string name, out string error)
     {
         error = string.Empty;
@@ -63,18 +91,25 @@ internal static partial class Bridges
             error = $"No Penumbra collection named {text}.";
             return false;
         }
+        return GiveCollection(id, out error);
+    }
+
+    // No id takes the character's own collection away again.
+    private static bool GiveCollection(Guid? id, out string error)
+    {
+        error = string.Empty;
         try
         {
             var result = Plugin.PluginInterface
                 .GetIpcSubscriber<int, Guid?, bool, bool, (int, (Guid Id, string Name)?)>("Penumbra.SetCollectionForObject.V5")
-                .InvokeFunc(0, id, true, false);
+                .InvokeFunc(0, id, true, id is null);
             if (result.Item1 is 0 or 1) return true;
             error = "Penumbra returned " + PenumbraCode(result.Item1);
             return false;
         }
         catch (Exception ex)
         {
-            Plugin.Log.Warning(ex, "Penumbra collection failed for {Name}", text);
+            Plugin.Log.Warning(ex, "Penumbra collection failed");
             error = "Penumbra collection failed: " + ex.Message;
             return false;
         }

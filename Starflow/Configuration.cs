@@ -61,6 +61,10 @@ public sealed class Configuration : IPluginConfiguration
     public List<SavedValue> Saved { get; set; } = [];
     // Card types added most recently, newest first. The + Add list shows these on top.
     public List<string> RecentCards { get; set; } = [];
+    // What flows changed and have not put back yet.
+    public List<Leftover> Leftovers { get; set; } = [];
+    // The banner also shows in GPose and cutscenes, where Dalamud hides plugins.
+    public bool BannerAnyway { get; set; }
 
     // Mute a Bard reads the game's sound list, so it waits for a yes. Running is only true while it does.
     public bool MuteBards { get; set; }

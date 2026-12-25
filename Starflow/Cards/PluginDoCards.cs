@@ -12,6 +12,7 @@ internal static class PluginDoCards
     [
         CardInfo.Do(CardType.Collection, "Plugin Collection", "Turn a plugin collection on or off", Group) with
         {
+            OnceToo = _ => true,
             NoCharacter = _ => true,
             Find = "enable disable",
             Gap = c => NeedsValue(c, "collection name"),
@@ -21,6 +22,7 @@ internal static class PluginDoCards
         },
         CardInfo.Do(CardType.PluginSet, "Plugin On or Off", "Turn one plugin on or off", Group) with
         {
+            OnceToo = _ => true,
             NoCharacter = _ => true,
             Find = "saved temporary enable disable",
             Gap = c => NeedsValue(c, "plugin name"),

@@ -49,7 +49,8 @@ public sealed class HelpWindow : Window
             Bullet("Until", "Optional. Ends the flow early while When is still true. After that it waits for When to go false once before it can start again. Leave it empty and the flow simply ends when When goes false.");
             Bullet("After", "Runs once, in order, when the flow ends for any reason.");
             Para("Revert puts things back the way they were before the flow started, once After is done: game settings, online status, looks, Penumbra mods, Moodles, titles, minions, mounts, fashion accessories, and plugins or collections turned on or off. Something that was already on stays on. Keep leaves everything as it is.");
-            Para("Commands, search comments, and your Penumbra collection are not put back. Add a card to After for those. The card tells you which kind it is.");
+            Para("Commands and Party Finder text are not put back, so add a card to After for those. Search Comment, Penumbra Collection, and Moodle presets have a tick for it: Put Back When the Flow Stops. It is on for new cards, and off on ones from before 0.0.5.0.");
+            Para("If you log out or the game closes while a flow is on, what it changed goes back a few seconds after your next login. Anything you changed yourself in the meantime stays.");
             Para("New here? Templates, then Get Started, brings in a few shared flows for what you care about. They come in off.");
             Para("Try It, on an open flow, runs it for a minute as if When were true, then puts everything back. To test one condition, right-click a When card and pick Pretend It's True for a Minute.");
             Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
@@ -120,7 +121,7 @@ public sealed class HelpWindow : Window
             Para("The game has one volume for all bard music. A flow can turn it down when the closest bard is far away, or while one player is playing.");
             Para("Mute a Bard silences one player's music and leaves the rest. It is still being tried out, so it is off until you allow it in Settings. Bards who stand on the same spot can't be told apart.");
             Para("Bags: free slots, how many you have of an item, or gil. Gear: your most worn piece, or pieces ready for materia. Weather can also be coming up, within the minutes you pick.");
-            Para("Resets and Events: the daily and weekly resets, levequest allowances, ocean fishing, GATEs, and the Fashion Report, some minutes before or once they start.");
+            Para("Resets and Events: the daily and weekly resets, levequest allowances, ocean fishing, GATEs, the Fashion Report, the Jumbo Cactpot drawing, and the housing lottery, some minutes before or once they start.");
             Para("Gear Set changes to one of your gear sets, and HUD Layout to one of your four layouts. What you had before comes back when the flow stops. In a fight, gear waits until the fight is over.");
             Para("Minion, Mount, and Fashion Accessory: bring out one, a random one from all of yours or a list, or put it away. The one you had comes back when the flow stops. If you changed mounts or accessories yourself in between, yours stays.");
             Para("Custom Title: a title over your name, with its own color and glow. Starflow draws it for you alone. With Honorific on, the card can set it there instead, and players who sync with you may see it.");
@@ -141,7 +142,7 @@ public sealed class HelpWindow : Window
             Bullet("Duty Moment", "The queue popped, or a duty started, completed, or wiped.");
             ImGui.Separator();
             Bullet("Toast", "A short message over the game, or a pop-up in the corner.");
-            Bullet("Banner", "Big text across the screen for a few seconds.");
+            Bullet("Banner", "Big text across the screen for a few seconds. Settings can let it show in GPose and cutscenes too.");
             Bullet("Flash the Taskbar", "For when the game is behind another window.");
             Bullet("Sound", "A chat sound, one of the game's menu sounds, which you can name, or your own .wav, .mp3, or .wma file at the volume you pick. Preview plays it. Share codes leave the file's path out.");
             Bullet("Party Finder Text", "Fills in the comment on your recruitment form, and its duty and other choices if you like. You still open the form and post it yourself. The password is left alone.");

@@ -16,6 +16,7 @@ namespace Starflow.Tests
             Actions.Ran.Clear();
             Actions.Bgm = "100";
             World.Fell = [];
+            World.Name = "First One";
             engine = new Engine(config);
         }
 
@@ -45,6 +46,87 @@ namespace Starflow.Tests
             var flow = Flow(0, 0, Card(Section.Do, CardType.Setting, "0"), Card(Section.Do, CardType.Command, "/do"), Card(Section.After, CardType.Command, "/after"));
             (flow.Cards[0].Value, flow.Cards[0].Not) = (state, not);
             return flow;
+        }
+
+        private FlowItem MountedGear()
+        {
+            Actions.Worn = "1. Bard";
+            var flow = Flow(0, 0, Card(Section.Do, CardType.GearSet, "2. Fisher"));
+            Run(2, "Mounted");
+            Assert.Equal("2. Fisher", Actions.Worn);
+            return flow;
+        }
+
+        [Fact]
+        public void WhatALogoutLeftGoesBackAtTheNextLogin()
+        {
+            MountedGear();
+            engine.Reset();
+            Assert.Equal("2. Fisher", Actions.Worn);
+            Run(Engine.TidyAfter - 1);
+            Assert.Equal("2. Fisher", Actions.Worn);
+            Run(3);
+            Assert.Equal("1. Bard", Actions.Worn);
+            Assert.Empty(config.Leftovers);
+        }
+
+        [Fact]
+        public void YourOwnChangeSinceThenStays()
+        {
+            MountedGear();
+            engine.Reset();
+            Actions.Worn = "3. Weaver";
+            Run(Engine.TidyAfter + 3);
+            Assert.Equal("3. Weaver", Actions.Worn);
+            Assert.Empty(config.Leftovers);
+        }
+
+        [Fact]
+        public void AFlowThatStartsAgainStillKnowsTheFirstOne()
+        {
+            MountedGear();
+            engine.Reset();
+            Run(Engine.TidyAfter + 3, "Mounted");
+            Assert.Equal("2. Fisher", Actions.Worn);
+            Run(2);
+            Assert.Equal("1. Bard", Actions.Worn);
+            Assert.Empty(config.Leftovers);
+        }
+
+        [Fact]
+        public void ACrashIsTidiedUpNextTime()
+        {
+            var flow = Flow(0, 0, Card(Section.Do, CardType.Setting, "0"));
+            Run(2, "Mounted");
+            Assert.Single(config.Leftovers);
+            // The game went down here, and the flow was deleted before the next login.
+            config.Flows.Remove(flow);
+            var next = new Engine(config);
+            World.Around = [];
+            for (var i = 0; i < 130; i++)
+            {
+                next.Advance(TimeSpan.FromMilliseconds(100));
+                next.Tick(false);
+            }
+            Assert.Equal("100", Actions.Bgm);
+            Assert.Empty(config.Leftovers);
+        }
+
+        [Fact]
+        public void NothingIsRememberedForAFlowThatKeeps()
+        {
+            Flow(0, 0, Card(Section.Do, CardType.Setting, "0")).OnStop = StopMode.Keep;
+            Run(2, "Mounted");
+            Assert.Empty(config.Leftovers);
+        }
+
+        [Fact]
+        public void ClosingWithYourCharacterInPutsEverythingBack()
+        {
+            MountedGear();
+            engine.Reset(true);
+            Assert.Equal("1. Bard", Actions.Worn);
+            Assert.Empty(config.Leftovers);
         }
 
         [Fact]
@@ -412,8 +494,14 @@ namespace Starflow.Tests
             Run(3, "InCombat");
             // Logged out before the fight was over.
             engine.Reset();
-            Run(3);
+            World.Name = "Second One";
+            Run(Engine.TidyAfter + 3);
             Assert.Equal(["wear 2. Fisher"], Actions.Ran);
+
+            engine.Reset();
+            World.Name = "First One";
+            Run(Engine.TidyAfter + 3);
+            Assert.Equal(["wear 2. Fisher", "wear 1. Bard"], Actions.Ran);
         }
 
         [Fact]
@@ -514,10 +602,11 @@ namespace Starflow
         public List<string> FoldersOff = [];
         public List<string> Folders = [];
         public List<SavedValue> Saved = [];
+        public List<Leftover> Leftovers = [];
         public void Save() { }
     }
 
-    internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false, Func<string?>? Look = null, Card? Ask = null);
+    internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false, Func<string?>? Look = null, Card? Ask = null, string? Set = null);
 
     internal static class Actions
     {
@@ -558,6 +647,8 @@ namespace Starflow
             Ran.Add("bgm back to " + original);
             return true;
         }
+
+        public static string? Now(string key, World world) => key == GearSets.Slot ? Worn : key.StartsWith("setting:", StringComparison.Ordinal) ? Bgm : null;
 
         public static Func<string?>? LookBack(string key, string original) => null;
 
@@ -604,11 +695,12 @@ namespace Starflow
     {
         internal static string[] Around = [];
         internal static List<HealthLine> Fell = [];
+        internal static string Name = "First One";
         // "Loading" is a screen with no character yet.
         internal static World Capture()
         {
             var inGame = !Around.Contains("LoggedOut") && !Around.Contains("Loading");
-            return new() { LoggedIn = inGame, TerritoryId = inGame ? 129u : 0u, States = inGame ? [.. Around, "LoggedIn"] : [.. Around], Health = [.. Fell] };
+            return new() { CharacterName = inGame ? Name : string.Empty, LoggedIn = inGame, TerritoryId = inGame ? 129u : 0u, States = inGame ? [.. Around, "LoggedIn"] : [.. Around], Health = [.. Fell] };
         }
     }
 }

@@ -201,7 +201,7 @@ public static class Catalog
         };
         flow.Cards.Add(new Card { Section = Section.When, Type = CardType.Place, Value = "Town" });
         flow.Cards.Add(new Card { Section = Section.When, Type = CardType.State, Value = "InDuty", Not = true });
-        flow.Cards.Add(new Card { Section = Section.Do, Type = CardType.SearchComment, Value = "" });
+        flow.Cards.Add(new Card { Section = Section.Do, Type = CardType.SearchComment, Value = "", Back = true });
         flow.Cards.Add(new Card { Section = Section.After, Type = CardType.Notice, Value = "Town flow ended." });
         return flow;
     }
@@ -236,7 +236,7 @@ public static class Catalog
         };
         flow.Cards.Add(new Card { Section = Section.When, Type = CardType.Housing, Value = "House||0|0" });
         flow.Cards.Add(new Card { Section = Section.Do, Type = CardType.Online, Value = "rp" });
-        flow.Cards.Add(new Card { Section = Section.Do, Type = CardType.SearchComment, Value = "" });
+        flow.Cards.Add(new Card { Section = Section.Do, Type = CardType.SearchComment, Value = "", Back = true });
         return flow;
     }
 

@@ -56,6 +56,8 @@ public static class Tokens
         new("dailyreset", "Time until the daily reset, e.g. 3 h 12 min", w => GameTimes.Until("daily", w.Unix)),
         new("weeklyreset", "Time until the weekly reset", w => GameTimes.Until("weekly", w.Unix)),
         new("oceanboat", "Time until ocean fishing opens", w => GameTimes.Until("ocean", w.Unix)),
+        new("cactpot", "Time until the Jumbo Cactpot drawing", w => GameTimes.Until("cactpot", w.Unix, w.HomeRegion)),
+        new("housinglottery", "Where the housing lottery is, e.g. Entries close in 2 d 4 h", w => GameTimes.Housing(w.Unix)),
         new("bagspace", "Free bag slots", w => w.Belongings?.FreeSlots.ToString() ?? string.Empty),
         new("gil", "Gil you carry", w => w.Belongings?.Gil.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty),
         new("durability", "Your most worn piece of gear, in percent", w => w.Belongings?.LowestDurability.ToString() ?? string.Empty),

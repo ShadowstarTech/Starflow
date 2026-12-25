@@ -109,6 +109,11 @@ internal static class ChatSender
     {
         var body = (text ?? string.Empty).Replace('\n', ' ').Trim();
         if (body.Length > CommentMax) body = body[..CommentMax];
-        return "/searchcomment " + body;
+        return CommentHead + body;
     }
+
+    private const string CommentHead = "/searchcomment ";
+
+    // The comment itself, out of the command above.
+    public static string CommentText(string command) => command[CommentHead.Length..].Trim();
 }

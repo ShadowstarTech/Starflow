@@ -65,6 +65,10 @@ internal sealed class Engine
     private readonly Dictionary<string, TimeSpan> trying = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TimeSpan> pretending = new(StringComparer.Ordinal);
     private bool unsaved;
+    // When this character came in, and whether what an earlier session left behind has been looked at since.
+    public const int TidyAfter = 10;
+    private TimeSpan? cameIn;
+    private bool tidied;
     private TimeSpan nextSave;
     private TimeSpan nextPoll;
     private TimeSpan lastPump;
@@ -135,10 +139,12 @@ internal sealed class Engine
     }
 
     // Logout or plugin unload. The queue is dropped on purpose: a half-fired macro does not resume.
-    public void Reset()
+    // Here: Starflow is closing, but your character is still in, so everything can go back.
+    public void Reset(bool here = false)
     {
         SaveValues(true);
         keeps.Clear();
+        (cameIn, tidied) = (null, false);
         if (active.Count + trying.Count + pretending.Count + owed.Count + afterFight.Count == 0 && runs.Count == 0 && slots.Count == 0 && pending.Count == 0 && confirms.Count == 0)
         {
             Last = new World();
@@ -149,10 +155,19 @@ internal sealed class Engine
         foreach (var (key, slot) in slots)
         {
             var owner = config.Flows.Find(f => f.Id == slot.OwnerId);
-            if (owner is null || owner.OnStop == StopMode.Keep || slot.Keep || slot.Overridden) continue;
+            if (owner is null) continue;
+            if (owner.OnStop == StopMode.Keep || slot.Keep || slot.Overridden)
+            {
+                Forget(key);
+                continue;
+            }
             // These are on this PC and can be put back here. Status and glamour need a character.
-            if (!FlowSwitch.IsSlot(key) && !Local.Any(l => key.StartsWith(l, StringComparison.Ordinal))) continue;
-            if (PutBack(key, slot.Original, out var error)) Log.Add(owner, Did.PutBack, SlotName(key) + ", as you logged out or Starflow closed");
+            if (!here && !FlowSwitch.IsSlot(key) && !Local.Any(l => key.StartsWith(l, StringComparison.Ordinal))) continue;
+            if (PutBack(key, slot.Original, out var error))
+            {
+                Forget(key);
+                Log.Add(owner, Did.PutBack, SlotName(key) + ", as you logged out or Starflow closed");
+            }
             else Plugin.Log.Warning("Restore of {Key} on logout or unload failed: {Error}", key, error);
         }
 
@@ -181,6 +196,7 @@ internal sealed class Engine
         flips.Clear();
         chances.Clear();
         Last = new World();
+        SaveValues(true);
     }
 
     // A snapshot that knows how the Chance cards rolled.
@@ -343,6 +359,7 @@ internal sealed class Engine
             }
         }
         foreach (var id in keeps.Keys.Where(k => !watched.Contains(k)).ToList()) keeps.Remove(id);
+        Tidy();
         SaveValues(false);
     }
 
@@ -398,6 +415,50 @@ internal sealed class Engine
         unsaved = false;
         nextSave = Clock + TimeSpan.FromSeconds(10);
         config.Save();
+    }
+
+    // ---------- what an earlier session left behind ----------
+
+    private void Forget(string key) => unsaved |= Leftovers.Drop(config.Leftovers, Last.CharacterKey, key);
+
+    // What a slot says now, or null when it can't be read, or can't outlast a logout.
+    private string? Now(string key) => FlowSwitch.IsSlot(key)
+        ? FlowSwitch.FolderOf(key) is { } folder ? OnOff(FlowSwitch.FolderOn(config.FoldersOff, folder))
+            : config.Flows.Find(f => FlowSwitch.Slot(f.Id) == key) is { } flow ? OnOff(flow.Enabled) : null
+        : Actions.Now(key, Last);
+
+    private static string OnOff(bool on) => on ? "on" : "off";
+
+    // Written down until it is put back, so it survives a logout or a crash.
+    private void Remember(FlowItem flow, bool keep, string key, string original, string? ours)
+    {
+        if (keep || flow.OnStop == StopMode.Keep || original.Length == 0 || (ours ?? Now(key)) is not { } set)
+        {
+            Forget(key);
+            return;
+        }
+        Leftovers.Note(config.Leftovers, Last.CharacterKey, key, original, set, flow);
+        unsaved = true;
+    }
+
+    // Flows get a moment to start again first, since those take over what they left.
+    private void Tidy()
+    {
+        if (tidied || !Last.LoggedIn || Last.CharacterKey.Length == 0) return;
+        cameIn ??= Clock;
+        if ((Clock - cameIn.Value).TotalSeconds < TidyAfter || Last.Has("InCombat")) return;
+        tidied = true;
+        foreach (var left in config.Leftovers.FindAll(l => Leftovers.Mine(l, Last.CharacterKey) && !slots.ContainsKey(l.Slot) && !owed.ContainsKey(l.Slot)))
+        {
+            // Not read yet. It gets another chance next time.
+            if (Now(left.Slot) is not { } now) continue;
+            config.Leftovers.Remove(left);
+            unsaved = true;
+            if (now != left.Ours) continue;
+            var flow = config.Flows.Find(f => f.Id == left.FlowId) ?? new FlowItem { Id = left.FlowId, Name = left.Flow };
+            if (PutBack(left.Slot, left.Original, out var error)) Log.Add(flow, Did.PutBack, SlotName(left.Slot) + ", left from last time");
+            else Log.Add(flow, Did.Failed, $"could not put back {SlotName(left.Slot)}, left from last time: {error}");
+        }
     }
 
     public void Accept(string id)
@@ -779,7 +840,15 @@ internal sealed class Engine
 
     private bool PutBack(string key, string original, out string error)
     {
-        if (!FlowSwitch.IsSlot(key)) return Actions.Restore(key, original, out error);
+        if (!FlowSwitch.IsSlot(key))
+        {
+            try { return Actions.Restore(key, original, out error); }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
+            }
+        }
         error = string.Empty;
         Flip(key, original == "on", string.Empty);
         return true;
@@ -844,8 +913,8 @@ internal sealed class Engine
 
     private void Apply(FlowItem flow, Run run, Card card)
     {
-        // A plugin can be switched by hand with Run Once. It stays that way, since there is no stop to put it back.
-        if (run.OneShot && CardType.IsSlotted(card) && card.Type is not (CardType.PluginSet or CardType.Collection or CardType.FlowSet))
+        // Some cards, such as a plugin switch, still run by hand with Run Once. They stay that way, since there is no stop to put them back.
+        if (run.OneShot && CardType.IsSlotted(card) && CardTable.Find(card.Type)?.OnceToo?.Invoke(card) != true)
         {
             errors[card.Id] = "Skipped by Run Once. This card needs the flow on, so it can be put back.";
             Log.Add(flow, Did.Skipped, card.Title + ": needs the flow on, so it can be put back");
@@ -903,7 +972,7 @@ internal sealed class Engine
             if (slots.TryGetValue(result.SlotKey, out var mine) && mine.OwnerId == flow.Id) mine.Overridden = true;
             return;
         }
-        Claim(flow, card, result.SlotKey, result.Original);
+        Claim(flow, card, result.SlotKey, result.Original, result.Set);
     }
 
     private bool Blocked(FlowItem flow, string key, out string ownerName)
@@ -917,20 +986,24 @@ internal sealed class Engine
     }
 
     // The first owner captures the original. Later owners take the slot but not the original.
-    private void Claim(FlowItem flow, Card card, string key, string original)
+    private void Claim(FlowItem flow, Card card, string key, string original, string? set)
     {
         // Putting back its own switch would start it again.
         if (FlowSwitch.Holds(key, flow)) return;
         if (!slots.TryGetValue(key, out var slot))
         {
             if (owed.Remove(key, out var before)) original = before.Original;
+            // Still the way a flow left it when the last session ended, so the real original is the one from then.
+            else if (Leftovers.Find(config.Leftovers, Last.CharacterKey, key) is { } left && left.Ours == Leftovers.Plain(key, original)) original = left.Original;
             slots[key] = new Slot { Original = original, OwnerId = flow.Id, CardId = card.Id, Keep = card.Keep };
+            Remember(flow, card.Keep, key, original, set);
             return;
         }
         if (slot.OwnerId != flow.Id) slot.Overridden = false;
         slot.OwnerId = flow.Id;
         slot.CardId = card.Id;
         slot.Keep = card.Keep;
+        Remember(flow, card.Keep, key, slot.Original, set);
     }
 
     private void Release(FlowItem flow)
@@ -947,11 +1020,16 @@ internal sealed class Engine
                 slot.Keep = next.Card.Keep;
                 var result = Carry(next.Flow.Id, next.Card);
                 if (!result.Ok) errors[next.Card.Id] = result.Detail;
+                else Remember(next.Flow, next.Card.Keep, key, slot.Original, result.Set);
                 continue;
             }
 
             slots.Remove(key);
-            if (slot.Overridden || slot.Keep || flow.OnStop == StopMode.Keep) continue;
+            if (slot.Overridden || slot.Keep || flow.OnStop == StopMode.Keep)
+            {
+                Forget(key);
+                continue;
+            }
             // Gear can't change in a fight.
             if (key == GearSets.Slot && Last.Has("InCombat")) owed[key] = (flow, slot.Original);
             else GiveBack(flow, key, slot.Original);
@@ -967,6 +1045,7 @@ internal sealed class Engine
             Log.Add(flow, Did.Failed, $"could not put back {SlotName(key)}: {error}");
             return;
         }
+        Forget(key);
         Log.Add(flow, Did.PutBack, SlotName(key));
         if (Actions.LookBack(key, original) is { } look && flow.Cards.Find(c => SlotKey(c) == key) is { } card)
             later.Add((Clock + TimeSpan.FromSeconds(5), flow, card, look));
@@ -1021,6 +1100,8 @@ internal sealed class Engine
             "pandora" => "Pandora's Box " + bits[^1],
             "moodle" => "Moodles",
             "title" => "your title",
+            Leftovers.Comment => "your search comment",
+            Leftovers.ModCollection => "your Penumbra collection",
             "bard" => "a muted bard",
             GearSets.Slot => "your gear set",
             HudLayouts.Slot => "your HUD layout",
@@ -1038,6 +1119,8 @@ internal sealed class Engine
     {
         CardType.Setting => $"setting:{(string.IsNullOrWhiteSpace(card.Option) ? "System" : card.Option.Trim())}:{card.Value.Trim()}",
         CardType.Online => "status",
+        CardType.SearchComment when card.Back => Leftovers.Comment,
+        CardType.PenumbraCollection when card.Back => Leftovers.ModCollection,
         CardType.Glamour or CardType.GlamourRevert => "glamour",
         CardType.PenumbraMod when !string.IsNullOrWhiteSpace(card.Option) => "penumbra:" + card.Option.Trim(),
         CardType.PluginControl => ControlSlot(card),

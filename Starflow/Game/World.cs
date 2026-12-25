@@ -14,6 +14,8 @@ public sealed partial class World
     public string WorldName { get; init; } = string.Empty;
     public string DataCenterName { get; init; } = string.Empty;
     public string HomeWorldName { get; init; } = string.Empty;
+    // 1 Japan, 2 North America, 3 Europe, 4 Oceania, as the game numbers them.
+    public int HomeRegion { get; init; }
     public string JobAbbr { get; init; } = string.Empty;
     public string JobName { get; init; } = string.Empty;
     public string CharacterName { get; init; } = string.Empty;

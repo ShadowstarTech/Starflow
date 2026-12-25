@@ -20,6 +20,9 @@ public static class Moodles
     public const string Preset = "preset";
     public const string ClearAll = "clear";
 
+    // A preset or a clean sweep can change any of them, so all go back together.
+    public const string All = "moodle:all";
+
     public static readonly string[] Keys = [PutOn, TakeOff, Preset, ClearAll];
     public static readonly string[] Names = ["Put On", "Take Off", "Use a Preset", "Take Off Every Moodle"];
 
@@ -58,6 +61,7 @@ public static class Moodles
     // Blank for a name typed by hand until the plugin has found the Moodle behind it.
     public static string? Slot(Card card, string id, string path)
     {
+        if (card.Option is Preset or ClearAll) return card.Back ? All : null;
         if (card.Option is not (PutOn or TakeOff) || id.Length == 0) return null;
         var folder = new MoodleInfo(id, string.Empty, path).Folder;
         return card.Option == PutOn && card.Flag && folder.Length > 0 ? "moodle:in " + folder : "moodle:" + id;

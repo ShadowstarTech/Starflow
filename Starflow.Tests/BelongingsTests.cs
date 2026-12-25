@@ -84,6 +84,12 @@ public sealed class BelongingsTests
         Assert.False(At("fashion", GameTimes.On, 1, "2026-12-29T08:00:00"));
         Assert.True(At("weekly|gate", GameTimes.Soon, 5, "2026-12-24T14:55:00"));
         Assert.False(At("", GameTimes.Soon, 5, "2026-12-24T14:55:00"));
+        Assert.True(At("housing", GameTimes.On, 1, "2026-12-21T14:59:00"));
+        Assert.False(At("housing", GameTimes.On, 1, "2026-12-21T15:00:00"));
+        Assert.True(At("housing-results", GameTimes.On, 1, "2026-12-21T15:00:00"));
+        Assert.True(At("housing", GameTimes.Soon, 10, "2026-12-25T14:50:00"));
+        Assert.Equal("Entries close in 1 h", GameTimes.Housing(Unix("2026-12-21T14:00:00")));
+        Assert.Equal("Entries open in 1 d", GameTimes.Housing(Unix("2026-12-24T15:00:00")));
     }
 
     [Fact]
@@ -97,5 +103,21 @@ public sealed class BelongingsTests
         Assert.False(Eval.CardMatches(When(CardType.Weather, "Fog"), world));
         Assert.True(Eval.CardMatches(When(CardType.Weather, "Clear Skies"), world));
         Assert.Equal("Weather Rain Within 45 min", When(CardType.Weather, "Rain", Eval.Soon, number: 45).Label);
+    }
+
+    [Theory]
+    [InlineData(1, "2026-12-26T12:00:00")]
+    [InlineData(2, "2026-12-27T02:00:00")]
+    [InlineData(3, "2026-12-26T19:00:00")]
+    [InlineData(4, "2026-12-26T09:00:00")]
+    public void TheCactpotGoesByYourHomeRegion(int region, string drawn)
+    {
+        var card = When(CardType.GameTime, "cactpot", GameTimes.Soon, number: 10);
+        Assert.True(GameTimes.Matches(card, Unix(drawn) - 600, region));
+        Assert.False(GameTimes.Matches(card, Unix(drawn), region));
+        Assert.Equal("10 min", GameTimes.Until("cactpot", Unix(drawn) - 600, region));
+        // Not known yet: neither a yes nor a guess.
+        Assert.False(GameTimes.Matches(card, Unix(drawn) - 600));
+        Assert.Contains("home world", GameTimes.Now(card, Unix(drawn)));
     }
 }

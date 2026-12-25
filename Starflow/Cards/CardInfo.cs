@@ -40,6 +40,10 @@ public sealed record CardInfo(string Type, string Label, string Hint, string Gro
     public Func<Card, string?>? Needs { get; init; }
     // Whether the card, as filled in, has something to put back.
     public Func<Card, bool>? Slotted { get; init; }
+    // Do: a tick on the card says whether it goes back.
+    public Func<Card, bool>? CanGoBack { get; init; }
+    // Do: Run Once runs it too, though nothing puts it back then.
+    public Func<Card, bool>? OnceToo { get; init; }
     // Do: whether the card, as filled in, can hold several values and use one at random.
     public Func<Card, bool>? Random { get; init; }
     // Changes something that Revert can't undo, when it isn't slotted.

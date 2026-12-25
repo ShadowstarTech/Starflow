@@ -6,7 +6,8 @@ namespace Starflow;
 
 // Look is asked again a few seconds later, and says what went wrong, or null.
 // Ask is the card the prompt runs on a yes, when that is not the card itself.
-internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false, Func<string?>? Look = null, Card? Ask = null);
+// Set is what the slot says from now on, when that can't be read back right away.
+internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKey = null, string? Original = null, bool NeedsConfirm = false, Func<string?>? Look = null, Card? Ask = null, string? Set = null);
 
 internal static class Actions
 {
@@ -29,7 +30,7 @@ internal static class Actions
                 CardType.Moodle => Moodle(card, world),
                 CardType.MoodleKeep => world.Moodles is null ? new ActResult(false, "Moodles is not answering. Is it on?")
                     : new ActResult(true, $"Watching {Moodles.Group(card.Extra).Count} Moodles"),
-                CardType.SearchComment => Cmd(ChatSender.Comment(Tokens.Fill(card.Value, world))),
+                CardType.SearchComment => Comment(card, world),
                 CardType.PartyFinder => Recruit(card, world),
                 CardType.Setting => SetOption(card),
                 CardType.Online => SetStatus(card, world),
@@ -38,7 +39,7 @@ internal static class Actions
                 CardType.Glamour => Glamour(card),
                 CardType.GlamourRevert => GlamourRevert(),
                 CardType.PenumbraMod => Mod(card),
-                CardType.PenumbraCollection => Fail(Bridges.SetPenumbraCollection(card.Value, out var e1), card.Label, e1),
+                CardType.PenumbraCollection => ModCollection(card),
                 CardType.PenumbraReset => Fail(Bridges.ResetTemp(card.Option, card.Value, out var e2), card.Label, e2),
                 CardType.Logout => Leave(card, "/logout", confirmed),
                 CardType.CloseGame => Leave(card, "/shutdown", confirmed),
@@ -64,6 +65,43 @@ internal static class Actions
             return new ActResult(false, $"{card.Label}: {ex.Message}");
         }
     }
+
+    // The game only knows your comment once it has loaded it, and a blank one looks the same as one that isn't there yet.
+    private static ActResult Comment(Card card, World world)
+    {
+        var (command, before) = (ChatSender.Comment(Tokens.Fill(card.Value, world)), world.SearchComment.Trim());
+        if (!ChatSender.TrySend(command, out var error)) return new ActResult(false, error);
+        if (!card.Back) return new ActResult(true, command);
+        return before.Length == 0
+            ? new ActResult(true, command + ". No old comment to put back later: it was blank, or the game hadn't loaded it")
+            : new ActResult(true, command, Leftovers.Comment, before, Set: ChatSender.CommentText(command));
+    }
+
+    private static ActResult ModCollection(Card card)
+    {
+        var before = Bridges.OwnCollection();
+        if (!Bridges.SetPenumbraCollection(card.Value, out var error)) return new ActResult(false, error);
+        return new ActResult(true, card.Label, before is null || !card.Back ? null : Leftovers.ModCollection, before);
+    }
+
+    // What a slot says now, for telling a change of yours from one a flow left behind. Null when it can't be read, or
+    // doesn't last past a logout anyway.
+    public static string? Now(string key, World world)
+    {
+        if (key.StartsWith("setting:", StringComparison.Ordinal)) return key.Split(':', 3) is { Length: 3 } bits && ReadOption(bits[1], bits[2]) is { Length: > 0 } value ? value : null;
+        if (key.StartsWith("plugin:", StringComparison.Ordinal)) return OnOff(Bridges.PluginOn(key["plugin:".Length..]));
+        if (key.StartsWith("collection:", StringComparison.Ordinal)) return OnOff(Bridges.CollectionOn(key["collection:".Length..]));
+        return key switch
+        {
+            Leftovers.Comment => world.SearchComment.Trim() is { Length: > 0 } comment ? comment : null,
+            Leftovers.ModCollection => Bridges.OwnCollection(),
+            GearSets.Slot => Wardrobe.Worn()?.Key,
+            HudLayouts.Slot => Wardrobe.Layout() is > 0 and var layout ? layout.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            _ => null,
+        };
+    }
+
+    private static string? OnOff(bool? on) => on is { } known ? known ? "on" : "off" : null;
 
     private static ActResult Recruit(Card card, World world)
     {
@@ -107,6 +145,9 @@ internal static class Actions
             BardMute.Hear(key[BardSpots.Slot.Length..]);
             return true;
         }
+
+        if (key == Leftovers.Comment) return ChatSender.TrySend(ChatSender.Comment(original), out error);
+        if (key == Leftovers.ModCollection) return Bridges.PutBackCollection(original, out error);
 
         if (key is GearSets.Slot or HudLayouts.Slot) return Wardrobe.PutBack(key, original, out error);
 

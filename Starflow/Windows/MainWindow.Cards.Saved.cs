@@ -95,7 +95,7 @@ public sealed partial class MainWindow
         Choice(cfg, "Do", Moodles.Keys, Moodles.Names, v => { card.Option = v; card.Value = card.Extra = string.Empty; RandomPick.Off(card); }, card.Option);
         if (card.Option == Moodles.ClearAll)
         {
-            ImGui.TextDisabled("Takes off all your Moodles. They are not put back.");
+            ImGui.TextDisabled("Takes off all your Moodles. One with a timer starts over when it goes back on.");
             MoodlesNote();
             return;
         }
@@ -113,7 +113,7 @@ public sealed partial class MainWindow
         if (card.Option == Moodles.PutOn)
             Flag(cfg, card, "Take Off the Others in Its Folder", "Only one from that folder stays on. Good for levels, such as a battery.", "Leaves your other Moodles alone.");
         if (Said(card).Contains('{')) TokenHint(Said(card), here);
-        ImGui.TextDisabled(preset ? "A preset is not put back on stop." : "What was there before is put back on stop. One with a timer starts over.");
+        ImGui.TextDisabled(preset ? "Going back, Moodles from your presets come off, and what you had before goes on again." : "What was there before is put back on stop. One with a timer starts over.");
         MoodlesNote();
     }
 

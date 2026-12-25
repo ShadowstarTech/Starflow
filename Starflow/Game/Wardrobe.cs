@@ -47,7 +47,7 @@ internal static unsafe class Wardrobe
         if (before == set) return new ActResult(true, $"{set.Name} was already on", GearSets.Slot, set.Key);
         if (Plugin.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat]) return new ActResult(false, "You're in combat, so your gear can't change.");
         if (!ChatSender.TrySend($"/gearset change {set.Number}", out var error)) return new ActResult(false, error);
-        return new ActResult(true, set.Key, GearSets.Slot, before?.Key ?? string.Empty, Look: () => StillWearing(set.Number));
+        return new ActResult(true, set.Key, GearSets.Slot, before?.Key ?? string.Empty, Look: () => StillWearing(set.Number), Set: set.Key);
     }
 
     // The game can say no, such as when a job can't change in a duty.
@@ -68,7 +68,7 @@ internal static unsafe class Wardrobe
         var old = before == 0 ? string.Empty : before.ToString(CultureInfo.InvariantCulture);
         if (before == wanted) return new ActResult(true, $"HUD layout {wanted} was already on", HudLayouts.Slot, old);
         if (!ChatSender.TrySend($"/hudlayout {wanted}", out var error)) return new ActResult(false, error);
-        return new ActResult(true, $"HUD layout {wanted}", HudLayouts.Slot, old, Look: () => StillShowing(wanted));
+        return new ActResult(true, $"HUD layout {wanted}", HudLayouts.Slot, old, Look: () => StillShowing(wanted), Set: wanted.ToString(CultureInfo.InvariantCulture));
     }
 
     public static string? StillShowing(int wanted) => Layout() is var now && now != 0 && now != wanted ? $"The game kept HUD layout {now}." : null;

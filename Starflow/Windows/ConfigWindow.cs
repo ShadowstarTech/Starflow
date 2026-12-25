@@ -44,6 +44,12 @@ public sealed class ConfigWindow : Window
         ImGui.TextDisabled("On screen:");
         changed |= Flag("Flows in the Server Info Bar", cfg.InfoBar, v => cfg.InfoBar = v);
         Ui.Tip("Shows which flows are on, next to the clock. Click it to open Starflow, or right-click it to pause.");
+        changed |= Flag("Banners in GPose and Cutscenes", cfg.BannerAnyway, v =>
+        {
+            cfg.BannerAnyway = v;
+            plugin.ShowInScenes();
+        });
+        Ui.Tip("Dalamud hides plugins there. With this on, a Banner card still shows. Flows also pause in both, unless you change that below.");
         changed |= Flag("Quick Buttons", cfg.ShowQuick, v => cfg.ShowQuick = v);
         Ui.Tip("A small bar to switch or run flows. Right-click a flow or folder in the list to add it. /fl buttons shows or hides the bar.");
         if (cfg.ShowQuick)

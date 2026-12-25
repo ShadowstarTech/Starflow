@@ -56,6 +56,7 @@ internal static partial class Bridges
         if (card.Option == Moodles.ClearAll)
         {
             detail = $"Took off {on.Count}";
+            (slot, original) = (Moodles.Slot(card, string.Empty, string.Empty), Ids(on));
             return TellMoodles("ClearStatusManagerByPtrV2", ref detail);
         }
         // A token can change what the name means, so the id kept with it only counts for a plain name.
@@ -67,17 +68,23 @@ internal static partial class Bridges
             return false;
         }
         detail = moodle.Name;
-        if (preset) return TellMoodles("ApplyPresetByPtrV2", Guid.Parse(moodle.Id), ref detail);
+        if (preset)
+        {
+            (slot, original) = (Moodles.Slot(card, string.Empty, string.Empty), Ids(on));
+            return TellMoodles("ApplyPresetByPtrV2", Guid.Parse(moodle.Id), ref detail);
+        }
 
         slot = Moodles.Slot(card, moodle.Id, moodle.Path);
         var scope = Scope(slot ?? string.Empty);
-        original = string.Join(',', on.Where(m => scope.Contains(m.Id)).Select(m => m.Id));
+        original = Ids(on.Where(m => scope.Contains(m.Id)));
         // Putting on one that is already on would add a stack to it, or start its timer over.
         return SwapMoodles(scope, card.Option == Moodles.TakeOff ? [] : [moodle.Id], out var error) || Failed(error, out detail);
     }
 
     public static bool PutBackMoodles(string slot, string original, out string error) =>
         SwapMoodles(Scope(slot), original.Split(',', StringSplitOptions.RemoveEmptyEntries), out error);
+
+    private static string Ids(IEnumerable<MoodleInfo> moodles) => string.Join(',', moodles.Select(m => m.Id));
 
     // Within a group, only the wanted ones stay on.
     public static bool SwapMoodles(IReadOnlyCollection<string> group, IReadOnlyCollection<string> wanted, out string error)
@@ -96,6 +103,8 @@ internal static partial class Bridges
     private static List<string> Scope(string slot)
     {
         const string one = "moodle:", folder = "moodle:in ";
+        // Only what a preset could have put on comes off again. One you added yourself stays.
+        if (slot == Moodles.All) return (AskMoodles<List<MoodlePreset>>("GetPresetsInfoListV2") ?? []).SelectMany(p => p.Item2).Select(id => id.ToString()).Distinct().ToList();
         if (slot.StartsWith(folder, StringComparison.Ordinal)) return AllMoodles().Where(m => m.Folder == slot[folder.Length..]).Select(m => m.Id).ToList();
         return slot.StartsWith(one, StringComparison.Ordinal) ? [slot[one.Length..]] : [];
     }

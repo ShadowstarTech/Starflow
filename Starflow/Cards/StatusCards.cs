@@ -18,6 +18,10 @@ internal static class StatusCards
         CardInfo.Do(CardType.SearchComment, "Search Comment", "Your search info comment", Group) with
         {
             Lasts = true,
+            Start = c => c.Back = true,
+            CanGoBack = _ => true,
+            Slotted = c => c.Back,
+            OnceToo = _ => true,
             Find = "random",
             Random = _ => true,
             Gap = c => NeedsValue(c, "comment"),

@@ -164,6 +164,8 @@ public sealed class Card
     public bool Permanent { get; set; }
     public bool Inherit { get; set; }
     public bool Keep { get; set; }
+    // For the few cards that can go either way: put it back when the flow stops. Off on cards made before there was a choice.
+    public bool Back { get; set; }
     // Switched off: kept in the flow but skipped when it runs and when its conditions are checked.
     public bool Off { get; set; }
     // Do and After: cards with the same letter are a random pick. One of them runs each time. Blank always runs.
