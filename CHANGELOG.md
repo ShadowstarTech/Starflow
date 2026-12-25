@@ -4,7 +4,9 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
-- The pick list is on the last cards that had a plain text box: Duty, Emote, Role, Target, Nearby Player, Nearby Name, Character, and every card that asks who, such as Tell, Chat, Invited, Friend, and Answer or Refuse
+## [0.0.4.4] - 2026-12-24
+
+- The pick list is on the last cards that had a plain text box: Duty, Emote, Role, Target, Nearby Player, Nearby Name, Character, and every card that asks who, such as Tell, Chat, Invited or Asked, Friend Online, Health Change, and Answer or Refuse
 - + Add Name on those player cards, for anyone who isn't around right now. The list shows people around you, your party, recent names, and friends
 - Duty lists every duty by kind and level, next to Any Dungeon, Any Trial, and the rest. Pick as many as you like
 - Role can tell Melee, Physical Ranged, and Magical Ranged DPS apart
