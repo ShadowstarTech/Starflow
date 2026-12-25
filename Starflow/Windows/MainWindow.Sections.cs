@@ -148,6 +148,7 @@ public sealed partial class MainWindow
             CardType.Zone => Eval.ZoneLabel,
             CardType.Duty or CardType.DutyMoment => Eval.DutyLabel,
             CardType.State => StateTable.Label,
+            CardType.FlowState => FlowSwitch.Name,
             CardType.Sound => Sounds.FileName,
             _ => null,
         };

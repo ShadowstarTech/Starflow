@@ -57,6 +57,7 @@
     <Compile Include="..\Starflow\Core\NumberRule.cs" Link="Source\NumberRule.cs" />
     <Compile Include="..\Starflow\Core\ClockRange.cs" Link="Source\ClockRange.cs" />
     <Compile Include="..\Starflow\Core\PartyFinderText.cs" Link="Source\PartyFinderText.cs" />
+    <Compile Include="..\Starflow\Core\FlowSwitch.cs" Link="Source\FlowSwitch.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

@@ -66,8 +66,8 @@ public static class Catalog
 
     // Heading order in the + Add list.
     public static IReadOnlyList<string> Headings(Section section) => section is Section.When or Section.Until
-        ? ["You", "Where", "People", "Time", "When Something Happens", "Reactions", "Plugins"]
-        : ["Basics", "Alerts", "Status", "Looks", "People", "Plugins", "Travel and Session"];
+        ? ["You", "Where", "People", "Time", "When Something Happens", "Reactions", "Plugins", "Flows"]
+        : ["Basics", "Alerts", "Status", "Looks", "People", "Plugins", "Flows", "Travel and Session"];
 
     // Cards whose label, hint, or group holds every word of the search, best first: label starts with it,
     // then label contains it, then the rest. An empty search returns the whole list.
@@ -284,6 +284,12 @@ public static class Catalog
 
     public static bool IsCombatPlugin(string? function) =>
         Array.Exists(CombatPlugins, p => IpcNames.Prefix(function).StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
+    // Whether a flow uses an action, a macro, or a plugin that fights. Only you switch those: a card could do it at the
+    // moment something in a fight asks for it.
+    public static bool Fights(FlowItem flow) =>
+        flow.Cards.Exists(c => !c.Off && ((c.Type == CardType.Command && RandomPick.Each(c).Any(e => IsCombatCommand(e.Value)))
+            || (c.Type == CardType.PluginCall && IsCombatPlugin(c.Value))));
 
     public static bool IsReactive(FlowItem flow) =>
         flow.Cards.Exists(c => !c.Off && c.Section is Section.When or Section.Until && 

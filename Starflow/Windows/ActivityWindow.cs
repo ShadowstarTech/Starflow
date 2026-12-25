@@ -214,11 +214,7 @@ public sealed class ActivityWindow : Window
         if (!Share.TryRead(Share.One(flow), out var copies, out _)) return flow;
         var copy = copies[0];
         copy.Enabled = false;
-        if (cfg.Flows.Exists(f => f.Id == copy.Id))
-        {
-            copy.Id = Guid.NewGuid().ToString("N");
-            foreach (var card in copy.Cards) card.Id = Guid.NewGuid().ToString("N");
-        }
+        if (cfg.Flows.Exists(f => f.Id == copy.Id)) FlowSwitch.Renew(copies);
         SavedLists.Arrive(cfg.Lists, [copy]);
         cfg.Flows.Add(copy);
         return copy;

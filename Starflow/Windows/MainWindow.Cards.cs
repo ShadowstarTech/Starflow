@@ -348,7 +348,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.Webhook: EditWebhook(cfg, card, here); break;
             default:
-                if (!EditNearCard(cfg, flow, card, here) && !EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here) && !EditSavedCard(cfg, card, here)) EditReaction(cfg, card, here);
+                if (!EditFlowCard(cfg, flow, card) && !EditNearCard(cfg, flow, card, here) && !EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here) && !EditSavedCard(cfg, card, here)) EditReaction(cfg, card, here);
                 break;
         }
     }

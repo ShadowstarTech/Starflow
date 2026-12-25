@@ -46,10 +46,9 @@ public sealed partial class MainWindow
             };
             if (ok)
             {
+                FlowSwitch.Renew(flows);
                 foreach (var flow in flows)
                 {
-                    flow.Id = Guid.NewGuid().ToString("N");
-                    foreach (var card in flow.Cards) card.Id = Guid.NewGuid().ToString("N");
                     flow.Enabled = false;
                     cfg.Flows.Add(flow);
                 }

@@ -124,6 +124,8 @@ public static class CardType
     public const string AccessoryUse = "accessory-use";
     public const string Title = "title";
     public const string PlayerAction = "player-action";
+    public const string FlowState = "flow-state";
+    public const string FlowSet = "flow-set";
 
     // The rest is read from the card table in the Cards folder.
     public static bool IsCondition(string type) => CardTable.Find(type)?.Condition == true;

@@ -64,6 +64,7 @@ public sealed partial class MainWindow
             : engine.Pending.Contains(flow.Id) ? ("Waiting for a yes in Prompts", Amber)
             : engine.IsHeld(flow.Id) ? ("Held until When goes false", Amber)
             : engine.IsRunning(flow.Id) ? ("Finishing", Teal)
+            : flow.Enabled && engine.RestsIn(flow) is { } resting ? ($"Resting: folder {resting} is off", Ui.Grey)
             : ("Not running", Ui.Grey);
         Ui.Dot(on, state.Item2);
         ImGui.SameLine();
@@ -120,8 +121,7 @@ public sealed partial class MainWindow
         if (ImGui.Button("Duplicate") && Share.TryRead(Share.One(flow), out var copies, out _))
         {
             var copy = copies[0];
-            copy.Id = Guid.NewGuid().ToString("N");
-            foreach (var card in copy.Cards) card.Id = Guid.NewGuid().ToString("N");
+            FlowSwitch.Renew(copies);
             copy.Name += " copy";
             copy.Enabled = false;
             Add(cfg, copy);

@@ -68,6 +68,7 @@ public sealed class Plugin : IDalamudPlugin
         Eval.EmotesWatched = () => EmoteWatch.Available;
         Eval.ZoneName = GameData.ZoneName;
         Eval.DutyName = GameData.DutyName;
+        FlowSwitch.FlowById = id => Configuration.Flows.Find(f => f.Id == id);
         SavedLists.NameById = id => Configuration.Lists.Find(l => l.Id == id)?.Name ?? string.Empty;
 
         GameData.Warm();
@@ -251,17 +252,11 @@ public sealed class Plugin : IDalamudPlugin
             }
             if (cfg.PerCharacterOnOff && cfg.CharacterOnOff.TryGetValue(key, out var saved))
             {
-                var switched = 0;
-                foreach (var flow in cfg.Flows)
-                {
-                    if (!saved.TryGetValue(flow.Id, out var on) || flow.Enabled == on) continue;
-                    flow.Enabled = on;
-                    switched++;
-                }
+                var switched = FlowSwitch.Put(saved, cfg.Flows, cfg.Folders, cfg.FoldersOff);
                 if (switched > 0)
                 {
                     cfg.Save();
-                    Notify($"Switched {switched} flow{(switched == 1 ? string.Empty : "s")} to how you left {(switched == 1 ? "it" : "them")} on {name}.");
+                    Notify($"Switched {switched} flow{(switched == 1 ? string.Empty : "s")} or folder{(switched == 1 ? string.Empty : "s")} to how you left {(switched == 1 ? "it" : "them")} on {name}.");
                 }
             }
         }
@@ -274,10 +269,10 @@ public sealed class Plugin : IDalamudPlugin
             cfg.CharacterOnOff[key] = map;
         }
         var changed = false;
-        foreach (var flow in cfg.Flows)
+        foreach (var (id, on) in FlowSwitch.Switches(cfg.Flows, cfg.Folders, cfg.FoldersOff))
         {
-            if (map.TryGetValue(flow.Id, out var on) && on == flow.Enabled) continue;
-            map[flow.Id] = flow.Enabled;
+            if (map.TryGetValue(id, out var was) && was == on) continue;
+            map[id] = on;
             changed = true;
         }
         if (changed) cfg.Save();

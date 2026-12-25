@@ -53,6 +53,9 @@ internal sealed class Engine
     private readonly List<(TimeSpan Due, FlowItem Flow, Card Card, Func<string?> Look)> later = [];
     // Savestates being watched, by card.
     private readonly Dictionary<string, MoodleKeep> keeps = new(StringComparer.Ordinal);
+    // Who switched a flow or folder off, for the log. By slot.
+    private readonly Dictionary<string, string> switchedBy = new(StringComparer.Ordinal);
+    private readonly FlipGuard flips = new();
     private bool unsaved;
     private TimeSpan nextSave;
     private TimeSpan nextPoll;
@@ -75,6 +78,9 @@ internal sealed class Engine
     public int Waiting => pending.Count + confirms.Count;
 
     public bool IsActive(string id) => active.Contains(id);
+    // The switched-off folder this flow is in, or null.
+    public string? RestsIn(FlowItem flow) => FlowSwitch.RestsIn(config.FoldersOff, flow.FolderKey);
+    public bool IsOn(FlowItem flow) => flow.Enabled && RestsIn(flow) is null;
     public bool IsHeld(string id) => held.Contains(id);
     // Seconds until a flow that is on stops, while When is false and Hold to Stop is counting. Null when it is not.
     public double? StopsIn(FlowItem flow) => active.Contains(flow.Id) && falseSince.TryGetValue(flow.Id, out var since)
@@ -113,8 +119,8 @@ internal sealed class Engine
             var owner = config.Flows.Find(f => f.Id == slot.OwnerId);
             if (owner is null || owner.OnStop == StopMode.Keep || slot.Keep || slot.Overridden) continue;
             // These are on this PC and can be put back here. Status and glamour need a character.
-            if (!Local.Any(l => key.StartsWith(l, StringComparison.Ordinal))) continue;
-            if (Actions.Restore(key, slot.Original, out var error)) Log.Add(owner, Did.PutBack, SlotName(key) + ", as you logged out or Starflow closed");
+            if (!FlowSwitch.IsSlot(key) && !Local.Any(l => key.StartsWith(l, StringComparison.Ordinal))) continue;
+            if (PutBack(key, slot.Original, out var error)) Log.Add(owner, Did.PutBack, SlotName(key) + ", as you logged out or Starflow closed");
             else Plugin.Log.Warning("Restore of {Key} on logout or unload failed: {Error}", key, error);
         }
 
@@ -136,6 +142,8 @@ internal sealed class Engine
         trueSince.Clear();
         falseSince.Clear();
         sittingOut.Clear();
+        switchedBy.Clear();
+        flips.Clear();
         chances.Clear();
         Last = new World();
     }
@@ -145,6 +153,7 @@ internal sealed class Engine
     {
         var world = World.Capture();
         world.Rolled = chances.Hit;
+        world.FlowState = StateOf;
         return world;
     }
 
@@ -185,10 +194,13 @@ internal sealed class Engine
 
             var gaps = Catalog.Missing(flow);
             var sitsOut = !Last.LoggedIn && !LoggedOut.Waits(flow);
-            if (!flow.Enabled || gaps.Count > 0 || sitsOut)
+            var on = IsOn(flow);
+            if (!on || gaps.Count > 0 || sitsOut)
             {
-                if (active.Contains(flow.Id)) Stop(flow, true, false, !flow.Enabled ? "you switched it off" : gaps.Count > 0 ? gaps[0] : "no character is in");
+                if (active.Contains(flow.Id)) Stop(flow, true, false, !on ? WhyOff(flow) : gaps.Count > 0 ? gaps[0] : "no character is in");
                 pending.Remove(flow.Id);
+                // Switching it on again is a fresh start.
+                if (!on) held.Remove(flow.Id);
                 chances.Forget(flow);
                 continue;
             }
@@ -427,6 +439,7 @@ internal sealed class Engine
         var missing = Catalog.Missing(flow);
         if (missing.Count > 0) return $"it is not ready to run: {missing[0]}.";
         if (!flow.Enabled) return "this flow is switched off. Tick On to let it run.";
+        if (RestsIn(flow) is { } folder) return $"its folder {folder} is switched off. Tick the folder in the list to let it run.";
         if (StopsIn(flow) is { } left0) return $"it is on, but When is false. It stops in {Timing.Say(Math.Ceiling(left0))} unless When comes true again.";
         if (active.Contains(flow.Id)) return "it is on. When matched, and Until has not tripped.";
         if (QuietRules.Holding(config, world, flow) is { } pause) return $"the {pause} pause in Settings is holding it right now.";
@@ -553,6 +566,7 @@ internal sealed class Engine
             confirms.RemoveAll(c => c.FlowId == flow.Id && c.Card.Section == Section.After && c.Card.Type != CardType.PlayerAction);
             Log.Add(flow, Did.Skipped, "the rest of After: When is true again");
         }
+        switchedBy.Remove(FlowSwitch.Slot(flow.Id));
         Log.Add(flow, Did.Started, Eval.Because(flow, Section.When, Last, true));
         Enqueue(flow, Section.Do, false, true, false);
         if (announce && config.NotifyInChat) Plugin.Notify($"Started {flow.Name}");
@@ -657,9 +671,76 @@ internal sealed class Engine
 
     private ActResult Carry(string flowId, Card card, string by = "")
     {
+        if (card.Type == CardType.FlowSet) return Switch(flowId, card);
         Last.About = about.GetValueOrDefault(flowId, string.Empty);
         try { return Actions.Run(card, Last, by: by); }
         finally { Last.About = string.Empty; }
+    }
+
+    // ---------- flows that switch flows ----------
+
+    private (bool Running, bool On)? StateOf(string target)
+    {
+        target = target.Trim().TrimStart('=');
+        if (FlowSwitch.FolderOf(target) is { } folder)
+        {
+            var inside = config.Flows.Where(f => Folders.Under(f.FolderKey, folder)).ToList();
+            return (inside.Exists(f => active.Contains(f.Id)), inside.Count > 0 && FlowSwitch.RestsIn(config.FoldersOff, folder) is null);
+        }
+        return config.Flows.Find(f => f.Id == target) is { } flow ? (active.Contains(flow.Id), IsOn(flow)) : null;
+    }
+
+    private string WhyOff(FlowItem flow)
+    {
+        var folder = flow.Enabled ? RestsIn(flow) : null;
+        var key = folder is null ? FlowSwitch.Slot(flow.Id) : FlowSwitch.ForFolder(folder).ToLowerInvariant();
+        var who = switchedBy.GetValueOrDefault(key, "you");
+        return folder is null ? $"{who} switched it off" : $"{who} switched folder {folder} off";
+    }
+
+    // Turns a flow or a folder on or off for a card.
+    private ActResult Switch(string flowId, Card card)
+    {
+        var by = config.Flows.Find(f => f.Id == flowId);
+        var folder = FlowSwitch.FolderOf(card.Value);
+        var id = card.Value.Trim() == FlowSwitch.Self ? flowId : card.Value.Trim();
+        var inside = folder is null ? config.Flows.Where(f => f.Id == id).ToList() : config.Flows.Where(f => Folders.Under(f.FolderKey, folder)).ToList();
+        if (inside.Count == 0) return new ActResult(false, folder is null ? "That flow isn't in your list anymore." : $"Folder {folder} has no flows in it.");
+        if (inside.Find(f => f.Id != flowId && Catalog.Fights(f)) is { } fights) return new ActResult(false, $"{fights.Name} uses an action or a macro, so only you can switch it.");
+        var name = folder is null ? inside[0].Name : "Folder " + folder;
+        if (folder is null && card.Flag && Catalog.Missing(inside[0]) is { Count: > 0 } gaps) return new ActResult(false, $"{name} is not ready to run: {gaps[0]}.");
+
+        var was = folder is null ? inside[0].Enabled : FlowSwitch.FolderOn(config.FoldersOff, folder);
+        var key = folder is null ? FlowSwitch.Slot(id) : FlowSwitch.Slot(card)!;
+        if (was != card.Flag)
+        {
+            if (!flips.May(key, Clock)) return new ActResult(false, $"{name} was switched {FlipGuard.Most} times in half a minute. Two flows may be setting each other off.");
+            Flip(key, card.Flag, by?.Name ?? string.Empty);
+        }
+        var said = $"{name} is {(card.Flag ? "on" : "off")}" + (was == card.Flag ? " already" : string.Empty);
+        return new ActResult(true, said, FlowSwitch.Slot(card), was ? "on" : "off");
+    }
+
+    private void Flip(string key, bool on, string by)
+    {
+        if (FlowSwitch.FolderOf(key) is { } folder)
+        {
+            // Under its own name, not the one the slot is kept by.
+            var path = config.Flows.Select(f => f.FolderKey).FirstOrDefault(f => Folders.Under(f, folder)) is { } full ? full[..folder.Length] : folder;
+            FlowSwitch.SetFolder(config.FoldersOff, path, on);
+        }
+        else if (config.Flows.Find(f => FlowSwitch.Slot(f.Id) == key) is { } flow) flow.Enabled = on;
+        if (on || by.Length == 0) switchedBy.Remove(key);
+        else switchedBy[key] = by;
+        config.Save();
+    }
+
+    private bool PutBack(string key, string original, out string error)
+    {
+        if (!FlowSwitch.IsSlot(key)) return Actions.Restore(key, original, out error);
+        error = string.Empty;
+        Flip(key, original == "on", string.Empty);
+        return true;
     }
 
     // In a fight, your target is yours. The player is settled now, and the card runs when the fight is over.
@@ -706,7 +787,7 @@ internal sealed class Engine
     private void Apply(FlowItem flow, Run run, Card card)
     {
         // A plugin can be switched by hand with Run Once. It stays that way, since there is no stop to put it back.
-        if (run.OneShot && CardType.IsSlotted(card) && card.Type is not (CardType.PluginSet or CardType.Collection))
+        if (run.OneShot && CardType.IsSlotted(card) && card.Type is not (CardType.PluginSet or CardType.Collection or CardType.FlowSet))
         {
             errors[card.Id] = "Skipped by Run Once. This card needs the flow on, so it can be put back.";
             Log.Add(flow, Did.Skipped, card.Title + ": needs the flow on, so it can be put back");
@@ -780,6 +861,8 @@ internal sealed class Engine
     // The first owner captures the original. Later owners take the slot but not the original.
     private void Claim(FlowItem flow, Card card, string key, string original)
     {
+        // Putting back its own switch would start it again.
+        if (FlowSwitch.Holds(key, flow)) return;
         if (!slots.TryGetValue(key, out var slot))
         {
             slots[key] = new Slot { Original = original, OwnerId = flow.Id, CardId = card.Id, Keep = card.Keep };
@@ -810,7 +893,7 @@ internal sealed class Engine
 
             slots.Remove(key);
             if (slot.Overridden || slot.Keep || flow.OnStop == StopMode.Keep) continue;
-            if (!Actions.Restore(key, slot.Original, out var error))
+            if (!PutBack(key, slot.Original, out var error))
             {
                 Plugin.Log.Warning("Flow \"{Name}\" could not restore {Key}: {Error}", flow.Name, key, error);
                 Plugin.Notify($"{flow.Name}: could not put back {SlotName(key)}. {error}");
@@ -878,6 +961,7 @@ internal sealed class Engine
             "mount" => "your mount",
             "accessory" => "your fashion accessory",
             "plugin" or "collection" => key[(bits[0].Length + 1)..],
+            "flow" or "folder" => FlowSwitch.SlotName(key),
             "call" => key["call:".Length..].Split('\n')[0],
             _ => key,
         };
@@ -895,6 +979,7 @@ internal sealed class Engine
         CardType.Minion => "minion",
         CardType.MountUse => "mount",
         CardType.AccessoryUse => "accessory",
+        CardType.FlowSet => FlowSwitch.Slot(card),
         CardType.PluginSet => "plugin:" + card.Value.Trim().ToLowerInvariant(),
         CardType.Collection => "collection:" + card.Value.Trim(),
         CardType.PluginCall when CardType.IsSlotted(card) => CallSlot(card),

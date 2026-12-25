@@ -43,6 +43,8 @@ public sealed class Configuration : IPluginConfiguration
     public bool WrapColumns { get; set; } = true;
     public List<FlowItem> Flows { get; set; } = [];
     public List<string> Folders { get; set; } = [];
+    // Folders that are switched off. Their flows rest, and keep their own On ticks for when the folder comes back.
+    public List<string> FoldersOff { get; set; } = [];
     // Named lists that several cards can use.
     public List<SavedList> Lists { get; set; } = [];
     // Flows you deleted, newest first.

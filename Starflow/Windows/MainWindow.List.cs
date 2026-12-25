@@ -61,7 +61,7 @@ public sealed partial class MainWindow
         ImGui.Separator();
         ImGui.BeginChild("tree", Vector2.Zero, false);
         ImGui.Selectable("All Flows (Top Level)##root", false);
-        Tip("Drag a flow or folder onto a folder to move it there, or here for the top level.\nRight-click a folder to rename it, add one inside, or remove it.");
+        Tip("Drag a flow or folder onto a folder to move it there, or here for the top level.\nUntick a folder to rest every flow in it.\nRight-click a folder to rename it, add one inside, or remove it.");
         DropTarget(cfg, string.Empty);
         DrawFolder(cfg, string.Empty, AllFolders(cfg));
         ImGui.EndChild();
@@ -73,8 +73,19 @@ public sealed partial class MainWindow
         {
             var count = cfg.Flows.Count(f => Folders.Under(f.FolderKey, child));
             var on = cfg.Flows.Count(f => Folders.Under(f.FolderKey, child) && plugin.Engine.IsActive(f.Id));
-            var label = on > 0 ? $"{Folders.Leaf(child)}  ({on} on / {count})" : $"{Folders.Leaf(child)}  ({count})";
+            var ticked = FlowSwitch.FolderOn(cfg.FoldersOff, child);
+            var rests = FlowSwitch.RestsIn(cfg.FoldersOff, child) is not null;
+            var label = $"{Folders.Leaf(child)}  ({(on > 0 ? $"{on} on / " : string.Empty)}{count}){(rests ? "  · off" : string.Empty)}";
+            // The same small box a card has.
+            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, Vector2.Zero);
+            if (ImGui.Checkbox("##on:" + child, ref ticked)) SwitchFolder(cfg, child, ticked);
+            ImGui.PopStyleVar();
+            Ui.Tip(!ticked ? "This folder is off, so its flows rest. Tick it to switch them back on, the way you left them."
+                : rests ? "On, but the folder around it is off." : "Untick to rest every flow in this folder. Their own On ticks stay as they are.");
+            ImGui.SameLine(0, 4);
+            if (rests) ImGui.PushStyleColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled));
             var open = ImGui.TreeNodeEx("folder:" + child, ImGuiTreeNodeFlags.DefaultOpen | ImGuiTreeNodeFlags.SpanAvailWidth, label);
+            if (rests) ImGui.PopStyleColor();
             if (ImGui.BeginDragDropSource())
             {
                 dragFolder = child;
@@ -107,6 +118,9 @@ public sealed partial class MainWindow
             subfolderText = string.Empty;
         }
         ImGui.TextDisabled(folder);
+        var ticked = FlowSwitch.FolderOn(cfg.FoldersOff, folder);
+        if (ImGui.Selectable(ticked ? "Switch Folder Off" : "Switch Folder On")) SwitchFolder(cfg, folder, !ticked);
+        ImGui.Separator();
         ImGui.SetNextItemWidth(180);
         ImGui.InputTextWithHint("##rename", "Folder name", ref renameText, 60);
         ImGui.SameLine();
@@ -128,13 +142,7 @@ public sealed partial class MainWindow
         ImGui.Separator();
         if (ImGui.Selectable("Remove Folder (Flows Move Up a Level)"))
         {
-            var parent = Folders.Parent(folder);
-            foreach (var flow in cfg.Flows.Where(f => Folders.Under(f.FolderKey, folder)))
-                flow.Folder = Folders.Clean(parent + "/" + flow.FolderKey[folder.Length..]);
-            var kept = cfg.Folders.Where(f => Folders.Under(f, folder) && !Folders.Clean(f).Equals(folder, StringComparison.OrdinalIgnoreCase))
-                .Select(f => Folders.Clean(parent + "/" + Folders.Clean(f)[folder.Length..])).ToList();
-            cfg.Folders.RemoveAll(f => Folders.Under(f, folder));
-            foreach (var f in kept) if (!cfg.Folders.Contains(f, StringComparer.OrdinalIgnoreCase)) cfg.Folders.Add(f);
+            FlowSwitch.Remove(cfg.Flows, cfg.Folders, cfg.FoldersOff, folder);
             cfg.Save();
         }
         ImGui.EndPopup();
@@ -149,17 +157,12 @@ public sealed partial class MainWindow
     // Moves or renames a folder, with everything under it.
     private static void Repath(Configuration cfg, string from, string to)
     {
-        from = Folders.Clean(from);
-        to = Folders.Clean(to);
-        if (to.Length == 0 || from.Equals(to, StringComparison.OrdinalIgnoreCase)) return;
-        if (Folders.Under(to, from)) return; // a folder cannot go inside itself
-        string Swap(string path) => Folders.Clean(to + "/" + Folders.Clean(path)[from.Length..]);
-        foreach (var flow in cfg.Flows.Where(f => Folders.Under(f.FolderKey, from))) flow.Folder = Swap(flow.FolderKey);
-        var moved = cfg.Folders.Where(f => Folders.Under(f, from)).Select(Swap).ToList();
-        cfg.Folders.RemoveAll(f => Folders.Under(f, from));
-        moved.Add(to);
-        foreach (var f in moved) if (!cfg.Folders.Contains(f, StringComparer.OrdinalIgnoreCase)) cfg.Folders.Add(f);
-        cfg.Save();
+        if (FlowSwitch.Repath(cfg.Flows, cfg.Folders, cfg.FoldersOff, from, to)) cfg.Save();
+    }
+
+    private static void SwitchFolder(Configuration cfg, string folder, bool on)
+    {
+        if (FlowSwitch.SetFolder(cfg.FoldersOff, folder, on)) cfg.Save();
     }
 
     private void FlowRow(FlowItem flow)
@@ -173,6 +176,7 @@ public sealed partial class MainWindow
         ImGui.SameLine();
 
         var tail = !flow.Enabled ? "  · off"
+            : !engine.IsOn(flow) ? "  · folder off"
             : on ? "  · on"
             : asking ? "  · prompt"
             : engine.IsHeld(flow.Id) ? "  · held"
@@ -233,17 +237,7 @@ public sealed partial class MainWindow
         ImGui.EndDragDropTarget();
     }
 
-    private static List<string> AllFolders(Configuration cfg)
-    {
-        var set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        void AddPath(string path)
-        {
-            for (var p = Folders.Clean(path); p.Length > 0; p = Folders.Parent(p)) set.Add(p);
-        }
-        foreach (var f in cfg.Folders) AddPath(f);
-        foreach (var flow in cfg.Flows) AddPath(flow.FolderKey);
-        return set.ToList();
-    }
+    private static List<string> AllFolders(Configuration cfg) => FlowSwitch.AllFolders(cfg.Flows, cfg.Folders);
 
     private string CurrentFolder(Configuration cfg) => cfg.Flows.Find(f => f.Id == selectedId)?.FolderKey ?? string.Empty;
 }

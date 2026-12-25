@@ -466,6 +466,8 @@ namespace Starflow
         public bool QuietWhenTargeting { get; set; }
         public float PollSec = 0.4f;
         public List<FlowItem> Flows = [];
+        public List<string> FoldersOff = [];
+        public List<string> Folders = [];
         public List<SavedValue> Saved = [];
         public void Save() { }
     }

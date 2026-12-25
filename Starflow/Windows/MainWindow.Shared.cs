@@ -126,16 +126,15 @@ public sealed partial class MainWindow
         if (ImGui.Button(flows.Count == 1 ? "Add##shared" : $"Add all {flows.Count}##shared"))
         {
             string last = string.Empty;
-            foreach (var shared in flows)
+            if (Share.TryRead(Share.All(flows), out var copies, out _))
             {
-                var json = Share.One(shared);
-                if (!Share.TryRead(json, out var copies, out _)) continue;
-                var flow = copies[0];
-                flow.Id = Guid.NewGuid().ToString("N");
-                foreach (var card in flow.Cards) card.Id = Guid.NewGuid().ToString("N");
-                flow.Enabled = false;
-                cfg.Flows.Add(flow);
-                last = flow.Id;
+                FlowSwitch.Renew(copies);
+                foreach (var flow in copies)
+                {
+                    flow.Enabled = false;
+                    cfg.Flows.Add(flow);
+                    last = flow.Id;
+                }
             }
             SavedLists.Arrive(cfg.Lists, cfg.Flows);
             cfg.Save();
