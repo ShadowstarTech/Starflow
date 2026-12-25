@@ -53,6 +53,8 @@ public sealed partial class MainWindow : Window
         IsOpen = true;
     }
 
+    public override void OnOpen() => SharedFlows.LookForNewer(plugin.Configuration);
+
     public override void Draw()
     {
         WindowName = $"Starflow v{Plugin.AppVersion}###FlowMain";

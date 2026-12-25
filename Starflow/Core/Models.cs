@@ -220,6 +220,9 @@ public sealed class FlowItem
     // Seconds from one start to the next, at the least.
     public float CooldownSec { get; set; }
     public bool IgnoreQuiet { get; set; }
+    // For a flow added from Shared Flows: its file there, and the mark that file had. Null for your own flows.
+    public string? SharedFrom { get; set; }
+    public string? SharedMark { get; set; }
     public List<Card> Cards { get; set; } = [];
 
     // The On tick is the only on and off switch. Flows saved with the old Off mode come in unticked, on Prompt.

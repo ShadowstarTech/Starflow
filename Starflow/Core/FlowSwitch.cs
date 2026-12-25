@@ -137,6 +137,21 @@ public static class FlowSwitch
     }
 
 
+    // Copies of the flows in a folder, for sharing. The folder goes along under a name, without the ones around it.
+    public static List<FlowItem> Bundle(IReadOnlyList<FlowItem> flows, string folder, string? name = null)
+    {
+        folder = Folders.Clean(folder);
+        var root = Folders.Clean((name ?? Folders.Leaf(folder)).Replace('/', ' '));
+        if (!Share.TryRead(Share.All(flows.Where(f => Folders.Under(f.FolderKey, folder))), out var copies, out _)) return [];
+        Shift(copies, [], [], folder, root);
+        return copies;
+    }
+
+    // Whether everything a card points at is one of these flows, or a folder inside this one.
+    public static bool Within(Card card, IReadOnlyCollection<string> ids, string folder) =>
+        Targets(card).ToList() is { Count: > 0 } targets
+        && targets.TrueForAll(t => FolderOf(t) is { } f ? folder.Length > 0 && Folders.Under(f, folder) : ids.Contains(t));
+
     // Moves or renames a folder with everything under it, its switch, and the cards that point at it.
     public static bool Repath(List<FlowItem> flows, List<string> folders, List<string> off, string from, string to)
     {

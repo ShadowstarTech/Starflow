@@ -45,6 +45,8 @@ public sealed class Configuration : IPluginConfiguration
     public List<string> Folders { get; set; } = [];
     // Folders that are switched off. Their flows rest, and keep their own On ticks for when the folder comes back.
     public List<string> FoldersOff { get; set; } = [];
+    // Look on GitHub, once after the game starts, whether a shared flow you added has a newer version.
+    public bool LookForNewer { get; set; } = true;
     // Named lists that several cards can use.
     public List<SavedList> Lists { get; set; } = [];
     // Flows you deleted, newest first.

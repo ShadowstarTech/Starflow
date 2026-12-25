@@ -22,9 +22,37 @@ public static class SharedIndex
         public List<string> Needs { get; set; } = [];
         public string Author { get; set; } = string.Empty;
         public string Group { get; set; } = string.Empty;
+        // Changes when the file does, so a flow added earlier can tell there is a newer version.
+        public string Mark { get; set; } = string.Empty;
+        // How many flows the file holds.
+        public int Flows { get; set; } = 1;
 
         public string Url => Folder + Uri.EscapeDataString(File);
         public string PageUrl => Page + "/" + Uri.EscapeDataString(File);
+    }
+
+    // tools/flows.py works it out the same way.
+    public static string Mark(string code) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(code.Trim())))[..10];
+
+    // The listing of a flow you added, when it has changed since. Null when it hasn't, or when it isn't listed.
+    public static Entry? Newer(IReadOnlyList<Entry> list, FlowItem flow) =>
+        flow.SharedFrom is not { Length: > 0 } file ? null
+        : list.FirstOrDefault(e => e.File.Equals(file, StringComparison.OrdinalIgnoreCase) && e.Mark.Length > 0 && e.Mark != flow.SharedMark);
+
+    // Puts the new version into a flow you have. It keeps its place in your list, and comes back switched off.
+    public static void Update(FlowItem mine, FlowItem newer, string mark)
+    {
+        var copy = new List<FlowItem> { newer };
+        if (!Share.TryRead(Share.All(copy), out copy, out _)) return;
+        FlowSwitch.Renew(copy);
+        var from = copy[0];
+        foreach (var card in from.Cards) FlowSwitch.Retarget(card, t => t == from.Id ? mine.Id : t);
+        (mine.Name, mine.Notes, mine.Cards, mine.Mode, mine.OnStop) = (from.Name, from.Notes, from.Cards, from.Mode, from.OnStop);
+        (mine.WhenJoin, mine.UntilJoin, mine.HoldSec, mine.LingerSec, mine.CooldownSec, mine.IgnoreQuiet) =
+            (from.WhenJoin, from.UntilJoin, from.HoldSec, from.LingerSec, from.CooldownSec, from.IgnoreQuiet);
+        mine.SharedMark = mark;
+        mine.Enabled = false;
     }
 
     private static readonly JsonSerializerOptions Opt = new() { PropertyNameCaseInsensitive = true };

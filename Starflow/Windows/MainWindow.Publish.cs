@@ -9,6 +9,8 @@ namespace Starflow.Windows;
 public sealed partial class MainWindow
 {
     private string publishFor = string.Empty;
+    // Set while a whole folder is being published.
+    private string publishFolder = string.Empty;
     private string publishName = string.Empty;
     private string publishAbout = string.Empty;
     private string publishCredit = string.Empty;
@@ -17,14 +19,19 @@ public sealed partial class MainWindow
     private PublishForm.Draft? publishDraft;
     private List<string> publishStops = [];
 
-    private void OpenPublish(FlowItem flow)
+    private void OpenPublish(FlowItem flow) => OpenPublish(flow.Id, flow.Name, string.Empty);
+
+    private void OpenPublishFolder(string folder) => OpenPublish(FlowSwitch.ForFolder(folder), Folders.Leaf(folder), folder);
+
+    private void OpenPublish(string key, string name, string folder)
     {
         side = Side.Publish;
         selectedCard = null;
+        publishFolder = folder;
         Publisher.Clear();
-        if (publishFor == flow.Id) return;
-        publishFor = flow.Id;
-        publishName = Cut(flow.Name.Trim(), PublishForm.NameMax);
+        if (publishFor == key) return;
+        publishFor = key;
+        publishName = Cut(name.Trim(), PublishForm.NameMax);
         // Your notes can hold anything, so they are not copied in.
         publishAbout = string.Empty;
         publishKeep.Clear();
@@ -41,10 +48,11 @@ public sealed partial class MainWindow
             .. ChatWatch.Recent().Select(l => l.Sender), .. EmoteWatch.Recent().Select(e => e.Who)];
     }
 
-    private void DrawPublish(Configuration cfg, FlowItem flow)
+    // No flow: the folder is what goes out.
+    private void DrawPublish(Configuration cfg, FlowItem? flow)
     {
-        if (publishFor != flow.Id) OpenPublish(flow);
-        ImGui.TextColored(Teal, "Publish This Flow");
+        if (flow is not null && publishFor != flow.Id) OpenPublish(flow);
+        ImGui.TextColored(Teal, flow is null ? "Publish Folder " + publishFolder : "Publish This Flow");
         ImGui.SameLine();
         if (ImGui.SmallButton("Close")) side = Side.Card;
         ImGui.TextWrapped("Share it with everyone. Once approved, it shows under Templates, Shared Flows from GitHub.");
@@ -64,7 +72,7 @@ public sealed partial class MainWindow
         // Working out the copy reads the whole flow, so not on every frame.
         var now = Environment.TickCount64;
         if (changed || publishDraft is null || now - publishAt > 500) RefreshPublish(cfg, flow, now);
-        if (publishDraft is not { } draft) { Ui.Wrapped(Amber, "This flow can't be read."); return; }
+        if (publishDraft is not { } draft) { Ui.Wrapped(Amber, flow is null ? "This folder has no flows in it." : "This flow can't be read."); return; }
 
         if (draft.Typed.Count > 0)
         {
@@ -100,19 +108,23 @@ public sealed partial class MainWindow
         {
             // Once more with what is on screen now, so nothing older goes out.
             RefreshPublish(cfg, flow, now);
-            if (publishStops.Count == 0 && publishDraft is { } final) Publisher.Send(final.Flow, publishCredit);
+            if (publishStops.Count == 0 && publishDraft is { } final) Publisher.Send(final, publishCredit);
         }
         if (!ready) ImGui.EndDisabled();
         if (Publisher.Message.Length > 0) Ui.Wrapped(Amber, Publisher.Message);
 
         ImGui.Separator();
-        ImGui.TextUnformatted("What Goes Out");
-        foreach (var section in new[] { Section.When, Section.Do, Section.Until, Section.After })
+        ImGui.TextUnformatted(draft.Flows.Count == 1 ? "What Goes Out" : $"What Goes Out: {draft.Flows.Count} Flows");
+        foreach (var each in draft.Flows)
         {
-            var cards = draft.Flow.In(section);
-            if (cards.Count > 0) ImGui.TextWrapped($"{section}: " + string.Join(" · ", cards.Select(c => c.Off ? c.Title + " (off)" : c.Title)));
+            if (flow is null) ImGui.TextColored(Teal, each.Name);
+            foreach (var section in new[] { Section.When, Section.Do, Section.Until, Section.After })
+            {
+                var cards = each.In(section);
+                if (cards.Count > 0) ImGui.TextWrapped($"{section}: " + string.Join(" · ", cards.Select(c => c.Off ? c.Title + " (off)" : c.Title)));
+            }
         }
-        if (ImGui.SmallButton("Copy All of It")) ImGui.SetClipboardText(Share.One(draft.Flow));
+        if (ImGui.SmallButton("Copy All of It")) ImGui.SetClipboardText(flow is null ? Share.All(draft.Flows) : Share.One(draft.Flow));
         Ui.Tip("Everything that goes out, so you can read it.");
         if (draft.LeftOut.Count > 0)
         {
@@ -122,14 +134,15 @@ public sealed partial class MainWindow
             foreach (var left in draft.LeftOut) ImGui.TextWrapped("- " + Short(left.Replace('\n', ' ')));
         }
         ImGui.Spacing();
-        Ui.Wrapped(Ui.Grey, "Sent to Starflow's maker through a Google Form. Folders, notes, and card descriptions are left out.");
+        Ui.Wrapped(Ui.Grey, "Sent to Starflow's maker through a Google Form. " + (flow is null ? "Notes and card descriptions are left out." : "Folders, notes, and card descriptions are left out."));
     }
 
-    private void RefreshPublish(Configuration cfg, FlowItem flow, long now)
+    private void RefreshPublish(Configuration cfg, FlowItem? flow, long now)
     {
         publishAt = now;
         var people = PeopleSeen(cfg);
-        publishDraft = PublishForm.Make(flow, publishName, publishAbout, people, publishKeep);
+        publishDraft = flow is null ? PublishForm.MakeFolder(cfg.Flows, publishFolder, publishName, publishAbout, people, publishKeep)
+            : PublishForm.Make(flow, publishName, publishAbout, people, publishKeep);
         publishStops = publishDraft is null ? ["This flow can't be read."] : PublishForm.Stops(publishDraft, publishCredit, people);
     }
 }

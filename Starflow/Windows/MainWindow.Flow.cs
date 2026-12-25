@@ -76,6 +76,7 @@ public sealed partial class MainWindow
             Ui.Tip("Last: " + latest.Line);
         }
         foreach (var line in missing) ImGui.TextColored(Amber, line);
+        if (SharedIndex.Newer(SharedFlows.Entries, flow) is { } newer) DrawNewer(cfg, flow, newer);
 
         DrawFlowOptions(cfg, flow);
 

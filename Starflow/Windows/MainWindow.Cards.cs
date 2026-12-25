@@ -27,6 +27,11 @@ public sealed partial class MainWindow
             return;
         }
         var flow = cfg.Flows.Find(f => f.Id == selectedId);
+        if (side == Side.Publish && publishFolder.Length > 0)
+        {
+            DrawPublish(cfg, null);
+            return;
+        }
         if (side == Side.Import || flow is null)
         {
             DrawImport(cfg);

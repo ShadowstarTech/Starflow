@@ -41,6 +41,7 @@ public static class Share
         foreach (var flow in flows)
         {
             if (!TryRead(One(flow), out var copy, out _)) continue;
+            copy[0].SharedFrom = copy[0].SharedMark = null;
             foreach (var card in copy[0].Cards)
             {
                 // The values are on the card. The list they came from is yours.

@@ -116,9 +116,13 @@ public class SharedFlowsTests
             Assert.True(Share.TryRead(File.ReadAllText(path), out var flows, out var error), entry.File + ": " + error);
             Assert.All(flows, f => Assert.All(f.Cards, c => Assert.NotNull(CardTable.Find(c.Type))));
             Assert.All(flows, f => Assert.False(f.Enabled));
-            Assert.All(flows, f => Assert.Empty(Catalog.Missing(f)));
+            FlowSwitch.FlowById = id => flows.Find(f => f.Id == id);
+            try { Assert.All(flows, f => Assert.Empty(Catalog.Missing(f))); }
+            finally { FlowSwitch.FlowById = _ => null; }
             Assert.StartsWith(Share.CodePrefix, File.ReadAllText(path));
-            Assert.All(flows, f => Assert.Empty(PublishForm.Private(f)));
+            Assert.Empty(PublishForm.Private(flows));
+            Assert.Equal(SharedIndex.Mark(File.ReadAllText(path)), entry.Mark);
+            Assert.Equal(flows.Count, entry.Flows);
             foreach (var name in flows.SelectMany(f => f.Cards).SelectMany(Catalog.PluginsOf))
                 Assert.True(entry.Needs.Contains(name, StringComparer.OrdinalIgnoreCase), $"{entry.File}: index.json should list {name} under Needs");
         }

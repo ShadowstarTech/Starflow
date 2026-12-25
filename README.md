@@ -217,7 +217,7 @@ Templates and imports come in switched off. Import AndThen and StatusShift rules
 
 **Copy Code** makes one short `SF1.` line for a post or message; paste it into **Import** to bring the flow in. Webhook URLs and paths to your sound files are left out of codes.
 
-Flows shared by Shadowstar.tech and other players are in [flows](flows). In game, **Templates → Shared Flows from GitHub...** lists them under headings, with a search; pick one to preview it, then **Add**. Starflow reads that list from GitHub only when you open it. Read a flow through before turning it on.
+Flows shared by Shadowstar.tech and other players are in [flows](flows). In game, **Templates → Shared Flows from GitHub...** lists them under headings, with a search; pick one to preview it, then **Add**. Starflow reads that list from GitHub when you open it, and once after the game starts if you have flows from there, to tell you when one has a newer version. You can turn that off in Settings. Right-click a folder in your own list to copy or publish every flow in it at once. Read a flow through before turning it on.
 
 **Share yours:** open a flow and press **Publish**. Give it a name and the idea behind it, look over what goes out, and send it. No account needed. Only settings go out: names, addresses, and other private details are left out. Someone looks at it first, then it shows in the list for everyone.
 

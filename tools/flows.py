@@ -5,13 +5,15 @@
   python tools/flows.py table         rebuild the tables from index.json (--check only compares)
 
 FILE is one row from the Publish form as JSON: name, about, credit, and code.
-Each shared flow is one line in its own .txt file: the same SF1. code Starflow copies and imports.
+Each listing is one line in its own .txt file: the same SF1. code Starflow copies and imports. It holds one flow, or every
+flow in a folder.
 A code is short, not secret. Anyone can unpack it, so nothing private belongs in one.
 """
 from __future__ import annotations
 
 import base64
 import gzip
+import hashlib
 import io
 import json
 import re
@@ -37,7 +39,7 @@ NEEDS = {
 }
 
 
-def unpack(code: str) -> dict:
+def unpack(code: str) -> list[dict]:
     code = code.strip()
     if not code.startswith("SF1."):
         raise SystemExit("Not a Starflow share code.")
@@ -46,32 +48,40 @@ def unpack(code: str) -> dict:
         text = gz.read(UNPACKED_MAX + 1)
     if len(text) > UNPACKED_MAX:
         raise SystemExit("Too big.")
-    flow = json.loads(text)
-    if not isinstance(flow, dict) or not flow.get("Cards"):
-        raise SystemExit("Not one flow with cards.")
-    return flow
+    flows = json.loads(text)
+    flows = flows if isinstance(flows, list) else [flows]
+    if not flows or not all(isinstance(flow, dict) and flow.get("Cards") for flow in flows):
+        raise SystemExit("Not flows with cards.")
+    return flows
 
 
-def pack(flow: dict) -> str:
-    raw = json.dumps(flow, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+def pack(flows: dict | list[dict]) -> str:
+    if isinstance(flows, list) and len(flows) == 1:
+        flows = flows[0]
+    raw = json.dumps(flows, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return "SF1." + base64.urlsafe_b64encode(gzip.compress(raw, 9, mtime=0)).decode().rstrip("=")
 
 
-def same(a: dict, b: dict) -> bool:
-    """Whether two flows do the same thing, whatever they are called."""
+def mark(code: str) -> str:
+    """Changes when the file does. SharedIndex.cs works it out the same way."""
+    return hashlib.sha256(code.strip().encode("utf-8")).hexdigest()[:10]
+
+
+def same(a: list[dict], b: list[dict]) -> bool:
+    """Whether two listings do the same thing, whatever they are called."""
     def bare(flow: dict) -> list:
         return [{k: v for k, v in card.items() if k not in ("Id", "Note")} for card in flow["Cards"]]
-    return bare(a) == bare(b)
+    return [bare(f) for f in a] == [bare(f) for f in b]
 
 
-def load(path: str) -> tuple[dict, dict]:
+def load(path: str) -> tuple[dict, list[dict]]:
     sent = json.loads(Path(path).read_text(encoding="utf-8"))
     return sent, unpack(sent["code"])
 
 
-def needs(flow: dict) -> list[str]:
+def needs(flows: dict | list[dict]) -> list[str]:
     found = []
-    for card in flow["Cards"]:
+    for card in (c for flow in (flows if isinstance(flows, list) else [flows]) for c in flow["Cards"]):
         kind, value, option = card["Type"], (card.get("Value") or "").strip(), card.get("Option") or ""
         if kind in NEEDS:
             name = NEEDS[kind]
@@ -118,6 +128,8 @@ def look(flow: dict) -> list[str]:
             notes.append(f"{where} other people can set this off, or it names someone: {text.strip()!r}")
         elif kind == "answer":
             notes.append(f"{where} answers for the player: {text.strip()!r}")
+        elif kind == "flow-set":
+            notes.append(f"{where} turns a flow or folder {'on' if card.get('Flag', True) else 'off'}")
         elif kind in ("notice", "speak", "search-comment", "toast", "banner", "save-value", "title") and value:
             notes.append(f"{where} typed text: {value!r}")
         if card.get("Note"):
@@ -130,21 +142,28 @@ def look(flow: dict) -> list[str]:
 
 
 def show(path: str) -> int:
-    sent, flow = load(path)
-    print(f"{sent['name']}\n  {sent['about']}\n  by {sent.get('credit') or '(no name)'}   needs: {', '.join(needs(flow)) or 'nothing'}")
+    sent, flows = load(path)
+    print(f"{sent['name']}\n  {sent['about']}\n  by {sent.get('credit') or '(no name)'}   needs: {', '.join(needs(flows)) or 'nothing'}")
+    for entry in read_index():
+        if same(flows, unpack((FOLDER / entry["File"]).read_text(encoding="utf-8"))):
+            print(f"Already shared as {entry['Name']}.")
+    for flow in flows:
+        if len(flows) > 1:
+            print(f"\n{flow.get('Folder') or ''}/{flow['Name']}  {flow.get('Notes') or ''}")
+        show_one(flow)
+    return 0
+
+
+def show_one(flow: dict) -> None:
     print(f"  mode {flow.get('Mode')}, on stop {flow.get('OnStop')}, priority {flow.get('Priority', 0)}, ignores quiet: {flow.get('IgnoreQuiet', False)}")
     for section in SECTIONS:
         for card in (c for c in flow["Cards"] if c["Section"] == section):
             kept = {k: v for k, v in card.items() if v not in ("", None, False, 0) and k not in ("Id", "Section", "Type") and (k, v) not in (("Repeat", 1), ("Flag", True))}
             print(f"  {section:<6} {card['Type']:<20} {json.dumps(kept, ensure_ascii=False)}")
-    for entry in read_index():
-        if same(flow, unpack((FOLDER / entry["File"]).read_text(encoding="utf-8"))):
-            print(f"Already shared as {entry['Name']}.")
     notes = look(flow)
     print("Look at:" if notes else "Nothing stands out.")
     for note in notes:
         print("  - " + note)
-    return 0
 
 
 def read_index() -> list[dict]:
@@ -161,6 +180,12 @@ def read_index() -> list[dict]:
 
 
 def write_index(entries: list[dict]) -> None:
+    for entry in entries:
+        code = (FOLDER / entry["File"]).read_text(encoding="utf-8")
+        entry.pop("Flows", None)
+        entry["Mark"] = mark(code)
+        if (count := len(unpack(code))) > 1:
+            entry["Flows"] = count
     rows = ",\n".join("  { " + ", ".join(f"{json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in e.items()) + " }" for e in entries)
     (FOLDER / "index.json").write_text(f"[\n{rows}\n]\n", encoding="utf-8", newline="\n")
 
@@ -180,7 +205,8 @@ def table(check: bool = False) -> int:
             continue
         rows += ["", f"### {group}", "", "| Flow | What it does | Needs | By |", "|:--|:--|:--|:--|"]
         for e in inside:
-            rows.append(f"| [{safe(e['Name'])}]({e['File']}) | {safe(e.get('Description', ''))} | {safe(', '.join(e.get('Needs') or []))} | {safe(e.get('Author', ''))} |")
+            count = f" ({e['Flows']} flows)" if e.get("Flows", 1) > 1 else ""
+            rows.append(f"| [{safe(e['Name'])}]({e['File']}){count} | {safe(e.get('Description', ''))} | {safe(', '.join(e.get('Needs') or []))} | {safe(e.get('Author', ''))} |")
     rows.append("")
     path = FOLDER / "README.md"
     before = path.read_text(encoding="utf-8")
@@ -202,7 +228,7 @@ def table(check: bool = False) -> int:
 def add(path: str, group: str = GROUPS[-1]) -> int:
     if group not in GROUPS:
         raise SystemExit(f"Pick one of: {', '.join(GROUPS)}.")
-    sent, flow = load(path)
+    sent, flows = load(path)
     entries = read_index()
     plain = unicodedata.normalize("NFKD", sent["name"]).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:50].strip("-") or "flow"
@@ -211,9 +237,13 @@ def add(path: str, group: str = GROUPS[-1]) -> int:
     while name in taken:
         name, n = f"{slug}-{n}.txt", n + 1
 
-    flow.update(Id=uuid.uuid4().hex, Name=sent["name"], Notes=sent["about"], Folder="", Enabled=False)
-    (FOLDER / name).write_text(pack(flow) + "\n", encoding="utf-8", newline="\n")
-    entries.append({"File": name, "Name": sent["name"], "Description": sent["about"], "Needs": needs(flow), "Author": sent.get("credit") or "A player", "Group": group})
+    # The ids inside a folder stay, since its cards can point at each other.
+    if len(flows) == 1:
+        flows[0].update(Id=uuid.uuid4().hex, Name=sent["name"], Notes=sent["about"], Folder="")
+    for flow in flows:
+        flow["Enabled"] = False
+    (FOLDER / name).write_text(pack(flows) + "\n", encoding="utf-8", newline="\n")
+    entries.append({"File": name, "Name": sent["name"], "Description": sent["about"], "Needs": needs(flows), "Author": sent.get("credit") or "A player", "Group": group})
     write_index(entries)
     print(f"Added flows/{name}")
     table()

@@ -13,6 +13,7 @@ public static class PublishForm
     public const int AboutMax = 200;
     public const int CreditMax = 30;
     private const int CardsMax = 80;
+    private const int FlowsMax = 25;
     private const int TypedMax = 160;
     private const int CodeMax = 40_000;
     private const string TextNote = "Write your own text";
@@ -20,29 +21,52 @@ public static class PublishForm
     // Text someone typed on a card. Why is set when it can't go out, even ticked.
     public sealed record Typed(string CardId, string Kind, string Text, string Why);
 
-    public sealed record Draft(FlowItem Flow, List<string> LeftOut, List<Typed> Typed);
+    // One flow, or every flow in a folder.
+    public sealed record Draft(List<FlowItem> Flows, string Name, string About, List<string> LeftOut, List<Typed> Typed)
+    {
+        public FlowItem Flow => Flows[0];
+    }
 
     // people: player names Starflow knows of, yours first of all. keep: ids of the cards whose text you ticked.
     public static Draft? Make(FlowItem flow, string name, string about, IEnumerable<string> people, ICollection<string> keep)
     {
         if (!Share.TryRead(Share.One(flow), out var copies, out _)) return null;
-        var names = Names(people);
-        var draft = new Draft(copies[0], [], []);
-        var copy = draft.Flow;
-        copy.Id = Guid.NewGuid().ToString("N");
+        var copy = copies[0];
         copy.Name = name.Trim();
         copy.Notes = about.Trim();
         copy.Folder = string.Empty;
-        copy.Enabled = false;
-        foreach (var card in copy.Cards)
+        return Finish(copies, string.Empty, name, about, people, keep);
+    }
+
+    // Every flow in a folder. The flows keep their own names, and the folder takes the one you publish it under.
+    public static Draft? MakeFolder(IReadOnlyList<FlowItem> flows, string folder, string name, string about, IEnumerable<string> people, ICollection<string> keep)
+    {
+        var copies = FlowSwitch.Bundle(flows, folder, name.Trim().Length == 0 ? null : name);
+        foreach (var copy in copies)
         {
-            Clean(card, names, keep, draft);
-            card.Id = Guid.NewGuid().ToString("N");
+            copy.Name = copy.Name.Trim();
+            copy.Notes = string.Empty;
         }
+        return copies.Count == 0 ? null : Finish(copies, Folders.Clean(copies[0].FolderKey.Split('/')[0]), name, about, people, keep);
+    }
+
+    private static Draft Finish(List<FlowItem> copies, string root, string name, string about, IEnumerable<string> people, ICollection<string> keep)
+    {
+        var names = Names(people);
+        var ids = copies.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        var draft = new Draft(copies, name.Trim(), about.Trim(), [], []);
+        foreach (var copy in copies)
+        {
+            copy.Enabled = false;
+            copy.SharedFrom = copy.SharedMark = null;
+            foreach (var card in copy.Cards) Clean(card, names, keep, draft, FlowSwitch.Within(card, ids, root));
+        }
+        FlowSwitch.Renew(copies);
         return draft;
     }
 
-    private static void Clean(Card card, List<string> names, ICollection<string> keep, Draft draft)
+    // together: the card points at flows that go out with it.
+    private static void Clean(Card card, List<string> names, ICollection<string> keep, Draft draft, bool together)
     {
         card.Note = string.Empty;
         SavedLists.Untie(card);
@@ -55,6 +79,8 @@ public static class PublishForm
             card.Note = note;
         }
 
+        // Nothing on it but which flows of the same folder it means.
+        if (together) return;
         if (RandomPick.Each(card).Prepend(card).Select(c => CardTable.Find(c.Type)?.Yours?.Invoke(c)).FirstOrDefault(y => y is not null) is { } yours)
         {
             Drop("Pick your own " + yours);
@@ -148,29 +174,44 @@ public static class PublishForm
     public static List<string> Stops(Draft draft, string credit, IEnumerable<string> people)
     {
         var list = new List<string>();
-        var flow = draft.Flow;
         var names = Names(people);
-        if (flow.Name.Length < 3) list.Add("Give it a name.");
-        if (flow.Notes.Length < 3) list.Add("Say what it does in a line.");
-        string[] texts = [flow.Name, flow.Notes, credit];
+        if (draft.Name.Length < 3) list.Add("Give it a name.");
+        if (draft.About.Length < 3) list.Add("Say what it does in a line.");
+        string[] texts = [draft.Name, draft.About, credit];
         if (texts.Any(IsLink)) list.Add("Leave links out of the name, description, and credit.");
         if (texts.Any(t => t.Contains('@') || Knows(t, names))) list.Add("Leave player names out of the name, description, and credit.");
         else if (FullName.IsMatch(credit)) list.Add("Use a nickname for the credit, not a character's name.");
-        if (!flow.Cards.Any(c => c.Section == Section.Do)) list.Add("It needs a Do card.");
-        else if (!flow.Cards.Any(c => c.Section == Section.Do && (!c.Off || c.Note != TextNote))) list.Add("Nothing is left for it to do. Tick the text it needs.");
-        if (flow.Cards.Count > CardsMax) list.Add($"Keep it to {CardsMax} cards.");
-        list.AddRange(Catalog.Missing(flow).Select(m => m + "."));
-        if (list.Count == 0 && Share.Code([flow], out _).Length > CodeMax) list.Add("It is too big to publish.");
+        var several = draft.Flows.Count > 1;
+        foreach (var flow in draft.Flows)
+        {
+            var head = several ? flow.Name + ": " : string.Empty;
+            // Names of flows and folders inside it go out too.
+            if (several && (flow.Name.Length > NameMax || new[] { flow.Name, flow.FolderKey }.Any(t => IsLink(t) || t.Contains('@') || Knows(t, names))))
+                list.Add($"{Short(flow.Name)}: rename it first. Leave player names and links out.");
+            if (!flow.Cards.Any(c => c.Section == Section.Do)) list.Add(head + "It needs a Do card.");
+            else if (!flow.Cards.Any(c => c.Section == Section.Do && (!c.Off || c.Note != TextNote))) list.Add(head + "Nothing is left for it to do. Tick the text it needs.");
+            if (flow.Cards.Count > CardsMax) list.Add($"{head}Keep it to {CardsMax} cards.");
+            list.AddRange(Catalog.Missing(flow).Where(m => !Points(flow, m)).Select(m => $"{head}{m}."));
+        }
+        if (draft.Flows.Count > FlowsMax) list.Add($"Keep it to {FlowsMax} flows.");
+        if (list.Count == 0 && Share.Code(draft.Flows, out _).Length > CodeMax) list.Add("It is too big to publish.");
         return list;
     }
 
+    // The copies are not in your list, so a card that points at one of them only looks as if it had nothing to point at.
+    private static bool Points(FlowItem flow, string missing) =>
+        missing.EndsWith("flow that is still in your list", StringComparison.Ordinal) && flow.Cards.Any(c => FlowSwitch.Targets(c).Any());
+
+    private static string Short(string text) => text.Length <= 40 ? text : text[..37] + "...";
+
     // Private details in a flow that is about to join the shared list. The tests hold every shared flow to this.
-    public static List<string> Private(FlowItem flow)
+    public static List<string> Private(params IReadOnlyList<FlowItem> flows)
     {
-        var all = flow.Cards.Select(c => c.Id).ToList();
-        if (Make(flow, flow.Name, flow.Notes, [], all) is not { } draft) return ["can't be read"];
+        var all = flows.SelectMany(f => f.Cards).Select(c => c.Id).ToList();
+        var draft = flows.Count == 1 ? Make(flows[0], flows[0].Name, flows[0].Notes, [], all) : MakeFolder(flows, flows[0].FolderKey.Split('/')[0], string.Empty, string.Empty, [], all);
+        if (draft is null) return ["can't be read"];
         return [.. draft.LeftOut, .. draft.Typed.Where(t => t.Why.Length > 0).Select(t => $"{t.Text}: {t.Why}"),
-            .. flow.Cards.Select(c => c.Note ?? string.Empty).Append(flow.Notes ?? string.Empty).Where(n => n.Contains('@') || IsLink(n))];
+            .. flows.SelectMany(f => f.Cards.Select(c => c.Note ?? string.Empty).Append(f.Notes ?? string.Empty)).Where(n => n.Contains('@') || IsLink(n))];
     }
 
     // The form sends you on to a thank-you page at the same address. A closed form or a sign-in page is somewhere else.

@@ -139,6 +139,19 @@ public sealed partial class MainWindow
         }
         if (Folders.Parent(folder).Length > 0 && ImGui.Selectable("Move to Top Level"))
             Repath(cfg, folder, Folders.Leaf(folder));
+        if (cfg.Flows.Exists(f => Folders.Under(f.FolderKey, folder)))
+        {
+            ImGui.Separator();
+            if (ImGui.Selectable("Copy Folder as a Code"))
+            {
+                var bundle = FlowSwitch.Bundle(cfg.Flows, folder);
+                ImGui.SetClipboardText(Share.Code(bundle, out var blanked));
+                Plugin.Notify($"Copied {bundle.Count} flow{(bundle.Count == 1 ? string.Empty : "s")} as one code." + (blanked > 0 ? $" {blanked} private link{(blanked == 1 ? " or file was" : "s or files were")} left out." : string.Empty));
+            }
+            Tip("One line with every flow in this folder. Paste it into Import to bring them all in.");
+            if (ImGui.Selectable("Publish Folder...")) OpenPublishFolder(folder);
+            Tip("Share these flows with everyone, as one listing. You see what goes out first.");
+        }
         ImGui.Separator();
         if (ImGui.Selectable("Remove Folder (Flows Move Up a Level)"))
         {
@@ -181,6 +194,7 @@ public sealed partial class MainWindow
             : asking ? "  · prompt"
             : engine.IsHeld(flow.Id) ? "  · held"
             : string.Empty;
+        if (SharedIndex.Newer(SharedFlows.Entries, flow) is not null) tail += "  · update";
         var priority = flow.Priority != 0 ? $"  [{flow.Priority}]" : string.Empty;
         if (on) ImGui.PushStyleColor(ImGuiCol.Text, Teal);
         if (ImGui.Selectable($"{flow.Name}{priority}{tail}##{flow.Id}", flow.Id == selectedId))

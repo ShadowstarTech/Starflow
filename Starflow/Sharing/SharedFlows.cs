@@ -5,13 +5,15 @@ using System.Threading.Tasks;
 
 namespace Starflow;
 
-// The flows folder in Starflow's GitHub repo. Read only when you open Shared flows or press Refresh.
+// The flows folder in Starflow's GitHub repo. Read when you open Shared Flows or press Refresh, and once after the game starts
+// when you have a flow from there, to see whether it has a newer version.
 // index.json lists each file with a name and a short description; a file is fetched when you pick it.
 public static class SharedFlows
 {
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(10) };
     private static readonly object Gate = new();
     private static readonly Dictionary<string, List<FlowItem>> Files = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, string> Marks = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, string> FileErrors = new(StringComparer.OrdinalIgnoreCase);
 
     public static List<SharedIndex.Entry> Entries { get; private set; } = [];
@@ -56,6 +58,22 @@ public static class SharedFlows
         });
     }
 
+    // Once for each time Starflow loads, and only with something to look for.
+    public static void LookForNewer(Configuration cfg)
+    {
+        if (looked || !cfg.LookForNewer || !cfg.Flows.Exists(f => f.SharedFrom is { Length: > 0 })) return;
+        looked = true;
+        Refresh(false);
+    }
+
+    private static bool looked;
+
+    // The mark of a file as it was fetched.
+    public static string MarkOf(SharedIndex.Entry entry)
+    {
+        lock (Gate) return Marks.TryGetValue(entry.File, out var mark) ? mark : entry.Mark;
+    }
+
     // The flows in one file, once fetched. Null while loading or not asked for yet.
     public static List<FlowItem>? FlowsIn(SharedIndex.Entry entry)
     {
@@ -77,7 +95,11 @@ public static class SharedFlows
             {
                 var text = await Client.GetStringAsync(entry.Url).ConfigureAwait(false);
                 if (!Share.TryRead(text, out var flows, out var error)) throw new InvalidOperationException(error);
-                lock (Gate) Files[entry.File] = flows;
+                lock (Gate)
+                {
+                    Files[entry.File] = flows;
+                    Marks[entry.File] = SharedIndex.Mark(text);
+                }
             }
             catch (Exception ex)
             {

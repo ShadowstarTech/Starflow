@@ -69,9 +69,26 @@ public sealed partial class MainWindow
             if (!picked) SharedFlows.Fetch(entry);
         }
         if (entry.Description.Length > 0) Ui.Wrapped(Ui.Grey, entry.Description);
+        if (entry.Flows > 1) ImGui.TextDisabled($"{entry.Flows} flows in a folder");
+        var old = cfg.Flows.Find(f => SharedIndex.Newer([entry], f) is not null);
+        if (old is not null) ImGui.TextColored(Amber, "You have an older version.");
         if (entry.Needs.Count > 0) ImGui.TextDisabled("Needs: " + string.Join(", ", entry.Needs));
         if (picked) DrawSharedPick(cfg, entry);
         ImGui.Spacing();
+    }
+
+    // On a flow you added, when the shared one has changed since.
+    private void DrawNewer(Configuration cfg, FlowItem flow, SharedIndex.Entry newer)
+    {
+        Ui.Wrapped(Amber, "Shared Flows has a newer version of this one.");
+        if (ImGui.SmallButton("See It"))
+        {
+            OpenShared();
+            (sharedSearch, sharedPick) = (newer.Name, newer.File);
+            SharedFlows.Fetch(newer);
+        }
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Skip This Version")) { flow.SharedMark = newer.Mark; cfg.Save(); }
     }
 
     private void DrawSharedPick(Configuration cfg, SharedIndex.Entry entry)
@@ -132,6 +149,7 @@ public sealed partial class MainWindow
                 foreach (var flow in copies)
                 {
                     flow.Enabled = false;
+                    (flow.SharedFrom, flow.SharedMark) = (entry.File, SharedFlows.MarkOf(entry));
                     cfg.Flows.Add(flow);
                     last = flow.Id;
                 }
@@ -146,6 +164,19 @@ public sealed partial class MainWindow
             }
         }
         ImGui.SameLine();
+        if (flows.Count == 1 && cfg.Flows.Find(f => f.SharedFrom == entry.File && f.SharedMark != SharedFlows.MarkOf(entry)) is { } mine)
+        {
+            if (ImGui.Button("Update Mine##shared"))
+            {
+                plugin.Engine.Forget(mine);
+                SharedIndex.Update(mine, flows[0], SharedFlows.MarkOf(entry));
+                cfg.Save();
+                OpenFlow(mine.Id);
+                sharedMessage = "Updated. It is off, so you can look it over first.";
+            }
+            Ui.Tip("Replaces the cards on the one you have, along with anything you filled in. Undo brings the old ones back.");
+            ImGui.SameLine();
+        }
         if (ImGui.Button("Open on GitHub##shared")) Util.OpenLink(entry.PageUrl);
         if (sharedMessage.Length > 0) ImGui.TextDisabled(sharedMessage);
         ImGui.Unindent();

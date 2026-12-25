@@ -33,6 +33,9 @@ public sealed class ConfigWindow : Window
         if (ImGui.Checkbox("Open the Window When the Plugin Loads", ref open)) { cfg.OpenUiOnLoad = open; changed = true; }
         var wrap = cfg.WrapColumns;
         if (ImGui.Checkbox("Wrap Column Contents to Fit", ref wrap)) { cfg.WrapColumns = wrap; changed = true; }
+        var newer = cfg.LookForNewer;
+        if (ImGui.Checkbox("Look for Newer Shared Flows", ref newer)) { cfg.LookForNewer = newer; changed = true; }
+        Ui.Tip("Reads the list on GitHub once after the game starts, if you have flows from there. Nothing changes until you say so.");
         ImGui.TextDisabled(wrap ? "Narrow columns wrap and squeeze their contents." : "Narrow columns keep one line and scroll sideways.");
         changed |= Flag("Remember On and Off per Character", cfg.PerCharacterOnOff, v => cfg.PerCharacterOnOff = v);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Each character keeps its own flows switched on.");

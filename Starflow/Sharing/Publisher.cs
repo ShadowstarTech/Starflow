@@ -30,7 +30,7 @@ public static class Publisher
         Message = string.Empty;
     }
 
-    public static void Send(FlowItem flow, string credit)
+    public static void Send(PublishForm.Draft draft, string credit)
     {
         if (Sending || !IsOpen) return;
         Sending = true;
@@ -38,10 +38,10 @@ public static class Publisher
         Message = string.Empty;
         var answers = new Dictionary<string, string>
         {
-            [NameEntry] = flow.Name,
-            [AboutEntry] = flow.Notes,
+            [NameEntry] = draft.Name,
+            [AboutEntry] = draft.About,
             [CreditEntry] = credit.Trim(),
-            [CodeEntry] = Share.Code([flow], out _),
+            [CodeEntry] = Share.Code(draft.Flows, out _),
         };
         _ = Task.Run(async () =>
         {
