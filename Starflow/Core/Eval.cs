@@ -16,6 +16,8 @@ public static class Eval
     public static Func<bool> EmotesWatched { get; set; } = () => false;
     // A zone's name by its number, or blank.
     public static Func<uint, string> ZoneName { get; set; } = _ => string.Empty;
+    // The same for a duty.
+    public static Func<uint, string> DutyName { get; set; } = _ => string.Empty;
 
     public static bool CardMatches(Card card, World world)
     {
@@ -161,11 +163,43 @@ public static class Eval
     internal static bool Windows(World world, Card card, string value) =>
         card.All && Words(value) is { Length: > 1 } words ? words.All(w => WindowTable.Open(world.Windows, w)) : WindowTable.Open(world.Windows, value);
 
-    internal static bool Duty(World world, string value)
+    // Tank, or Melee DPS for one kind of DPS.
+    internal static bool Role(World world, string value) => AnyWord(world.Role, value) || (world.RoleType.Length > 0 && AnyWord(world.RoleType, value));
+
+    // One of these is enough: a kind (dungeon), part of a name, or =123 for a duty picked from the list.
+    internal static bool Duty(World world, string value) => ValueList.Parts(value).Exists(part => InDuty(world, part));
+
+    // A picked duty's name, for the card. Kinds are spelled out.
+    internal static string DutyLabel(string part)
     {
-        var text = value.ToLowerInvariant();
+        if (Catalog.DutyKinds.FirstOrDefault(k => k.Key.Equals(part, StringComparison.OrdinalIgnoreCase)) is { } kind) return kind.Label;
+        if (!part.StartsWith('=')) return part;
+        var name = part[1..].Trim();
+        if (!uint.TryParse(name, out var id)) return name;
+        return DutyName(id) is { Length: > 0 } known ? CardTable.Capital(known) : $"Duty {id}";
+    }
+
+    // The number covers other game languages. The name covers duties the game has more than one copy of.
+    internal static bool DutyNamed(string name, string value, uint here = 0)
+    {
+        if (Match.IsRegex(value, out _)) return Match.AnyTerm(name, value);
+        return ValueList.Parts(value).Exists(part =>
+        {
+            if (!part.StartsWith('=')) return name.Contains(part, StringComparison.OrdinalIgnoreCase);
+            var want = part[1..].Trim();
+            if (uint.TryParse(want, out var id))
+            {
+                if (here > 0 && id == here) return true;
+                want = DutyName(id);
+            }
+            return want.Length > 0 && want.Equals(name, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    private static bool InDuty(World world, string value)
+    {
         var inDuty = world.Has("InDuty");
-        return text switch
+        return value.ToLowerInvariant() switch
         {
             "in" or "yes" or "true" or "solid" => inDuty,
             "out" or "no" or "false" or "none" => !inDuty,
@@ -178,7 +212,7 @@ public static class Eval
             "pvp" => world.Has("PvP"),
             "deep" => world.Has("DeepDungeon"),
             "field" => world.Places.Contains("Field"),
-            _ => inDuty && (world.Places.Contains(value) || Match.AnyTerm(world.TerritoryName, value) || Match.AnyTerm(world.DutyName, value)),
+            _ => inDuty && (world.Places.Contains(value) || DutyNamed(world.TerritoryName, value) || DutyNamed(world.DutyName, value, world.DutyId)),
         };
     }
 
@@ -318,7 +352,7 @@ public static class Eval
         return world.Happened.Where(m => m.Kind == kind && m.AgeSec <= window
             && (any || sorts.Any(s => s.Equals(m.What, StringComparison.OrdinalIgnoreCase)))
             && (names.Length == 0 || Sender(m.Who, names))
-            && (place.Length == 0 || Match.AnyTerm(m.Who, place))).MinBy(m => m.AgeSec);
+            && (place.Length == 0 || DutyNamed(m.Who, place))).MinBy(m => m.AgeSec);
     }
 
     internal static int CommendsWithin(World world, int seconds) =>
@@ -365,7 +399,8 @@ public static class Eval
     {
         if (Match.IsRegex(spec, out _)) return Match.AnyTerm(who, spec);
         var name = who.Split('@')[0].Trim();
-        return Words(spec).Any(w => w.Split('@')[0].Trim().Equals(name, StringComparison.OrdinalIgnoreCase));
+        // An invite with no name on it is from nobody on the list.
+        return name.Length > 0 && Words(spec).Any(w => w.TrimStart('=').Split('@')[0].Trim().Equals(name, StringComparison.OrdinalIgnoreCase));
     }
 
     internal static bool Target(World world, string value)

@@ -185,7 +185,7 @@ public static class Match
     // Like AnyTerm, for lists picked from the game's own names: "=Mist" is Mist and nothing longer.
     public static bool AnyOf(string have, string spec) => IsRegex(spec, out _) ? AnyTerm(have, spec)
         : ValueList.Parts(spec).Exists(part => part.StartsWith('=')
-            ? part[1..].Trim().Equals(have, StringComparison.OrdinalIgnoreCase)
+            ? !string.IsNullOrEmpty(have) && part[1..].Trim().Equals(have, StringComparison.OrdinalIgnoreCase)
             : (have ?? string.Empty).Contains(part, StringComparison.OrdinalIgnoreCase));
 
     public static bool AnyName(System.Collections.Generic.IEnumerable<string> names, string spec)
@@ -205,7 +205,9 @@ public static class Match
         {
             foreach (var part in parts)
             {
-                if (name.Equals(part, StringComparison.OrdinalIgnoreCase)) return true;
+                // "=Ann Ash" is picked from a list, so Ann Ashford doesn't count.
+                if (name.Equals(part.TrimStart('=').Trim(), StringComparison.OrdinalIgnoreCase)) return true;
+                if (part.StartsWith('=')) continue;
                 if (part.Length >= 3 && name.Contains(part, StringComparison.OrdinalIgnoreCase)) return true;
             }
         }

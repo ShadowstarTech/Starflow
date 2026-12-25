@@ -44,7 +44,7 @@ public static class Share
             foreach (var card in copy[0].Cards)
             {
                 // The values are on the card. The list they came from is yours.
-                card.ListId = string.Empty;
+                SavedLists.Untie(card);
                 if (!RandomPick.Can(card)) card.More = [];
                 if (!Sounds.HasPath(card) && (card.Type != CardType.Webhook || string.IsNullOrWhiteSpace(card.Value))) continue;
                 card.Value = string.Empty;

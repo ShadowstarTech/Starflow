@@ -18,19 +18,19 @@ public sealed partial class MainWindow
     private readonly Dictionary<string, string> tested = new(StringComparer.Ordinal);
 
     // Every change to a card's list goes through here, so a saved list and its other cards follow.
-    private static void PutList(Configuration cfg, Card card, List<string> values)
+    private static void PutList(Configuration cfg, Card card, List<string> values, ListField at = ListField.Value)
     {
-        SavedLists.Put(card, values);
-        SavedLists.Changed(cfg.Lists, cfg.Flows, card);
+        SavedLists.Put(card, values, at);
+        SavedLists.Changed(cfg.Lists, cfg.Flows, card, at);
         cfg.Save();
     }
 
-    private void SavedListRow(Configuration cfg, Card card)
+    private void SavedListRow(Configuration cfg, Card card, ListField at = ListField.Value)
     {
-        var kind = SavedLists.Kind(card);
+        var kind = SavedLists.Kind(card, at);
         if (kind.Length == 0) return;
         var lists = cfg.Lists.Where(l => l.Kind == kind).OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        var used = SavedLists.Find(cfg.Lists, card);
+        var used = SavedLists.Find(cfg.Lists, card, at);
         if (lists.Count > 0)
         {
             string[] names = ["None", .. lists.Select(l => l.Name)];
@@ -38,16 +38,16 @@ public sealed partial class MainWindow
             ImGui.SetNextItemWidth(160);
             if (Ui.Combo("Saved List", ref index, names, names.Length))
             {
-                if (index == 0) card.ListId = string.Empty;
-                else SavedLists.Use(card, lists[index - 1]);
+                if (index == 0) SavedLists.Tie(card, at, string.Empty);
+                else SavedLists.Use(card, lists[index - 1], at);
                 cfg.Save();
-                used = SavedLists.Find(cfg.Lists, card);
+                used = SavedLists.Find(cfg.Lists, card, at);
             }
             Ui.Tip("Uses a list you saved, in place of what is on this card. None keeps what is here, on this card only.");
         }
 
         var label = used is null ? "Save as List..." : "Edit List...";
-        if (used is null && SavedLists.Get(card).Count == 0) return;
+        if (used is null && SavedLists.Get(card, at).Count == 0) return;
         if (lists.Count > 0) Ui.Next(Ui.ButtonWidth(label));
         if (ImGui.Button(label))
         {
@@ -59,11 +59,11 @@ public sealed partial class MainWindow
         {
             if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
             ImGui.SetNextItemWidth(220);
-            var enter = ImGui.InputTextWithHint("##listName", "Example: Cozy Zones", ref listName, SavedLists.NameMax, ImGuiInputTextFlags.EnterReturnsTrue);
+            var enter = ImGui.InputTextWithHint("##listName", kind == SavedLists.Players ? "Example: My Regulars" : "Example: Cozy Zones", ref listName, SavedLists.NameMax, ImGuiInputTextFlags.EnterReturnsTrue);
             ImGui.SameLine();
             if ((ImGui.Button(used is null ? "Save" : "Rename") || enter) && listName.Trim().Length > 0)
             {
-                if (used is null) SavedLists.Save(cfg.Lists, card, listName);
+                if (used is null) SavedLists.Save(cfg.Lists, card, listName, at);
                 else used.Name = SavedLists.Free(cfg.Lists, kind, listName, used.Id);
                 cfg.Save();
                 ImGui.CloseCurrentPopup();
@@ -80,7 +80,7 @@ public sealed partial class MainWindow
             }
             ImGui.EndPopup();
         }
-        if (SavedLists.Find(cfg.Lists, card) is not { } now) return;
+        if (SavedLists.Find(cfg.Lists, card, at) is not { } now) return;
         var uses = SavedLists.Uses(cfg.Flows, now.Id);
         if (uses > 1) ImGui.TextWrapped($"{uses} cards use this list. A change here reaches all of them.");
     }

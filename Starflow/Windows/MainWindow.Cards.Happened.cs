@@ -12,7 +12,7 @@ public sealed partial class MainWindow
         switch (card.Type)
         {
             case CardType.Tell:
-                Who(cfg, card, here.Chat.Where(l => l.Channel == "tell" && !l.Mine).Select(l => l.Sender));
+                Who(cfg, card, here, here.Chat.Where(l => l.Channel == "tell" && !l.Mine).Select(l => l.Sender));
                 MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any message, a word, or /regex/");
                 StaysTrue(cfg, card);
                 ImGui.TextDisabled("{tellsender} and {tellmessage} are the latest one.");
@@ -27,13 +27,14 @@ public sealed partial class MainWindow
                 return true;
             case CardType.Invited:
                 Choice(cfg, "To", HappenedCards.InviteKeys, HappenedCards.InviteNames, v => card.Option = v, card.Option);
-                Who(cfg, card, here.Happened.Where(m => m.Kind == Moments.Invited).Select(m => m.Who));
+                Who(cfg, card, here, here.Happened.Where(m => m.Kind == Moments.Invited).Select(m => m.Who));
                 StaysTrue(cfg, card, 10);
                 ImGui.TextDisabled("{inviter} is who, and {invite} is to what. To accept or decline, add an Answer card to Do.");
                 return true;
             case CardType.Friend:
                 Choice(cfg, "When", HappenedCards.FriendKeys, HappenedCards.FriendNames, v => card.Option = v, card.Option);
-                Who(cfg, card, here.Happened.Where(m => m.Kind == Moments.Friend).Select(m => m.Who));
+                EditPeople(cfg, card, here, "Named", "Nobody picked, so any friend counts.", here.Happened.Where(m => m.Kind == Moments.Friend).Select(m => m.Who),
+                    whole: true, more: Group("Friends", GameWatch.FriendNames));
                 StaysTrue(cfg, card, 10);
                 ImGui.TextWrapped("FC members show right away if the game's login notice is on. Friends show when your friend list refreshes, such as when you open it.");
                 ImGui.TextDisabled("Token {friend} holds who it was.");
@@ -51,8 +52,7 @@ public sealed partial class MainWindow
                     var least = HealthWatch.Least(card);
                     if (ImGui.SliderInt("At Least", ref least, HealthWatch.LeastHit, 100, "%d%% of their HP")) { card.Value = $"{least}%"; cfg.Save(); }
                 }
-                MatchText(cfg, "Names", v => card.Extra = v, card.Extra, "blank for anyone, First Last | Other Name");
-                Pick(cfg, "Around Now", here.Party.Select(u => u.Name).Concat(here.People.OrderBy(p => p.Far).Select(p => p.Name)).Distinct().ToList(), v => card.Extra = AddWord(card.Extra, v));
+                EditPeople(cfg, card, here, "Named", "Nobody picked, so anyone counts.", here.Health.Select(l => l.Who), whole: true);
                 StaysTrue(cfg, card);
                 ImGui.TextDisabled("{who} is their name. A shorter time lets the next one set it off again sooner.");
                 return true;
@@ -68,7 +68,7 @@ public sealed partial class MainWindow
                 return true;
             case CardType.DutyMoment:
                 Choice(cfg, "When", HappenedCards.DutyKeys, HappenedCards.DutyNames, v => card.Option = v, card.Option);
-                MatchText(cfg, "Duty", v => card.Value = v, card.Value, "blank for any, part of a name, or /regex/");
+                EditList(cfg, card, DutySpec(GameData.Duties(), here) with { Blank = "Nothing picked, so any duty counts." });
                 StaysTrue(cfg, card, 10);
                 ImGui.TextDisabled("Token {dutypop} holds the duty's name.");
                 return true;
@@ -78,10 +78,7 @@ public sealed partial class MainWindow
 
     private const string BusyNote = "While you are set to Busy, the game turns tells away before they reach you and tells the sender you are busy, so Starflow has nothing to see. Away and the other statuses let them through.";
 
-    private static void Who(Configuration cfg, Card card, System.Collections.Generic.IEnumerable<string> seen)
-    {
-        MatchText(cfg, "From", v => card.Extra = v, card.Extra, "blank for anyone, Name | Other Name, /regex/");
-        Pick(cfg, "Recent", seen.Where(n => n.Length > 0).Distinct().OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Extra = AddWord(card.Extra, v));
-    }
-
+    // Who a tell, invite, or chat message has to be from.
+    private void Who(Configuration cfg, Card card, World here, System.Collections.Generic.IEnumerable<string> seen) =>
+        EditPeople(cfg, card, here, "From", "Nobody picked, so anyone counts.", seen, whole: true, more: Group("Friends", GameWatch.FriendNames));
 }

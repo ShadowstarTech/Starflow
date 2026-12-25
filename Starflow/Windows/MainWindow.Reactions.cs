@@ -86,11 +86,9 @@ public sealed partial class MainWindow
         }
         if (changed) { card.Option = string.Join('|', ChatChannels.Where(picked.Contains)); cfg.Save(); }
 
-        MatchText(cfg, "From", v => card.Extra = v, card.Extra, "blank for anyone, Name | Other Name, /regex/");
+        Who(cfg, card, here, here.Chat.Where(c => !c.Mine).Select(c => c.Sender));
         if (string.IsNullOrWhiteSpace(card.Extra) && !picked.SetEquals(["echo"]))
             Ui.Wrapped(Red, "No sender set: anyone in those channels can trigger it.");
-        var senders = here.Chat.Where(c => !c.Mine && c.Sender.Length > 0).Select(c => c.Sender).Distinct().OrderBy(n => n).ToList();
-        Pick(cfg, "Recent Senders", senders, v => card.Extra = AddWord(card.Extra, v));
         MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any message, a word, or /regex/");
         StaysTrue(cfg, card, 5);
         var mine = card.Permanent;
@@ -103,13 +101,15 @@ public sealed partial class MainWindow
         if (!EmoteWatch.Available)
             Ui.Wrapped(Amber, "Emotes can't be read right now, usually after a game patch. A Chat card on the Emote channel still works.");
         Choice(cfg, "When", EmoteWhoKeys, EmoteWhoNames, v => card.Option = v, card.Option);
-        MatchText(cfg, "Emotes", v => card.Value = v, card.Value, "blank for any, Dance | hug | /wave");
-        Pick(cfg, "All Emotes", EmoteWatch.Names(), v => card.Value = AddWord(card.Value, v));
+        EditList(cfg, card, new ListSpec("Emotes", GameData.EmoteRows(), "Search: wave, bow, dance...")
+        {
+            Recent = Named([.. here.Emotes.OrderBy(e => e.AgeSec).Select(e => e.Name)]),
+            Typed = "Dance | hug | /wave",
+            Blank = "Nothing picked, so any emote counts.",
+        });
         if (card.Option != "by-me")
         {
-            MatchText(cfg, "From", v => card.Extra = v, card.Extra, "blank for anyone, Name | Other Name");
-            var seen = here.Emotes.Where(e => !e.ByMe && e.Who.Length > 0).Select(e => e.Who).Distinct().OrderBy(n => n).ToList();
-            Pick(cfg, "Recent", seen, v => card.Extra = AddWord(card.Extra, v));
+            Who(cfg, card, here, here.Emotes.Where(e => !e.ByMe).Select(e => e.Who));
             if (string.IsNullOrWhiteSpace(card.Extra))
                 Ui.Wrapped(Amber, "Anyone nearby can set this off with an emote. Use Prompt mode if Do or After does more than notify you.");
         }

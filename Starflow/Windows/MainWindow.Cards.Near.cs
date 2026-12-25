@@ -69,8 +69,7 @@ public sealed partial class MainWindow
         Choice(cfg, "Where", People.CenterKeys, People.CenterNames, v => card.Option = Swap(card.Option, People.CenterKeys, v), center);
         if (center == "name")
         {
-            MatchText(cfg, "Player", v => card.Extra = v, card.Extra, "First Last | Other Name");
-            Pick(cfg, "Around Now", here.People.OrderBy(p => p.Far).Select(p => p.Name).Distinct().ToList(), v => card.Extra = v);
+            EditPeople(cfg, card, here, "Player", "Pick a player, or type a name. With several, the closest one counts.", none: "Nobody Yet");
         }
         Yalms(cfg, card, "Within (Yalms)", center == "tight" ? People.TightUsual : People.RangeUsual, 1, People.RangeMax);
         for (var i = 0; i < People.SkipKeys.Length; i++)
@@ -88,21 +87,25 @@ public sealed partial class MainWindow
     private void EditNearPlayer(Configuration cfg, FlowItem flow, Card card, World here)
     {
         var doing = People.Pick(card.Option, People.DoingKeys);
-        Choice(cfg, "Doing", People.DoingKeys, People.DoingNames, v => { card.Option = Swap(card.Option, People.DoingKeys, v); card.Detail = string.Empty; }, doing);
+        Choice(cfg, "Doing", People.DoingKeys, People.DoingNames, v => { card.Option = Swap(card.Option, People.DoingKeys, v); card.Detail = string.Empty; SavedLists.Tie(card, ListField.Detail, string.Empty); }, doing);
         if (doing == "at-name")
         {
-            MatchText(cfg, "Their Target", v => card.Detail = v, card.Detail, "First Last | Other Name");
-            Pick(cfg, "Players Here", here.People.OrderBy(p => p.Far).Select(p => p.Name).Distinct().ToList(), v => card.Detail = AddWord(card.Detail, v));
+            EditPeople(cfg, card, here, "Their Target", "Pick a player, or type a name.", at: ListField.Detail, none: "Nobody Yet");
         }
         else if (doing is "effect" or "no-effect")
         {
-            MatchText(cfg, "Effect", v => card.Detail = v, card.Detail, "Well Fed | Sprint | /regex/");
-            Pick(cfg, "Effects Around Now", here.People.SelectMany(p => p.Effects ?? []).Distinct().OrderBy(e => e, StringComparer.OrdinalIgnoreCase).ToList(), v => card.Detail = AddWord(card.Detail, v));
+            EditList(cfg, card, new ListSpec("Effects", GameData.Effects(), "Search: weakness, well fed...")
+            {
+                At = ListField.Detail,
+                Here = GameData.Plain(here.People.SelectMany(p => p.Effects ?? [])),
+                HereLabel = "On Someone Around You",
+                Typed = "Well Fed | Sprint | /regex/",
+                Tall = 170,
+            });
         }
         if (People.Asks(card) is not null) ImGui.TextDisabled("Not read in PvP.");
         Choice(cfg, "Who", People.WhoKeys, People.WhoNames, v => card.Option = Swap(card.Option, People.WhoKeys, v), People.Pick(card.Option, People.WhoKeys));
-        MatchText(cfg, "Names", v => card.Extra = v, card.Extra, "blank for anyone, First Last | Other Name");
-        Pick(cfg, "Around Now", here.People.OrderBy(p => p.Far).Select(p => p.Name).Distinct().ToList(), v => card.Extra = AddWord(card.Extra, v));
+        EditPeople(cfg, card, here, "Named", "Nobody picked, so anyone counts.");
         if (!string.IsNullOrWhiteSpace(card.Extra))
         {
             var others = card.Permanent;

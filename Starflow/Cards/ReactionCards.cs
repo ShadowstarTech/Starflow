@@ -86,7 +86,7 @@ internal static class ReactionCards
             Match = Eval.Chat,
             About = (w, c) => Eval.ChatLine(w, c.Option, c.Extra, c.Value.Trim(), c.Number > 0 ? c.Number : 5, c.Permanent) is { Mine: false } line ? line.Sender : null,
             Gap = c => Blank(c.Option) ? "channel" : null,
-            Chip = c => $"Chat {Or(c.Option, "any")}" + From(c.Extra) + (Blank(c.Value) ? string.Empty : $" \"{c.Value.Trim()}\""),
+            Chip = c => $"Chat {Or(c.Option, "any")}" + From(Names(c)) + (Blank(c.Value) ? string.Empty : $" \"{c.Value.Trim()}\""),
             Now = (w, _) => w.LastChat is { } line ? $"last: [{line.Channel}] {line.Sender}: {Clip(line.Text)} ({Timing.Say(Math.Floor(line.AgeSec))} ago)" : "no chat yet",
             Typed = TypedText.Value | TypedText.Names,
         },
@@ -98,7 +98,7 @@ internal static class ReactionCards
             Match = Eval.Emote,
             About = (w, c) => Eval.EmoteLine(w, c, c.Value.Trim()) is { ByMe: false } line ? line.Who : null,
             Chip = c => "Emote " + (c.Option switch { "by-me" => "by You", "near" => "Nearby", _ => "at You" })
-                + (Blank(c.Value) ? string.Empty : $" {c.Value.Trim()}") + (c.Option == "by-me" ? string.Empty : From(c.Extra)),
+                + (Blank(c.Value) ? string.Empty : " " + Names(c, ListField.Value)) + (c.Option == "by-me" ? string.Empty : From(Names(c))),
             Now = (w, _) => w.Emotes.Count == 0 ? (Eval.EmotesWatched() ? "no emotes seen yet" : "emote watching is off")
                 : w.Emotes.OrderBy(e => e.AgeSec).First() is var e ? $"last: {(e.ByMe ? "you" : e.Who)} {e.Name}{(e.OnMe && !e.ByMe ? " on you" : string.Empty)} ({Timing.Say(Math.Floor(e.AgeSec))} ago)" : string.Empty,
             Typed = TypedText.Names,

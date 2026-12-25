@@ -66,9 +66,10 @@ public sealed class HelpWindow : Window
         }
         if (ImGui.BeginTabItem("Matching"))
         {
-            Bullet("Lists", "One card can hold many zones, worlds, jobs, weathers, effects, states, or windows. Tick them, add a whole region with Add All, or use Paste a List. A ticked zone matches its whole name, so Mist is only Mist.");
+            Bullet("Lists", "One card can hold many zones, duties, worlds, jobs, roles, weathers, emotes, effects, states, windows, or players. Tick them, add a whole region with Add All, or use Paste a List. A ticked zone matches its whole name, so Mist is only Mist.");
+            Bullet("Players", "Cards that ask who, such as Tell, Target, and Nearby Player, list the people around you, your party, and recent names. Use + Add Name for anyone else. A ticked player matches the whole name. On cards about who sent, invited, or changed something, a typed name has to be the whole name too.");
             Bullet("Saved Lists", "Save as List gives a list a name, such as Cozy Zones, so other cards of that kind can use it. A change on one card reaches the others. A flow you share takes the values with it, not the list.");
-            Bullet("Any or All", "A list is true when any one of them is. States, effects, and windows can also ask for all of them at once. For none of them, set the card to Not.");
+            Bullet("Any or All", "A list is true when any one of them is. Blank means anyone on the player cards, but a saved list you empty means nobody. States, effects, and windows can also ask for all of them at once. For none of them, set the card to Not.");
             ImGui.Separator();
             Para("Typed text matches in two ways. On cards with a list, it's under Type It Instead.");
             Bullet("Words", "Split on |. Any word that appears in the value matches, without case. Limsa | Gridania matches either city.");

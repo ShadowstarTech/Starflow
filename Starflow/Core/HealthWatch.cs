@@ -87,7 +87,7 @@ public sealed class HealthWatch
     {
         var what = People.Pick(card.Option, WhatKeys);
         var who = People.Pick(card.Option, WhoKeys);
-        var name = !string.IsNullOrWhiteSpace(card.Extra) ? card.Extra.Trim() : People.Name(WhoKeys, WhoNames, who);
+        var name = CardTable.Names(card) is { Length: > 0 } names ? names : People.Name(WhoKeys, WhoNames, who);
         var does = People.Name(WhatKeys, WhatNames, what);
         if (name == "You") does = does.Replace("Goes", "Go").Replace("Gets", "Get").Replace("Takes", "Take");
         return $"{name} {does}" + (what == "hit" ? $" {Least(card)}%+" : string.Empty);

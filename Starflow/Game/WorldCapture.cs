@@ -111,6 +111,7 @@ public sealed partial class World
         var (weatherId, weather) = ReadWeather();
         var (before, next, nextMinutes) = ReadForecast(territory);
         var inDuty = states.Contains("InDuty");
+        var role = RoleOf(job?.Abbreviation.ToString() ?? string.Empty, job?.Role ?? 0);
         var target = Plugin.TargetManager.Target;
         var me = UnitOf(player);
         var hurt = TrackHurt(me, states.Contains("PvP"));
@@ -131,7 +132,9 @@ public sealed partial class World
             JobName = Title(job?.Name.ToString() ?? string.Empty),
             CharacterName = player?.Name.TextValue ?? string.Empty,
             DutyName = inDuty ? territory?.ContentFinderCondition.ValueNullable?.Name.ToString() ?? string.Empty : string.Empty,
-            Role = RoleOf(job?.Abbreviation.ToString() ?? string.Empty, job?.Role ?? 0),
+            DutyId = inDuty ? territory?.ContentFinderCondition.RowId ?? 0 : 0,
+            Role = role,
+            RoleType = Catalog.RoleType(role, job?.Role ?? 0, job?.PrimaryStat ?? 0),
             Level = player?.Level ?? 0,
             PartySize = party <= 0 ? (logged ? 1 : 0) : party,
             Companions = CountCompanions(),

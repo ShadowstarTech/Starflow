@@ -23,23 +23,6 @@ public sealed partial class MainWindow
         if (again) ImGui.TextWrapped("Each roll replaces the one before, so a miss can stop a flow that is on.");
     }
 
-    private static void EditRoles(Configuration cfg, Card card, World here)
-    {
-        var picked = Words(card.Value);
-        var changed = false;
-        for (var i = 0; i < Catalog.Roles.Length; i++)
-        {
-            if (i > 0) Ui.Next(Ui.CheckWidth(Catalog.Roles[i]));
-            var on = picked.Contains(Catalog.Roles[i]);
-            if (!ImGui.Checkbox(Catalog.Roles[i] + "##role", ref on)) continue;
-            if (on) picked.Add(Catalog.Roles[i]); else picked.Remove(Catalog.Roles[i]);
-            changed = true;
-        }
-        if (changed) { card.Value = string.Join('|', Catalog.Roles.Where(picked.Contains)); cfg.Save(); }
-        if (here.Role.Length > 0 && Ui.Current(here.Role, id: "role")) { card.Value = here.Role; cfg.Save(); }
-        ImGui.TextDisabled("True when your role is any of the ticked ones.");
-    }
-
     // One card for party size. A band, or a custom count that may include your chocobo and pet.
     private static void EditParty(Configuration cfg, Card card)
     {

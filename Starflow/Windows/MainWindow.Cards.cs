@@ -177,6 +177,15 @@ public sealed partial class MainWindow
         }
     }
 
+    // Duties by name, for the cards that ask which one.
+    private static ListSpec DutySpec(IReadOnlyList<ListItem> rows, World here) => new("Duties", rows, "Search: aurum vale, extreme, savage...")
+    {
+        Exact = true,
+        Here = !here.Has("InDuty") ? [] : here.DutyId > 0 && GameData.Duties().FirstOrDefault(d => d.Label.Equals(here.DutyName, StringComparison.OrdinalIgnoreCase)) is { } duty ? [duty] : Named(here.TerritoryName),
+        Typed = "Aurum Vale | part of a name | /regex/",
+        Name = Eval.DutyLabel,
+    };
+
     private static string NowText(Card card, World w) =>
         !w.LoggedIn ? w.Line() : CardTable.Find(card.Type)?.Now is { } now ? now(w, card) : NowPlugin(card);
 
@@ -191,17 +200,16 @@ public sealed partial class MainWindow
                 EditList(cfg, card, new ListSpec("Place", GameData.PlaceRows, "Search: town, inn, dungeon...") { Now = i => here.Places.Contains(i.Key) || here.Has(i.Key) });
                 break;
             case CardType.Duty:
-                Combo(cfg, "Kind", Catalog.Duties, v => card.Value = v, card.Value);
-                MatchText(cfg, "Or Name", v => card.Value = v, card.Value, "duty name, or /regex/");
-                if (here.Has("InDuty")) Fill(cfg, card, here.DutyName.Length > 0 ? here.DutyName : here.TerritoryName);
-                ImGui.TextDisabled("A name only matches while you are in that duty.");
+                EditList(cfg, card, DutySpec(GameData.DutyRows(), here) with { Now = i => Eval.Duty(here, ValueList.Token(i, true)) });
+                ImGui.TextDisabled("A duty counts while you are in it.");
                 break;
-            case CardType.Role: EditRoles(cfg, card, here); break;
+            case CardType.Role:
+                EditList(cfg, card, new ListSpec("Roles", Catalog.Roles, string.Empty) { Now = i => Eval.Role(here, i.Key) });
+                break;
             case CardType.Target:
                 Combo(cfg, "Target", Catalog.Targets, v => card.Value = v, card.Value);
-                MatchText(cfg, "Name", v => card.Extra = v, card.Extra, "optional: name, a | b, or /regex/");
-                if (here.TargetName.Length > 0 && Ui.Current(here.TargetName, id: "target")) { card.Extra = here.TargetName; cfg.Save(); }
-                ImGui.TextDisabled("With a name, the target must also have that name.");
+                EditPeople(cfg, card, here, "Named", "Nobody picked, so any name counts.", current: here.TargetName,
+                    more: Group("NPCs and Things Around You", here.Things.Where(t => t.Kind != "minion").Select(t => t.Name)));
                 break;
             case CardType.Group:
             case CardType.Party:
@@ -241,13 +249,16 @@ public sealed partial class MainWindow
                 EditList(cfg, card, new ListSpec("Data Centers", GameData.DataCenters(), "Search: a data center") { Exact = true, Here = Named(here.DataCenterName), Typed = "Name" });
                 break;
             case CardType.Character:
-                MatchText(cfg, "Character", v => card.Value = v, card.Value, "First Last | First Last@World");
-                if (here.CharacterKey.Length > 0) Fill(cfg, card, here.CharacterKey);
-                if (cfg.Characters.Count > 0)
+                EditList(cfg, card, new ListSpec("Characters", Named([.. cfg.Characters]), "Search your characters")
                 {
-                    Ui.Next(Ui.ButtonWidth("Seen..."));
-                    Pick(cfg, "Seen", cfg.Characters, v => card.Value = v);
-                }
+                    Whole = true,
+                    Own = "First Last@World",
+                    Here = Named(here.CharacterKey),
+                    Now = i => i.Key.Equals(here.CharacterKey, StringComparison.OrdinalIgnoreCase),
+                    Typed = "First Last | First Last@World | /regex/",
+                    Empty = "Characters show here once you have logged in with them.",
+                    Tall = 170,
+                });
                 ImGui.TextDisabled("@World is the home world. Leave it off to match the name on any world.");
                 ImGui.TextDisabled("For one flow per character, use Duplicate.");
                 break;
@@ -262,8 +273,7 @@ public sealed partial class MainWindow
                 Text(cfg, "Compare", v => card.Value = v, card.Value, ">=4  <8  =1  1-4");
                 break;
             case CardType.NearbyName:
-                MatchText(cfg, "Names", v => card.Value = v, card.Value, "Name | Other name | /regex/");
-                if (here.NearbyNames.Count > 0) Pick(cfg, "Nearby Now", here.NearbyNames.Distinct().OrderBy(n => n).ToList(), v => card.Value = v);
+                EditPeople(cfg, card, here, "Named", "Pick a player, or type a name.", at: ListField.Value, none: "Nobody Yet");
                 break;
             case CardType.Time:
                 Text(cfg, "Range", v => card.Value = v, card.Value, "18:00-06:00 or et 17-22");

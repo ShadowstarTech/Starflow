@@ -20,7 +20,10 @@ public sealed partial class World
     // First Last@HomeWorld, the form the Character card and its picker use.
     public string CharacterKey => CharacterName.Length == 0 ? string.Empty : HomeWorldName.Length == 0 ? CharacterName : CharacterName + "@" + HomeWorldName;
     public string DutyName { get; init; } = string.Empty;
+    public uint DutyId { get; init; }
     public string Role { get; init; } = string.Empty;
+    // Which kind of DPS, blank for the other roles.
+    public string RoleType { get; init; } = string.Empty;
     public int Level { get; init; }
     public int PartySize { get; init; }
     // Chocobo companion and summoned pet, which the party list does not count.

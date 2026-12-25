@@ -38,9 +38,9 @@ internal static class YouCards
         CardInfo.When(CardType.Role, "Role", "One or more roles", Group) with
         {
             Start = c => c.Value = "DPS",
-            Match = (w, _, v) => Eval.AnyWord(w.Role, v),
+            Match = (w, _, v) => Eval.Role(w, v),
             Chip = c => Listed("Role", c, "role"),
-            Now = (w, _) => w.Role,
+            Now = (w, _) => w.RoleType.Length > 0 ? w.RoleType : w.Role,
         },
         CardInfo.When(CardType.Level, "Level", "Above, below, or at a level", Group) with
         {
@@ -53,7 +53,7 @@ internal static class YouCards
         CardInfo.When(CardType.Character, "Character", "The character you're logged in as", Group) with
         {
             Match = (w, _, v) => Eval.Character(w, v),
-            Chip = c => $"Character {Or(c.Value, "name")}",
+            Chip = c => Listed("Character", c, "name"),
             Now = (w, _) => w.CharacterKey,
             Yours = c => Blank(c.Value) ? null : "character",
         },
@@ -106,9 +106,9 @@ internal static class YouCards
         CardInfo.When(CardType.Target, "Target", "None, any, player, NPC, or a name", Group) with
         {
             Start = c => c.Value = "any",
-            Match = (w, c, v) => Eval.Target(w, v) && (Blank(c.Extra) || Match.AnyTerm(w.TargetName, c.Extra.Trim())),
+            Match = (w, c, v) => Eval.Target(w, v) && (Blank(c.Extra) || Match.AnyOf(w.TargetName, c.Extra)),
             About = (w, _) => w.People.Find(p => p.IsTarget)?.Key,
-            Chip = c => $"Target {Or(c.Value, "any")}",
+            Chip = c => "Target " + (Names(c) is not { Length: > 0 } names ? Or(c.Value, "any") : Or(c.Value, "any") == "any" ? names : $"{c.Value.Trim()}: {names}"),
             Now = (w, _) => w.Target == "none" ? "no target" : $"{w.Target}: {w.TargetName}" + (w.TargetJob.Length > 0 ? $" ({w.TargetJob})" : string.Empty),
             Typed = TypedText.Names,
         },

@@ -37,7 +37,7 @@ public sealed partial class MainWindow
     private List<string> PeopleSeen(Configuration cfg)
     {
         var here = plugin.Engine.Last;
-        return [.. cfg.Characters, here.CharacterName, here.TargetName, .. here.NearbyNames,
+        return [.. cfg.Characters, here.CharacterName, here.TargetName, .. here.NearbyNames, .. here.Party.Select(u => u.Name), .. GameWatch.FriendNames,
             .. ChatWatch.Recent().Select(l => l.Sender), .. EmoteWatch.Recent().Select(e => e.Who)];
     }
 

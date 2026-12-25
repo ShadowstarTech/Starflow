@@ -165,6 +165,9 @@ public sealed class Card
     public List<string> More { get; set; } = [];
     // The saved list this card's values come from, or blank. The values are on the card too.
     public string ListId { get; set; } = string.Empty;
+    // The same for the names or effects a card keeps in Extra and Detail. Null, so share codes stay short.
+    public string? ExtraListId { get; set; }
+    public string? DetailListId { get; set; }
     // A short description you write. The card shows it in place of its label.
     public string Note { get; set; } = string.Empty;
 

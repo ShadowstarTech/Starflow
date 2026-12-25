@@ -131,20 +131,27 @@ public sealed partial class MainWindow
     // Everything on a long list, for hovering a card that only says "Any of 12".
     private static string ListText(Card card)
     {
+        return ListText(card, ListField.Value) + ListText(card, ListField.Extra) + ListText(card, ListField.Detail);
+    }
+
+    private static string ListText(Card card, ListField at)
+    {
         const int most = 40;
-        var random = !CardType.IsCondition(card.Type);
-        if (random && SavedLists.Kind(card).Length == 0) return string.Empty;
-        var parts = SavedLists.Get(card);
-        var named = SavedLists.NameOf(card).Length > 0;
+        var random = !CardType.IsCondition(card.Type) && at == ListField.Value;
+        if ((random || at != ListField.Value) && SavedLists.Kind(card, at).Length == 0) return string.Empty;
+        var parts = SavedLists.Get(card, at);
+        var named = SavedLists.NameOf(card, at).Length > 0;
         if (parts.Count < (random ? 2 : named ? 1 : 4)) return string.Empty;
         Func<string, string>? name = card.Type switch
         {
+            _ when at != ListField.Value => null,
             CardType.Zone => Eval.ZoneLabel,
+            CardType.Duty or CardType.DutyMoment => Eval.DutyLabel,
             CardType.State => StateTable.Label,
             CardType.Sound => Sounds.FileName,
             _ => null,
         };
-        return $"\n\n{(random ? "One" : card.All ? "All" : "Any")} of these:\n- " + string.Join("\n- ", parts.Take(most).Select(p => ValueList.Name(p, name)))
+        return $"\n\n{(random ? "One" : at == ListField.Value && card.All ? "All" : "Any")} of these:\n- " + string.Join("\n- ", parts.Take(most).Select(p => ValueList.Name(p, name)))
             + (parts.Count > most ? $"\nand {parts.Count - most} more" : string.Empty);
     }
 

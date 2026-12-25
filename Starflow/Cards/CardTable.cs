@@ -31,6 +31,10 @@ public static class CardTable
         _ => $"{head}: {ValueList.Say(card.Value, card.All, name)}",
     };
 
+    // Who a card listens to: the saved list's name, up to three names, or "Any of 5".
+    internal static string Names(Card card, ListField at = ListField.Extra) =>
+        SavedLists.NameOf(card, at) is { Length: > 0 } list ? list : at != ListField.Value && SavedLists.FitsNothing(card, at) ? "Nobody" : ValueList.Say(SavedLists.Raw(card, at));
+
     internal static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     internal static string? NeedsValue(Card card, string what) => Blank(card.Value) ? what : null;

@@ -13,10 +13,17 @@ internal static class WhereCards
     [
         CardInfo.When(CardType.Duty, "Duty", "In any duty, or one kind", Group) with
         {
-            Find = "dungeon trial raid",
+            Find = "dungeon trial raid extreme savage ultimate",
             Start = c => c.Value = "in",
             Match = (w, _, v) => Eval.Duty(w, v),
-            Chip = c => $"Duty {Or(c.Value, "in")}",
+            Chip = c => Or(c.Value, "in").ToLowerInvariant() switch
+            {
+                "in" => "In a Duty",
+                "out" => "Not in a Duty",
+                "any" => "In a Duty or the Queue",
+                "queue" => "In the Queue",
+                _ => Listed("Duty", c, "in", Eval.DutyLabel),
+            },
             Now = (w, _) => w.Has("InDuty") ? $"in a duty: {(w.DutyName.Length > 0 ? w.DutyName : w.TerritoryName)}"
                 : w.Has("InQueue") || w.Has("DutyReady") ? "in the queue" : "not in a duty",
         },

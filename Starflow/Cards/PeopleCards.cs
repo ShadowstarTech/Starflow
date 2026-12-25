@@ -54,7 +54,7 @@ internal static class PeopleCards
             Find = "close",
             Match = (w, _, v) => Match.AnyName(w.NearbyNames, v),
             About = (w, c) => w.People.Find(p => Match.AnyName([p.Name, p.Key], c.Value.Trim()))?.Key,
-            Chip = c => $"Near {Or(c.Value, "name")}",
+            Chip = c => Listed("Near", c, "name"),
             Now = (w, _) => w.NearbyNames.Count == 0 ? "nobody within 30 yalms" : $"{w.NearbyNames.Count} nearby",
             Yours = c => Blank(c.Value) ? null : "names",
         },
@@ -69,7 +69,7 @@ internal static class PeopleCards
             "tight" => " in a Tight Group",
             "target" => " Around Your Target",
             "music" => " Around a Musician",
-            "name" => $" Around {Or(c.Extra, "a Player")}",
+            "name" => $" Around {Or(Names(c), "a Player")}",
             _ => string.Empty,
         };
         return $"Nearby {Or(c.Value, ">=1")}{around}" + (c.Number > 0 && CrowdRange(c) != People.RangeUsual ? $", {CrowdRange(c)} yalms" : string.Empty);
@@ -78,13 +78,13 @@ internal static class PeopleCards
     private static string NearChip(Card c)
     {
         var doing = People.Pick(c.Option, People.DoingKeys);
-        var names = c.Permanent || Blank(c.Extra) ? People.Pick(c.Option, People.WhoKeys) switch { "friends" => "Friend", "party" => "Party Member", "strangers" => "Stranger", _ => "Player" } : c.Extra.Trim();
+        var names = c.Permanent || Blank(c.Extra) ? People.Pick(c.Option, People.WhoKeys) switch { "friends" => "Friend", "party" => "Party Member", "strangers" => "Stranger", _ => "Player" } : Names(c);
         var what = doing switch
         {
             "any" => string.Empty,
-            "at-name" => $" Targeting {Or(c.Detail, "a Named Player")}",
-            "effect" => $" with {Or(c.Detail, "an Effect")}",
-            "no-effect" => $" without {Or(c.Detail, "an Effect")}",
+            "at-name" => $" Targeting {Or(Names(c, ListField.Detail), "a Named Player")}",
+            "effect" => $" with {Or(Names(c, ListField.Detail), "an Effect")}",
+            "no-effect" => $" without {Or(Names(c, ListField.Detail), "an Effect")}",
             _ => " " + People.Name(People.DoingKeys, People.DoingNames, doing),
         };
         var count = Blank(c.Value) || c.Value.Trim() == ">=1" ? string.Empty : $" {c.Value.Trim()}";

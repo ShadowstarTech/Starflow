@@ -20,6 +20,13 @@ internal static partial class GameData
     private static List<ListItem>? weatherRows;
     private static List<ListItem>? statusRows;
     private static List<ListItem>? jobRows;
+    private static List<ListItem>? duties;
+    private static List<ListItem>? emoteRows;
+    private static Dictionary<uint, string>? dutyNames;
+
+    // The game's own kinds of duty, in the order they are listed. Kinds without a name here go last.
+    private static readonly uint[] DutyOrder = [2, 4, 5, AllianceRaids, 37, 28, 30, 21, 26, 29, 38, 6, 3, 9, 16, 19, 27, 7];
+    private const uint AllianceRaids = 1000;
 
     public static readonly IReadOnlyList<ListItem> PlaceRows = Catalog.Places.Select(p => new ListItem(p, CardTable.Spaced(p))).ToList();
 
@@ -77,6 +84,46 @@ internal static partial class GameData
         .DistinctBy(w => w.Key).OrderBy(w => w.Group, StringComparer.OrdinalIgnoreCase).ThenBy(w => w.Label, StringComparer.OrdinalIgnoreCase).ToList());
 
     public static IReadOnlyList<ListItem> DataCenters() => Worlds().Select(w => w.Group).Distinct().Where(g => g.Length > 0).Select(g => new ListItem(g, g)).ToList();
+
+    public static string DutyName(uint id)
+    {
+        if (dutyNames is null) Duties();
+        return dutyNames?.GetValueOrDefault(id, string.Empty) ?? string.Empty;
+    }
+
+    // Every duty a zone leads to, by kind and level. Some duties have no zone of their own, so there is no telling when you are in them.
+    public static IReadOnlyList<ListItem> Duties() => duties ??= Read("Duty", () =>
+    {
+        var rows = new List<(uint Kind, int Level, ListItem Item)>();
+        var names = new Dictionary<uint, string>();
+        foreach (var zone in Plugin.DataManager.GetExcelSheet<TerritoryType>())
+        {
+            if (zone.ContentFinderCondition.ValueNullable is not { RowId: > 0 } duty) continue;
+            var name = duty.Name.ToString();
+            if (name.Length == 0 || !names.TryAdd(duty.RowId, name)) continue;
+            var alliance = duty.ContentType.RowId == 5 && World.PlacesOf(zone.TerritoryIntendedUse.RowId).Contains("Alliance");
+            var group = alliance ? "Alliance Raids" : duty.ContentType.ValueNullable?.Name.ToString() ?? string.Empty;
+            rows.Add((alliance ? AllianceRaids : duty.ContentType.RowId, duty.ClassJobLevelRequired,
+                new ListItem(duty.RowId.ToString(), CardTable.Capital(name), group.Length > 0 ? group : OtherZones, duty.ClassJobLevelRequired > 1 ? $"Level {duty.ClassJobLevelRequired}." : string.Empty)));
+        }
+        dutyNames = names;
+        // The game has two copies of a few. One row stands for both, since they share a name.
+        return rows.OrderBy(r => r.Item.Group == OtherZones ? int.MaxValue : Array.IndexOf(DutyOrder, r.Kind) is >= 0 and var at ? at : DutyOrder.Length)
+            .ThenBy(r => r.Level).ThenBy(r => r.Item.Label, StringComparer.OrdinalIgnoreCase)
+            .Select(r => r.Item).DistinctBy(i => (i.Group, i.Label)).ToList();
+    });
+
+    // The card's own words first, then every duty by name.
+    public static IReadOnlyList<ListItem> DutyRows() => dutyRows ??= [.. Catalog.DutyKinds, .. Duties()];
+
+    private static List<ListItem>? dutyRows;
+
+    // Not kept until there is something to keep.
+    public static IReadOnlyList<ListItem> EmoteRows()
+    {
+        if (emoteRows is { Count: > 0 }) return emoteRows;
+        return emoteRows = Plain(EmoteWatch.Names());
+    }
 
     public static IReadOnlyList<ListItem> WeatherRows() => weatherRows ??= Plain(Weathers());
 

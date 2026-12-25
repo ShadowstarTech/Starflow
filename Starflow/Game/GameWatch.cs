@@ -16,6 +16,7 @@ internal static class GameWatch
     public static int Seen { get; private set; }
 
     private static readonly Dictionary<ulong, bool> friends = [];
+    private static readonly Dictionary<ulong, string> friendNames = [];
     private static DateTime friendsAt;
 
     public static void Start()
@@ -36,6 +37,7 @@ internal static class GameWatch
         Plugin.Duty.DutyCompleted -= OnCompleted;
         Moments.Clear();
         friends.Clear();
+        friendNames.Clear();
     }
 
     // At the title screen or character list.
@@ -44,6 +46,7 @@ internal static class GameWatch
         if (Moments.LoggedOut) return;
         Moments.Clear();
         friends.Clear();
+        friendNames.Clear();
         Moments.LoggedOut = true;
     }
 
@@ -116,6 +119,9 @@ internal static class GameWatch
         return framework != null && framework->WindowInactive;
     }
 
+    // For the pick list, and so Publish knows whose names to leave out.
+    public static IReadOnlyCollection<string> FriendNames => friendNames.Values;
+
     // Friends coming and going, from the friend list the game already has. It refreshes when the game does,
     // such as when you open it. Starflow does not ask for a refresh.
     public static unsafe void Friends()
@@ -134,6 +140,7 @@ internal static class GameWatch
                 if (friends.TryGetValue(friend.ContentId, out var was) && was != on)
                     Moments.Add(Moments.Friend, on ? "on" : "off", friend.NameString, now);
                 friends[friend.ContentId] = on;
+                friendNames[friend.ContentId] = friend.NameString;
             }
         }
         catch (Exception ex)

@@ -56,7 +56,7 @@ internal static class BasicCards
         {
             Find = "accept decline refuse",
             Start = c => c.Option = Answers.Decline,
-            Chip = c => Answers.Name(c.Option) + (Answers.TakesNames(c.Option) ? From(c.Extra) : string.Empty),
+            Chip = c => Answers.Name(c.Option) + (Answers.TakesNames(c.Option) ? From(Names(c)) : string.Empty),
             Typed = TypedText.Names,
         },
         CardInfo.Do(CardType.Setting, "Game Setting", "Change a system or UI option", Group) with

@@ -13,7 +13,20 @@ public static class Catalog
         "PvP", "GoldSaucer", "DeepDungeon", "Field", "Sanctuary", "Indoor",
     ]);
 
-    public static readonly string[] Roles = ["Tank", "Healer", "DPS", "Crafter", "Gatherer"];
+    // DPS is all three kinds of it.
+    public static readonly IReadOnlyList<ListItem> Roles =
+    [
+        new("Tank", "Tank"), new("Healer", "Healer"), new("DPS", "DPS", string.Empty, "Any kind of DPS."),
+        new(MeleeDps, MeleeDps), new(PhysicalDps, PhysicalDps), new(MagicalDps, MagicalDps),
+        new("Crafter", "Crafter"), new("Gatherer", "Gatherer"),
+    ];
+
+    private const string MeleeDps = "Melee DPS";
+    private const string PhysicalDps = "Physical Ranged DPS";
+    private const string MagicalDps = "Magical Ranged DPS";
+
+    // From the game's job sheet: 2 is melee, 3 is ranged, and a main stat of 4 is intelligence.
+    public static string RoleType(string role, int kind, int stat) => role != "DPS" ? string.Empty : kind == 2 ? MeleeDps : stat == 4 ? MagicalDps : PhysicalDps;
 
     public static string[] Alpha(string[] items)
     {
@@ -21,7 +34,17 @@ public static class Catalog
         return items;
     }
 
-    public static readonly string[] Duties = ["in", "out", "queue", "any", "dungeon", "trial", "raid", "alliance", "pvp", "deep", "field"];
+    // The Duty card's own words. The first three say it all, so they stand alone.
+    public static readonly IReadOnlyList<ListItem> DutyKinds =
+    [
+        new("in", "Any Duty", DutyGroup, "In a duty of any kind.", Alone: true), new("out", "Not in a Duty", DutyGroup, Alone: true),
+        new("any", "Any Duty or the Queue", DutyGroup, Alone: true), new("queue", "In the Queue", DutyGroup, "Waiting, or the duty is ready.", Word: true),
+        new("dungeon", "Any Dungeon", DutyGroup, Word: true), new("trial", "Any Trial", DutyGroup, Word: true), new("raid", "Any Raid", DutyGroup, Word: true),
+        new("alliance", "Any Alliance Raid", DutyGroup, Word: true), new("deep", "Any Deep Dungeon", DutyGroup, Word: true),
+        new("field", "Any Field Operation", DutyGroup, Find: "eureka bozja occult crescent", Word: true), new("pvp", "Any PvP", DutyGroup, Word: true),
+    ];
+
+    private const string DutyGroup = "By Kind";
 
     public static readonly string[] Targets = ["none", "any", "player", "npc"];
 

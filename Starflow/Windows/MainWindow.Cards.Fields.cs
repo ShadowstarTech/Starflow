@@ -14,13 +14,6 @@ public sealed partial class MainWindow
         (value ?? string.Empty).Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    private static string AddWord(string? value, string word)
-    {
-        var words = Words(Match.IsRegex(value ?? string.Empty, out _) ? string.Empty : value);
-        words.Add(word);
-        return string.Join('|', words);
-    }
-
     private static void TokenHint(string text, World here)
     {
         ImGui.TextDisabled("You can use tokens like {zone} and {job}. Help lists them all.");

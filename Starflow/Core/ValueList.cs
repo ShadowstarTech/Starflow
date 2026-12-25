@@ -5,7 +5,8 @@ using System.Linq;
 namespace Starflow;
 
 // One row to tick in a card's list. Alone rows stand for all or none, so they clear the others.
-public sealed record ListItem(string Key, string Label, string Group = "", string Hint = "", string Find = "", bool Alone = false);
+// Word rows are the card's own words, such as "dungeon", next to rows that are names.
+public sealed record ListItem(string Key, string Label, string Group = "", string Hint = "", string Find = "", bool Alone = false, bool Word = false);
 
 // A card value that holds many: "a | b | c". "=" in front means exactly that one, picked from a list.
 // Without it, typed text matches part of a name. No Dalamud types, so it can be tested.
@@ -22,7 +23,7 @@ public static class ValueList
         return text.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct(Same).ToList();
     }
 
-    public static string Token(ListItem item, bool exact) => exact && !item.Alone ? "=" + item.Key : item.Key;
+    public static string Token(ListItem item, bool exact) => exact && !item.Alone && !item.Word ? "=" + item.Key : item.Key;
 
     public static string Add(string? value, IEnumerable<ListItem> add, bool exact, IReadOnlyList<ListItem> all) =>
         string.Join('|', Add(Match.IsRegex(value ?? string.Empty, out _) ? [] : Parts(value), add, exact, all));
@@ -48,6 +49,23 @@ public static class ValueList
         return have.FindAll(p => !gone.Contains(p));
     }
 
+    // Names you type yourself, with commas or lines between them. One that is on the list counts as picked from it.
+    // whole: the card compares whole names, so a typed one is as good as a picked one.
+    public static List<string> Own(List<string> have, string? text, IReadOnlyList<ListItem> items, bool exact, bool whole)
+    {
+        var parts = have.FindAll(p => !items.Any(a => a.Alone && Same.Equals(a.Key, p)));
+        foreach (var bit in (text ?? string.Empty).Split([',', '|', ';', '\n', '\r', '\t'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            var name = bit.TrimStart('=').Trim();
+            if (name.Length == 0) continue;
+            var row = items.FirstOrDefault(i => Same.Equals(i.Label, name) || Same.Equals(i.Key, name));
+            var token = row is not null ? Token(row, exact) : exact && whole ? "=" + name : name;
+            if (whole && parts.Contains(name, Same)) continue;
+            if (!parts.Contains(token, Same)) parts.Add(token);
+        }
+        return parts;
+    }
+
     // For the card: up to three written out, else how many.
     public static string Say(string? value, bool all = false, Func<string, string>? name = null)
     {
@@ -59,7 +77,7 @@ public static class ValueList
     }
 
     public static string Name(string part, Func<string, string>? name = null) =>
-        name is not null ? name(part) : part.StartsWith('=') ? part[1..].Trim() : part;
+        part == "=" ? "Nothing" : name is not null ? name(part) : part.StartsWith('=') ? part[1..].Trim() : part;
 
     // Every word has to be somewhere in the row.
     public static List<ListItem> Search(IReadOnlyList<ListItem> items, string? text)

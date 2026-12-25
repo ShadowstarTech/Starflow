@@ -45,7 +45,7 @@ public static class PublishForm
     private static void Clean(Card card, List<string> names, ICollection<string> keep, Draft draft)
     {
         card.Note = string.Empty;
-        card.ListId = string.Empty;
+        SavedLists.Untie(card);
         if (!RandomPick.Can(card)) card.More = [];
         var label = card.Label;
         void Drop(string note)

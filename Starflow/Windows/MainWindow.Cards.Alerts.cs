@@ -148,12 +148,12 @@ public sealed partial class MainWindow
         ImGui.TextDisabled("Plays only for you.");
     }
 
-    private static void EditAnswer(Configuration cfg, Card card, World here)
+    private void EditAnswer(Configuration cfg, Card card, World here)
     {
         Choice(cfg, "Answer", Answers.Keys, Answers.Names, v => card.Option = v, card.Option);
         if (Answers.TakesNames(card.Option))
         {
-            Who(cfg, card, here.Happened.Where(m => m.Kind == Moments.Invited && m.What == "party").Select(m => m.Who));
+            Who(cfg, card, here, here.Happened.Where(m => m.Kind == Moments.Invited && m.What == "party").Select(m => m.Who));
             if (card.Option == Answers.Join && string.IsNullOrWhiteSpace(card.Extra))
                 Ui.Wrapped(Amber, "No names set: this says yes to anyone who invites you.");
             ImGui.TextDisabled("Pair it with When, Invited or Asked, Party. The game may still ask you to confirm.");
