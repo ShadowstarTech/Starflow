@@ -167,7 +167,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
 Open it with `/starflow`, `/flow` or `/fl`. All three work the same.
 
 > [!NOTE]
-> Starflow is still in testing, so expect changes. For the next version early, turn on **Get plugin testing builds** in `/xlsettings` → **Experimental**, then right-click Starflow in the plugin installer and pick **Receive plugin testing versions**.
+> For the next version early, turn on **Get plugin testing builds** in `/xlsettings` → **Experimental**, then right-click Starflow in the plugin installer and pick **Receive plugin testing versions**.
 
 ## 🧭 How a Flow Works
 
