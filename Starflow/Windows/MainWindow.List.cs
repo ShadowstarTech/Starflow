@@ -257,6 +257,8 @@ public sealed partial class MainWindow
         QuickMenu(cfg, flow.Id);
         ImGui.Separator();
         if (ImGui.Selectable("Copy Code")) ImGui.SetClipboardText(Share.Code([flow], out _));
+        if (ImGui.Selectable("Copy as Text")) ImGui.SetClipboardText(Starflow.Words.Say(flow));
+        Ui.Tip("What it does, in plain words, for a chat or a post. It can include names you typed on its cards.");
     }
 
     // Puts a flow or folder on the Quick Buttons bar, or takes it off.

@@ -97,6 +97,7 @@ public sealed class Plugin : IDalamudPlugin
         WindowSystem.AddWindow(mainWindow);
         WindowSystem.AddWindow(configWindow);
         WindowSystem.AddWindow(askWindow);
+        WindowSystem.AddWindow(new TimerWindow(this));
         WindowSystem.AddWindow(helpWindow);
         WindowSystem.AddWindow(pluginsWindow);
         WindowSystem.AddWindow(activityWindow);
@@ -273,6 +274,12 @@ public sealed class Plugin : IDalamudPlugin
             GameWatch.LookAway();
         }
         OwnedThing.Tick();
+        if (Configuration.Timers.Count > 0 && Configuration.Timers.Find(t => t.Tell && t.Ends <= DateTime.UtcNow) is { } done)
+        {
+            done.Tell = false;
+            Configuration.Save();
+            Notify($"{done.Name} is done.");
+        }
         // Open only for a new ask. An ask that survives a zone line does not reopen the window.
         if (Engine.AskSerial != askSeen)
         {
@@ -435,6 +442,7 @@ public sealed class Plugin : IDalamudPlugin
                 Notify("/fl why Name — conditions");
                 Notify("/fl dry Name — Do list");
                 Notify("/fl buttons — show or hide Quick Buttons");
+                Notify("/fl timer 10 Tea — a 10 minute timer, and /fl timer off Tea to stop it");
                 Notify("/fl now | zone | plugins | values | log | check | pause | resume | prompts | config");
                 helpWindow.IsOpen = true;
                 break;
@@ -493,6 +501,24 @@ public sealed class Plugin : IDalamudPlugin
             case "on" or "off" or "toggle":
                 SwitchByName(key, parts.Length > 1 ? parts[1] : string.Empty);
                 break;
+            case "timer":
+            {
+                var words = parts.Length > 1 ? parts[1].Trim() : string.Empty;
+                if (words.StartsWith("off", StringComparison.OrdinalIgnoreCase))
+                {
+                    var which = Timers.Name(words[3..]);
+                    Notify(Timers.End(Configuration.Timers, which) ? $"{which} stopped." : $"No timer called {which}.");
+                    Configuration.Save();
+                }
+                else if (!Timers.TryRead(words, out var length, out var called)) Notify("Say how long: /fl timer 10 Tea, or 90s, or 1h");
+                else if (!Timers.Start(Configuration.Timers, called, length, DateTime.UtcNow, true, true)) Notify("Too many timers are running.");
+                else
+                {
+                    Configuration.Save();
+                    Notify($"{called}: {Timing.SayMs(length)}.");
+                }
+                break;
+            }
             case "try":
             {
                 var name = parts.Length > 1 ? parts[1] : string.Empty;

@@ -80,6 +80,13 @@ public static class CardType
     public const string Command = "command";
     public const string Wait = "wait";
     public const string WaitUntil = "wait-until";
+    public const string OnlyIf = "only-if";
+    public const string Otherwise = "otherwise";
+    public const string EitherWay = "either-way";
+    public const string Again = "again";
+    public const string Ask = "ask";
+    public const string TimerSet = "timer-set";
+    public const string Timer = "timer";
     public const string CopyText = "copy-text";
     public const string Journal = "journal";
     public const string Notice = "notice";

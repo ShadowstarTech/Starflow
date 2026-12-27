@@ -28,6 +28,9 @@ internal static class Actions
                 CardType.Toast => Show(Tokens.Fill(card.Value, world).Trim(), text => Alerts.Toast(text, card.Option)),
                 CardType.Banner => Show(Tokens.Fill(card.Value, world).Trim(), text => Banner.Show(text, card.Option, card.Number)),
                 CardType.Flash => Flash(world),
+                CardType.OnlyIf => new ActResult(true, Branch.Holds(card, world) ? "True right now, so the cards below would run." : "Not true right now, so the cards below would be skipped."),
+                CardType.Otherwise or CardType.EitherWay or CardType.Again or CardType.Ask => new ActResult(true, "This one works while its flow runs. Use Try It to see it."),
+                CardType.TimerSet => SetTimer(card, world),
                 CardType.CopyText => Show(Tokens.Fill(card.Value, world).Trim(), text => Dalamud.Bindings.ImGui.ImGui.SetClipboardText(text)),
                 CardType.Journal => Journal.Add(JournalBook.PageOf(card), Tokens.Fill(card.Value, world).Trim()),
                 CardType.Sound => PlaySound(card),
@@ -349,6 +352,20 @@ internal static class Actions
         if (text.Length == 0) return new ActResult(false, "Nothing to show.");
         show(text);
         return new ActResult(true, text);
+    }
+
+    private static ActResult SetTimer(Card card, World world)
+    {
+        var cfg = Plugin.Instance.Configuration;
+        var name = Timers.Name(Tokens.Fill(card.Value ?? string.Empty, world));
+        if (card.Option == Timers.Stop)
+        {
+            if (Timers.End(cfg.Timers, name)) cfg.Save();
+            return new ActResult(true, $"{name} stopped");
+        }
+        if (!Timers.Start(cfg.Timers, name, Timers.Length(card), DateTime.UtcNow, card.Flag)) return new ActResult(false, $"{Timers.Most} timers are running already.");
+        cfg.Save();
+        return new ActResult(true, $"{name}, {Timing.SayMs(Timers.Length(card))}");
     }
 
     private static ActResult Flash(World world)

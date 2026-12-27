@@ -53,6 +53,8 @@ public sealed class Configuration : IPluginConfiguration
     public List<QuickButton> Quick { get; set; } = [];
     // Look on GitHub, once after the game starts, whether a shared flow you added has a newer version.
     public bool LookForNewer { get; set; } = true;
+    // Timers that are running, and ones that just ran out.
+    public List<RunningTimer> Timers { get; set; } = [];
     // When each character's retainers come back, as First Last@HomeWorld to Unix times. Read at a summoning bell.
     public Dictionary<string, List<uint>> Ventures { get; set; } = [];
     // Named lists that several cards can use.

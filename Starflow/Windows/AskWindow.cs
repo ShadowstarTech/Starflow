@@ -28,6 +28,21 @@ public sealed class AskWindow : Window
             return;
         }
 
+        foreach (var question in engine.Questions)
+        {
+            ImGui.PushID(question.Card.Id);
+            ImGui.TextWrapped(question.Text);
+            ImGui.TextDisabled($"{question.FlowName}, {System.Math.Ceiling(question.LeftSec):0} sec left");
+            foreach (var answer in question.Answers)
+            {
+                if (ImGui.Button(answer)) engine.Reply(question, answer);
+                ImGui.SameLine();
+            }
+            ImGui.NewLine();
+            ImGui.Separator();
+            ImGui.PopID();
+        }
+
         foreach (var confirm in engine.Confirms.ToArray())
         {
             ImGui.PushID(confirm.Card.Id);

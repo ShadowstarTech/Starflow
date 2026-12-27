@@ -143,12 +143,16 @@ public static class Catalog
                     list.Add($"{Key(section, i)} needs a Roll Again time, as no other card sets it off");
                 if (cards[i].Type == CardType.Or && !cards[i].Off && (cards.Take(i).All(c => c.Off || c.Type == CardType.Or) || cards.Skip(i + 1).All(c => c.Off || c.Type == CardType.Or)))
                     list.Add($"{Key(section, i)} needs a card above it and one below it");
+                if (cards[i].Type == CardType.Otherwise && cards.Take(i).LastOrDefault(c => !c.Off && c.Type is CardType.OnlyIf or CardType.EitherWay or CardType.Otherwise)?.Type != CardType.OnlyIf)
+                    list.Add($"{Key(section, i)} needs an Only If above it");
+                if (cards[i].Type == CardType.OnlyIf && !cards.Skip(i + 1).Any(c => !c.Off))
+                    list.Add($"{Key(section, i)} needs a card below it");
                 if (Steps.IsOne(cards[i]) && Steps.Alone(flow, section, cards[i]))
                     list.Add($"{Key(section, i)} needs a {(cards[i].Type == CardType.Times ? "card beside it to count" : "card above it and one below it")}");
                 if (reactive && cards[i].Type == CardType.Command && RandomPick.Each(cards[i]).Any(c => IsCombatCommand(c.Value)))
-                    list.Add($"{Key(section, i)} uses an action or macro, which a flow that reacts to play, people, or places holds off on");
+                    list.Add($"{Key(section, i)} uses an action or macro, which a flow that repeats, or reacts to play, people, or places, holds off on");
                 if (reactive && cards[i].Type == CardType.PluginCall && IsCombatPlugin(cards[i].Value))
-                    list.Add($"{Key(section, i)} calls a combat plugin, which a flow that reacts to play, people, or places holds off on");
+                    list.Add($"{Key(section, i)} calls a combat plugin, which a flow that repeats, or reacts to play, people, or places, holds off on");
             }
         }
         return list;
@@ -312,6 +316,8 @@ public static class Catalog
             || (c.Type == CardType.PluginCall && IsCombatPlugin(c.Value))));
 
     public static bool IsReactive(FlowItem flow) =>
+        // These let a list look around or go on by itself, so it counts as reacting.
+        flow.Cards.Exists(c => !c.Off && c.Type is CardType.OnlyIf or CardType.WaitUntil or CardType.Again) ||
         flow.Cards.Exists(c => !c.Off && c.Section is Section.When or Section.Until && 
             (CardType.IsReactive(c.Type) || (c.Type is CardType.PluginRead or CardType.PluginEvent && IsCombatPlugin(c.Value))));
 }

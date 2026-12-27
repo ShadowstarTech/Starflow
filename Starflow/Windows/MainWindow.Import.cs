@@ -21,7 +21,7 @@ public sealed partial class MainWindow
         {
             1 => "Paste AndThen rule JSON or an AT1. code. Rules come in off, with Keep.",
             2 => "Paste StatusShift rule JSON, its whole config, or an SS1. code. Rules come in off.",
-            _ => "Paste an SF1. share code, one flow as JSON, or a list. They come in off.",
+            _ => "Paste an SF1. share code, a game macro, one flow as JSON, or a list. They come in off.",
         });
         Ui.Paragraph("##import", "Paste it here, or use the button below.", ref importText, 64000, new Vector2(-1, 160));
         var paste = ImGui.Button("Paste and Import");
@@ -42,6 +42,7 @@ public sealed partial class MainWindow
             {
                 1 => Importers.TryAndThen(importText, out flows, out message),
                 2 => Importers.TryStatusShift(importText, out flows, out message),
+                _ when MacroText.Looks(importText) => FromMacro(importText, out flows, out message),
                 _ => Share.TryRead(importText, out flows, out message),
             };
             if (ok)

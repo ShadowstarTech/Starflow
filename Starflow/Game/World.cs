@@ -130,6 +130,10 @@ public sealed partial class World
         }
     }
 
+    // Seconds left on a timer, below zero once it ran out, or null when there is none with that name.
+    public Func<string, double?>? TimerSource { get; init; }
+    public double? TimerLeft(string? name) => TimerSource?.Invoke(name ?? string.Empty);
+
     // One of the counters in Dailies, or null while it isn't known. Read when a card asks.
     public Func<string, string, int?>? DailySource { get; init; }
     public int? Daily(string key, string? picks) => DailySource?.Invoke(key, picks ?? string.Empty);
@@ -225,6 +229,8 @@ public sealed partial class World
     public Func<List<HealthLine>> HealthSource { init => health = new(value); }
     // The player the flow that is running right now is about. The engine sets it around each card.
     public string About { get; set; } = string.Empty;
+    // What you picked on the last Ask a Question card of the flow whose card is running.
+    public string Answer { get; set; } = string.Empty;
     // What set off the flow that is running now, piece by piece. For {event}.
     public string[] Said { get; set; } = [];
     private Late<int> enemiesOnMe;

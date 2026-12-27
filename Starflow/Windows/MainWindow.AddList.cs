@@ -39,6 +39,19 @@ public sealed partial class MainWindow
         var popular = condition && addSearch.Trim().Length > 0 ? PopularPicks.Find(addSearch, IsShared) : [];
         var rowHeight = ImGui.GetTextLineHeightWithSpacing();
         var live = condition && addSearch.Trim().Length == 0;
+        if (!condition && (addSearch.Trim().Length == 0 || "game macro paste".Contains(addSearch.Trim(), System.StringComparison.OrdinalIgnoreCase)))
+        {
+            if (ImGui.SmallButton("Paste a Game Macro"))
+            {
+                var steps = MacroText.Read(ImGui.GetClipboardText(), section, out var left);
+                flow.Cards.AddRange(steps);
+                if (steps.Count > 0) cfg.Save();
+                Plugin.Notify(steps.Count == 0 ? "No macro on your clipboard. Copy its lines in the game, then try again."
+                    : $"Added {steps.Count} cards from your macro.{(left > 0 ? $" {left} {(left == 1 ? "line" : "lines")} left out, such as an icon or text without a command." : string.Empty)}");
+                ImGui.CloseCurrentPopup();
+            }
+            Ui.Tip("Copy the lines of a macro in the game first. Each line becomes a Command card, and its waits become Wait cards.");
+        }
         ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(live ? 360 : 420, (hits.Count + states.Count + popular.Count + 8) * rowHeight)), false);
         if (addSearch.Trim().Length > 0)
         {

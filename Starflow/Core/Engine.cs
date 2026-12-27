@@ -89,7 +89,7 @@ internal sealed class Engine
     public IReadOnlyList<Confirm> Confirms => confirms;
     public ActivityLog Log { get; } = new();
     public int AskSerial { get; private set; }
-    public int Waiting => pending.Count + confirms.Count;
+    public int Waiting => pending.Count + confirms.Count + Questions.Count;
 
     public bool IsActive(string id) => active.Contains(id);
     // Seconds left of trying a flow out, or 0.
@@ -740,7 +740,8 @@ internal sealed class Engine
         if (announce && config.NotifyInChat) Plugin.Notify($"Started {flow.Name}");
     }
 
-    private void Enqueue(FlowItem flow, Section section, bool releaseAfter, bool slot, bool oneShot)
+    // after: how long before the first card. round: how many times Do Again sent it back here.
+    private void Enqueue(FlowItem flow, Section section, bool releaseAfter, bool slot, bool oneShot, int after = 0, int round = 0)
     {
         runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == section);
         var all = flow.Active(section);
@@ -748,8 +749,8 @@ internal sealed class Engine
         var cards = Picks.Choose(all, picked, flow.Id + "/" + section, Dice);
         if (section == Section.Do) sittingOut[flow.Id] = [.. all.Except(cards).Select(c => c.Id)];
 
-        var run = new Run { FlowId = flow.Id, Phase = section, ReleaseAfter = releaseAfter, Slot = slot, OneShot = oneShot };
-        var delay = 0;
+        var run = new Run { FlowId = flow.Id, Phase = section, ReleaseAfter = releaseAfter, Slot = slot, OneShot = oneShot, Round = round };
+        var delay = after;
         foreach (var listed in cards)
         {
             if (listed.Type == CardType.Wait)
@@ -820,6 +821,7 @@ internal sealed class Engine
                 continue;
             }
 
+            var again = false;
             while (run.Cursor < run.Items.Count && run.Items[run.Cursor].Due <= Clock)
             {
                 var work = run.Items[run.Cursor];
@@ -830,22 +832,117 @@ internal sealed class Engine
                     if (!over && late < TimeSpan.FromMilliseconds(WaitUntil.Limit(work.Card))) break;
                     run.Cursor++;
                     // The rest keeps its own gaps, counted from now.
-                    for (var i = run.Cursor; i < run.Items.Count; i++) run.Items[i].Due += late;
+                    Shift(run, run.Cursor, late);
                     if (over) continue;
                     var gaveUp = work.Card.Option == WaitUntil.Stop;
                     Log.Add(flow, Did.Skipped, $"{work.Card.Title}: it took too long, so {(gaveUp ? "the rest was skipped" : "the rest went on")}");
                     if (gaveUp) run.Cursor = run.Items.Count;
                     continue;
                 }
+                if (work.Card.Type == CardType.Ask)
+                {
+                    if (!Asked(flow, run, work)) break;
+                    continue;
+                }
+                if (Branch.IsMark(work.Card.Type))
+                {
+                    Turn(flow, run, work);
+                    continue;
+                }
                 run.Cursor++;
+                if (work.Card.Type == CardType.Again)
+                {
+                    if (run.Phase != Section.Do || !DoAgain.More(work.Card, run.Round, run.OneShot || run.ReleaseAfter)) continue;
+                    // A new run takes the place of this one, so random picks are made again too.
+                    Enqueue(flow, Section.Do, run.ReleaseAfter, run.Slot, run.OneShot, DoAgain.Gap(work.Card), run.Round + 1);
+                    again = true;
+                    break;
+                }
                 Apply(flow, run, work.Card);
             }
+            if (again) continue;
 
             if (run.Cursor < run.Items.Count) continue;
             runs.Remove(run);
             if (run.ReleaseAfter) Release(flow);
         }
         AfterFight(canHold);
+    }
+
+    private static void Shift(Run run, int from, TimeSpan by)
+    {
+        for (var i = from; i < run.Items.Count; i++) run.Items[i].Due += by;
+    }
+
+    // At an Only If, Otherwise, or Either Way: goes on, or skips to the next of them.
+    private void Turn(FlowItem flow, Run run, Work work)
+    {
+        var holds = false;
+        if (work.Card.Type == CardType.OnlyIf)
+        {
+            Recall(flow.Id);
+            try { holds = Branch.Holds(work.Card, Last); }
+            finally { Recall(null); }
+        }
+        var at = run.Cursor;
+        if (Branch.Jump(run.Items.ConvertAll(w => w.Card), at, holds) is not { } to)
+        {
+            run.Cursor++;
+            return;
+        }
+        if (run.Phase == Section.Do && sittingOut.TryGetValue(flow.Id, out var out_))
+            foreach (var skipped in run.Items.GetRange(at + 1, to - at - 1)) out_.Add(skipped.Card.Id);
+        // Once is enough for a list that goes around.
+        if (work.Card.Type == CardType.OnlyIf && run.Round == 0) Log.Add(flow, Did.Skipped, $"{work.Card.Title}: not so, so its cards were skipped");
+        run.Cursor = to;
+        if (to >= run.Items.Count) return;
+        // The waits that were skipped don't count.
+        Shift(run, to, work.Due - run.Items[to].Due);
+        if (run.Items[to].Card.Type == CardType.Otherwise) run.Cursor++;
+    }
+
+    // ---------- questions ----------
+
+    private readonly Dictionary<string, string> answers = new(StringComparer.Ordinal);
+
+    // Questions waiting for you, for the Prompts window.
+    public List<Question> Questions => [.. runs.Where(r => r.Cursor < r.Items.Count && r.Items[r.Cursor] is { Asked: not null, Reply: null })
+        .Select(r => (Run: r, Work: r.Items[r.Cursor], Flow: config.Flows.Find(f => f.Id == r.FlowId))).Where(q => q.Flow is not null)
+        .Select(q => new Question(q.Run.FlowId, q.Flow!.Name, q.Work.Card, q.Work.Asked!, Question.Choices(q.Work.Card),
+            Math.Max(0, (q.Work.Due + TimeSpan.FromMilliseconds(Question.Limit(q.Work.Card)) - Clock).TotalSeconds)))];
+
+    public void Reply(Question question, string answer)
+    {
+        var run = runs.Find(r => r.FlowId == question.FlowId && r.Cursor < r.Items.Count && r.Items[r.Cursor].Card.Id == question.Card.Id && r.Items[r.Cursor].Asked is not null);
+        if (run is not null) run.Items[run.Cursor].Reply = answer;
+    }
+
+    // True once it is answered or out of time.
+    private bool Asked(FlowItem flow, Run run, Work work)
+    {
+        var card = work.Card;
+        if (work.Asked is null)
+        {
+            Recall(flow.Id);
+            try { work.Asked = Tokens.Fill(card.Value ?? string.Empty, Last).Trim(); }
+            finally { Recall(null); }
+            Log.Add(flow, Did.Asked, $"{card.Title}: waiting for an answer in Prompts");
+            AskSerial++;
+            return false;
+        }
+        var late = Clock - work.Due;
+        if (work.Reply is null && late < TimeSpan.FromMilliseconds(Question.Limit(card))) return false;
+        run.Cursor++;
+        Shift(run, run.Cursor, late);
+        if (work.Reply is { } reply)
+        {
+            answers[flow.Id] = reply;
+            Log.Add(flow, Did.Ran, $"{card.Title}: {reply}");
+            if (!card.Flag || reply == Question.Choices(card)[0]) return true;
+        }
+        else Log.Add(flow, Did.Skipped, $"{card.Title}: no answer, so the rest was skipped");
+        run.Cursor = run.Items.Count;
+        return true;
     }
 
     // The player this flow is about: the one it started with, or else whoever would set it off now.
@@ -858,6 +955,7 @@ internal sealed class Engine
     {
         about[flow.Id] = Subject.Of(flow, Last);
         said[flow.Id] = Subject.Said(flow, Last);
+        answers.Remove(flow.Id);
     }
 
     // For the cards of this flow. Null when done.
@@ -865,6 +963,7 @@ internal sealed class Engine
     {
         Last.About = flowId is null ? string.Empty : about.GetValueOrDefault(flowId, string.Empty);
         Last.Said = flowId is null ? [] : said.GetValueOrDefault(flowId, []);
+        Last.Answer = flowId is null ? string.Empty : answers.GetValueOrDefault(flowId, string.Empty);
     }
 
     private ActResult Carry(string flowId, Card card, string by = "")
@@ -1281,6 +1380,9 @@ internal sealed class Engine
     {
         public TimeSpan Due;
         public Card Card = new();
+        // For Ask a Question: the question once it is up, and what you picked.
+        public string? Asked;
+        public string? Reply;
     }
 
     private sealed class Run
@@ -1290,6 +1392,7 @@ internal sealed class Engine
         public bool ReleaseAfter;
         public bool Slot;
         public bool OneShot;
+        public int Round;
         public int Cursor;
         public List<Work> Items = [];
     }

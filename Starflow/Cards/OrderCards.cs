@@ -37,10 +37,22 @@ internal static class OrderCards
             Chip = _ => "Or",
             Now = (_, _) => "either side is enough",
         },
+        CardInfo.When(CardType.Timer, "Timer", "One you started ran out, or still runs", Group) with
+        {
+            Find = "countdown alarm done stopwatch minutes",
+            BlankOk = true,
+            Reactive = true,
+            Start = c => c.Number = 5,
+            Match = (w, c, v) => w.TimerLeft(v) is { } left && (c.Option == Timers.Running ? left > 0 : left <= 0 && -left <= (c.Number <= 0 ? 5 : c.Number)),
+            Chip = c => $"{Timers.Name(c.Value)} {(c.Option == Timers.Running ? "Running" : "Ran Out")}",
+            Now = (w, c) => w.TimerLeft(c.Value) switch { null => "not started", <= 0 => "ran out", var left => $"{Timers.Say(left.Value)} left" },
+            Typed = TypedText.Value,
+        },
         // Core/Repeats.cs keeps the time.
         CardInfo.When(CardType.Every, "Every So Often", "For a moment, every 30 minutes or so", Group) with
         {
             Find = "timer interval repeat reminder minutes hourly loop",
+            Reactive = true,
             BlankOk = true,
             Start = c => { c.WaitMs = Repeats.Usual; c.Number = 5; },
             Match = (w, c, _) => w.StepOf?.Invoke(c)?.On == true,

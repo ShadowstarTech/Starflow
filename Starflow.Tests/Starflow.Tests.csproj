@@ -80,6 +80,10 @@
     <Compile Include="..\Starflow\Core\Dailies.cs" Link="Source\Dailies.cs" />
     <Compile Include="..\Starflow\Core\JournalBook.cs" Link="Source\JournalBook.cs" />
     <Compile Include="..\Starflow\Core\Fades.cs" Link="Source\Fades.cs" />
+    <Compile Include="..\Starflow\Core\Branch.cs" Link="Source\Branch.cs" />
+    <Compile Include="..\Starflow\Core\Timers.cs" Link="Source\Timers.cs" />
+    <Compile Include="..\Starflow\Core\MacroText.cs" Link="Source\MacroText.cs" />
+    <Compile Include="..\Starflow\Core\Checkup.cs" Link="Source\Checkup.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

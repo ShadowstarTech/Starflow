@@ -273,6 +273,108 @@ namespace Starflow.Tests
             Assert.Equal(ran, Actions.Ran.Count);
         }
 
+        // ---------- only if, questions, and starting over ----------
+
+        private static Card Do(string type, string value = "", int wait = 0) => Card(Section.Do, type, value, wait);
+
+        [Theory]
+        [InlineData(true, "/first|/yes|/always")]
+        [InlineData(false, "/first|/no|/always")]
+        public void OnlyIfRunsOneSideAndSkipsItsWaits(bool flying, string want)
+        {
+            Flow(0, 0, Do(CardType.Command, "/first"),
+                Do(CardType.OnlyIf, "Flying"), Do(CardType.Command, "/yes"), Do(CardType.Wait, "", 30_000),
+                Do(CardType.Otherwise), Do(CardType.Command, "/no"), Do(CardType.Wait, "", 1000),
+                Do(CardType.EitherWay), Do(CardType.Command, "/always"));
+            string[] states = flying ? ["Mounted", "Flying"] : ["Mounted"];
+            Run(3, states);
+            // The side that was skipped has a 30 second wait, which must not hold up the end.
+            if (flying) { Assert.Equal(["/first", "/yes"], Actions.Ran); Run(29, states); }
+            Assert.Equal(want.Split('|'), Actions.Ran);
+        }
+
+        [Fact]
+        public void OnlyIfCanLookAtAValue()
+        {
+            var look = Do(CardType.OnlyIf, "First One | Someone");
+            (look.Option, look.Extra) = (Branch.Text, "{name}");
+            Flow(0, 0, look, Do(CardType.Command, "/me"), Do(CardType.OnlyIf, "Flying"), Do(CardType.Command, "/fly"));
+            Run(2, "Mounted");
+            Assert.Equal(["/me"], Actions.Ran);
+        }
+
+        [Fact]
+        public void AQuestionHoldsTheListUntilYouPick()
+        {
+            var ask = Do(CardType.Ask, "Which one?");
+            (ask.Extra, ask.Flag) = ("Raid | Role Play", false);
+            var raid = Do(CardType.OnlyIf, "=Raid");
+            (raid.Option, raid.Extra) = (Branch.Text, "{answer}");
+            Flow(0, 0, ask, raid, Do(CardType.Command, "/raid"), Do(CardType.Otherwise), Do(CardType.Command, "/rp"));
+            Run(5, "Mounted");
+            Assert.Empty(Actions.Ran);
+            var question = Assert.Single(engine.Questions);
+            Assert.Equal(["Raid", "Role Play"], question.Answers);
+            engine.Reply(question, "Role Play");
+            Run(1, "Mounted");
+            Assert.Equal(["/rp"], Actions.Ran);
+            Assert.Empty(engine.Questions);
+        }
+
+        [Theory]
+        [InlineData("Yes", 1)]
+        [InlineData("No", 0)]
+        [InlineData(null, 0)]
+        public void OnlyTheFirstAnswerGoesOn(string? answer, int ran)
+        {
+            Flow(0, 0, Do(CardType.Ask, "Sure?", 10_000), Do(CardType.Command, "/go"));
+            Run(1, "Mounted");
+            if (answer is not null) engine.Reply(engine.Questions[0], answer);
+            Run(12, "Mounted");
+            Assert.Equal(ran, Actions.Ran.Count);
+            Assert.Empty(engine.Questions);
+        }
+
+        [Fact]
+        public void AQuestionGoesAwayWithItsFlow()
+        {
+            Flow(0, 0, Do(CardType.Ask, "Sure?"), Do(CardType.Command, "/go"));
+            Run(1, "Mounted");
+            Assert.Equal(1, engine.Waiting);
+            Run(1);
+            Assert.Equal(0, engine.Waiting);
+        }
+
+        [Fact]
+        public void DoAgainStartsOverUntilTheFlowStops()
+        {
+            Flow(0, 0, Do(CardType.Command, "/hop"), Do(CardType.Again, "", 5000), Do(CardType.Command, "/end"));
+            Run(16, "Mounted");
+            Assert.Equal(["/hop", "/hop", "/hop", "/hop"], Actions.Ran);
+            Run(10);
+            Assert.Equal(4, Actions.Ran.Count);
+        }
+
+        [Fact]
+        public void DoAgainWithANumberGoesOnAfterTheLast()
+        {
+            var again = Do(CardType.Again, "", 5000);
+            again.Number = 2;
+            Flow(0, 0, Do(CardType.Command, "/hop"), again, Do(CardType.Command, "/end"));
+            Run(30, "Mounted");
+            Assert.Equal(["/hop", "/hop", "/hop", "/end"], Actions.Ran);
+        }
+
+        [Fact]
+        public void DoAgainStopsAfterOneWhenRunByHand()
+        {
+            var flow = Flow(0, 0, Do(CardType.Command, "/hop"), Do(CardType.Again, "", 5000));
+            flow.Enabled = false;
+            engine.RunOnce(flow);
+            Run(20);
+            Assert.Equal(["/hop"], Actions.Ran);
+        }
+
         // ---------- one card, several values ----------
 
         [Fact]

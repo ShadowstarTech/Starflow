@@ -314,6 +314,17 @@ public sealed partial class MainWindow
             case CardType.Or: EditOr(flow, card); break;
             case CardType.Every: EditEvery(cfg, card); break;
             case CardType.WaitUntil: EditWaitUntil(cfg, card, here); break;
+            case CardType.OnlyIf: EditOnlyIf(cfg, card, here); break;
+            case CardType.Otherwise:
+                ImGui.TextWrapped("The cards below run when the Only If above wasn't true. Add an Either Way card to end it.");
+                break;
+            case CardType.EitherWay:
+                ImGui.TextWrapped("The cards below run whether the Only If above was true or not.");
+                break;
+            case CardType.Ask: EditAsk(cfg, card, here); break;
+            case CardType.Again: EditAgain(cfg, card); break;
+            case CardType.TimerSet: EditTimerSet(cfg, card); break;
+            case CardType.Timer: EditTimer(cfg, card); break;
             case CardType.Weather: EditWeather(cfg, card, here); break;
             case CardType.Bags: EditBags(cfg, card); break;
             case CardType.Gear: EditGear(cfg, card); break;

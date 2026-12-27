@@ -67,6 +67,7 @@ public static class Tokens
         new("bagspace", "Free bag slots", w => w.Belongings?.FreeSlots.ToString() ?? string.Empty),
         new("gil", "Gil you carry", w => w.Belongings?.Gil.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty),
         new("durability", "Your most worn piece of gear, in percent", w => w.Belongings?.LowestDurability.ToString() ?? string.Empty),
+        new("answer", "What you picked on an Ask a Question card", w => w.Answer),
         new("retainers", "Retainers back from a venture", w => w.Daily("retainers", null)?.ToString() ?? string.Empty),
         new("leves", "Leve allowances", w => w.Daily("leves", null)?.ToString() ?? string.Empty),
         new("allied", "Allied society quests left today", w => w.Daily("allied", null)?.ToString() ?? string.Empty),
@@ -155,7 +156,7 @@ public static class Tokens
 
     private static string Piece(World w, int index) => index < w.Said.Length ? w.Said[index] : string.Empty;
 
-    private static bool Saved(string key) => key.TrimStart().StartsWith(SavedValues.Prefix, StringComparison.OrdinalIgnoreCase);
+    private static bool Saved(string key) => key.TrimStart().StartsWith(SavedValues.Prefix, StringComparison.OrdinalIgnoreCase) || key.TrimStart().StartsWith(Timers.Prefix, StringComparison.OrdinalIgnoreCase);
 
     // "{chatmessage}" or "{x} rest" as a command would let a token pick the command. Only arguments may be tokens.
     public static bool HeadIsToken(string command)
@@ -167,6 +168,7 @@ public static class Tokens
     private static string? Lookup(string key, World w)
     {
         // A saved value that is not there yet is blank, not an unknown token.
+        if (key.StartsWith(Timers.Prefix, StringComparison.Ordinal)) return w.TimerLeft(key[Timers.Prefix.Length..]) is > 0 and var left ? Timers.Say(left) : string.Empty;
         if (Saved(key)) return w.SavedText(key[SavedValues.Prefix.Length..]);
         if (key == "homeworld") key = "home";
         foreach (var token in All)

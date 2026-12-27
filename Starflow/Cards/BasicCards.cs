@@ -36,6 +36,56 @@ internal static class BasicCards
             Gap = c => NeedsValue(c, "state"),
             Chip = c => "Wait Until " + (Blank(c.Value) ? "?" : (c.Not ? "Not " : string.Empty) + ValueList.Say(c.Value, c.All, StateTable.Label)),
         },
+        CardInfo.Do(CardType.OnlyIf, "Only If", "The next cards run only if it's true", Group) with
+        {
+            Find = "branch condition else skip choose when",
+            NoCharacter = _ => true,
+            Start = c => c.Value = "InCombat",
+            Gap = c => c.Option == Branch.Text ? (Blank(c.Extra) ? "value to look at" : null) : NeedsValue(c, "state"),
+            Chip = c => c.Option == Branch.Text ? $"Only If {Or(c.Extra, "?")} {(c.Not ? "isn't" : "is")} {Or(c.Value, "on")}"
+                : "Only If " + (Blank(c.Value) ? "?" : (c.Not ? "Not " : string.Empty) + ValueList.Say(c.Value, c.All, StateTable.Label)),
+            Typed = TypedText.Value | TypedText.Extra,
+        },
+        CardInfo.Do(CardType.Otherwise, "Otherwise", "The next cards run if Only If wasn't true", Group) with
+        {
+            Find = "else branch not",
+            BlankOk = true,
+            NoCharacter = _ => true,
+            Chip = _ => "Otherwise",
+        },
+        CardInfo.Do(CardType.EitherWay, "Either Way", "Ends an Only If, so the rest always runs", Group) with
+        {
+            Find = "end if branch always",
+            BlankOk = true,
+            NoCharacter = _ => true,
+            Chip = _ => "Either Way",
+        },
+        CardInfo.Do(CardType.Ask, "Ask a Question", "Buttons to pick from before it goes on", Group) with
+        {
+            Find = "prompt choice menu yes no confirm answer",
+            NoCharacter = _ => true,
+            Start = c => c.WaitMs = Question.Usual,
+            Gap = c => NeedsValue(c, "question"),
+            Chip = c => $"Ask {Or(c.Value, "a question")}",
+            Typed = TypedText.Value | TypedText.Extra,
+        },
+        CardInfo.Do(CardType.Again, "Do Again", "Starts Do over while the flow is on", Group) with
+        {
+            Find = "repeat loop restart every top",
+            BlankOk = true,
+            NoCharacter = _ => true,
+            Start = c => c.WaitMs = DoAgain.Usual,
+            Chip = c => $"Do Again {(c.Number > 0 ? $"{System.Math.Min(c.Number, DoAgain.TimesMax)} Times, " : string.Empty)}after {Timing.SayMs(DoAgain.Gap(c))}",
+        },
+        CardInfo.Do(CardType.TimerSet, "Start a Timer", "Counts down, on screen if you like", Group) with
+        {
+            Find = "countdown alarm stop minutes tea",
+            BlankOk = true,
+            NoCharacter = _ => true,
+            Start = c => c.WaitMs = Timers.UsualMs,
+            Chip = c => c.Option == Timers.Stop ? $"Stop {Timers.Name(c.Value)}" : $"Start {Timers.Name(c.Value)}, {Timing.SayMs(Timers.Length(c))}",
+            Typed = TypedText.Value,
+        },
         CardInfo.Do(CardType.SaveValue, "Set Value", "Remember something to use later", Group) with
         {
             Find = "text count plugin variable",

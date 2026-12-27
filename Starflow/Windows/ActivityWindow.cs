@@ -43,6 +43,7 @@ public sealed partial class ActivityWindow : Window
     {
         if (!ImGui.BeginTabBar("activity")) return;
         Tab("Activity", DrawLog);
+        Tab("Checkup", DrawCheckup);
         Tab("Journal", DrawJournal);
         Tab("Deleted", DrawDeleted);
         Tab("Backups", DrawBackups);
