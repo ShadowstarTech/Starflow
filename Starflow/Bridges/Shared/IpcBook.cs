@@ -59,19 +59,24 @@ public sealed class IpcEntry
 // through Dalamud's published GetIpcSubscriber. No Dalamud types here, so the tests can use a stand-in registry.
 public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?> subscriber)
 {
-    private const int KeepMs = 3000;
-    private readonly Dictionary<string, (IpcEntry Entry, long At)> found = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IpcEntry> found = new(StringComparer.Ordinal);
     private List<IpcEntry> all = [];
-    private long allAt = long.MinValue;
+    private bool allKnown;
 
     public bool Available { get; private set; } = true;
 
-    // Everything shared right now, sorted by name. Rebuilt at most every 3 seconds.
+    // Forgets what was read, so the next look is a fresh one.
+    public void Refresh()
+    {
+        allKnown = false;
+        found.Clear();
+    }
+
+    // Everything shared, sorted by name. Read once, then kept until Refresh.
     public IReadOnlyList<IpcEntry> All()
     {
-        var now = Environment.TickCount64;
-        if (allAt != long.MinValue && now - allAt < KeepMs) return all;
-        allAt = now;
+        if (allKnown) return all;
+        allKnown = true;
         var list = new List<IpcEntry>();
         if (Gates() is { } gates)
         {
@@ -93,14 +98,13 @@ public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?
         var text = (name ?? string.Empty).Trim();
         if (text.Length == 0) return null;
         var key = isEvent ? "event:" + text : text;
-        var now = Environment.TickCount64;
-        if (found.TryGetValue(key, out var hit) && now - hit.At < KeepMs) return hit.Entry;
-        found.Remove(key);
+        // An event's shape comes from whoever listens, and that can change without a plugin turning on or off.
+        if (!isEvent && found.TryGetValue(key, out var hit)) return hit;
         if (Gates() is not { } gates || !gates.Contains(text) || gates[text] is not { } channel) return null;
         IpcEntry? entry = null;
         try { entry = Describe(text, channel).FirstOrDefault(e => (e.Kind == IpcKind.Event) == isEvent); }
         catch (Exception) { /* not readable */ }
-        if (entry is not null) found[key] = (entry, now);
+        if (entry is not null && !isEvent) found[key] = entry;
         return entry;
     }
 

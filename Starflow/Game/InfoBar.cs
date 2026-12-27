@@ -9,7 +9,8 @@ namespace Starflow;
 internal static class InfoBar
 {
     private static IDtrBarEntry? entry;
-    private static TimeSpan next;
+    // What the entry was last worked out from.
+    private static (long Checks, int Revision, bool Paused)? seen;
     private static string shown = string.Empty;
 
     public static void Tick(Plugin plugin)
@@ -19,8 +20,9 @@ internal static class InfoBar
             Close();
             return;
         }
-        if (plugin.Engine.Clock < next) return;
-        next = plugin.Engine.Clock + TimeSpan.FromSeconds(0.5);
+        var now = (plugin.Engine.Checks, plugin.Configuration.Revision, plugin.IsPaused);
+        if (seen == now) return;
+        seen = now;
         try
         {
             if (entry is null)
@@ -53,6 +55,7 @@ internal static class InfoBar
         catch (Exception ex) { Plugin.Log.Warning(ex, "The server info bar entry could not be removed"); }
         entry = null;
         shown = string.Empty;
+        seen = null;
     }
 
     private static (string Text, string Tip) Core(Plugin plugin)

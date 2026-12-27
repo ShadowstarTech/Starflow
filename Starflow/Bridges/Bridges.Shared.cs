@@ -17,21 +17,48 @@ internal static partial class Bridges
     public static readonly EventWatch Events = new(Shared);
 
     private static List<PluginInfo> pluginList = [];
-    private static long pluginListAt = long.MinValue;
+    private static bool listKnown;
+    private static volatile bool moved;
+    private static long movedAt = long.MinValue;
     // Worked out once per plugin list, because the windows ask on every frame.
     private static readonly Dictionary<string, PluginInfo?> owners = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, List<(string Command, string Help)>> commands = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, Answer> answers = new(StringComparer.Ordinal);
     private static object? registry;
     private static bool registryFailed;
-    private static long syncAt = long.MinValue;
 
-    // Every installed plugin, on or off, by name. Asked of Dalamud at most once a second.
+    // Dalamud said a plugin turned on or off. Can come from any thread.
+    public static void PluginsMoved() => moved = true;
+
+    // True once after a change, and once more a moment later: a plugin can finish sharing its functions after it says it is on.
+    public static bool PluginsChanged()
+    {
+        if (moved)
+        {
+            moved = false;
+            movedAt = Environment.TickCount64;
+            Refresh();
+            return true;
+        }
+        if (movedAt == long.MinValue || Environment.TickCount64 - movedAt < 3000) return false;
+        movedAt = long.MinValue;
+        Refresh();
+        return true;
+    }
+
+    // Reads the plugin list and what plugins share again, the next time something asks.
+    public static void Refresh()
+    {
+        listKnown = false;
+        Shared.Refresh();
+        answers.Clear();
+    }
+
+    // Every installed plugin, on or off, by name. Kept until one turns on or off, or you press Refresh.
     public static IReadOnlyList<PluginInfo> Plugins()
     {
-        var now = Environment.TickCount64;
-        if (pluginListAt != long.MinValue && now - pluginListAt < 1000) return pluginList;
-        pluginListAt = now;
+        if (listKnown) return pluginList;
+        listKnown = true;
         owners.Clear();
         commands.Clear();
         try
@@ -171,13 +198,10 @@ internal static partial class Bridges
         return answer.Ok ? answer.Text : null;
     }
 
-    // Listens to the events flows use. Runs from the framework update, every 2 seconds.
-    public static void SyncEvents(IEnumerable<FlowItem> flows)
+    // Listens to the events these flows use, and to no others. False when one of them can't be heard yet.
+    public static bool SyncEvents(IEnumerable<FlowItem> flows)
     {
-        var now = Environment.TickCount64;
-        if (syncAt != long.MinValue && now - syncAt < 2000) return;
-        syncAt = now;
-        Events.Sync(flows.SelectMany(f => f.Cards).Where(c => c.Type == CardType.PluginEvent && !c.Off).Select(c => c.Value ?? string.Empty));
+        return Events.Sync(flows.SelectMany(f => f.Cards).Where(c => c.Type == CardType.PluginEvent && !c.Off).Select(c => c.Value ?? string.Empty));
     }
 
     // ---------- calling ----------
@@ -223,10 +247,7 @@ internal static partial class Bridges
         if (registry is not null || registryFailed) return registry;
         try
         {
-            var dalamud = typeof(IDalamudPluginInterface).Assembly;
-            var gate = dalamud.GetType("Dalamud.Plugin.Ipc.Internal.CallGate", true)!;
-            registry = dalamud.GetType("Dalamud.Service`1", true)!.MakeGenericType(gate)
-                .GetMethod("Get", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(null, null);
+            registry = DalamudService("Dalamud.Plugin.Ipc.Internal.CallGate");
         }
         catch (Exception ex)
         {
@@ -234,6 +255,14 @@ internal static partial class Bridges
         }
         registryFailed = registry is null;
         return registry;
+    }
+
+    // One of Dalamud's internal parts, by its full name. Only for reading what it has no public way to show.
+    private static object? DalamudService(string type)
+    {
+        var dalamud = typeof(IDalamudPluginInterface).Assembly;
+        return dalamud.GetType("Dalamud.Service`1", true)!.MakeGenericType(dalamud.GetType(type, true)!)
+            .GetMethod("Get", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(null, null);
     }
 
     private static object? Subscriber(string name, Type[] types)

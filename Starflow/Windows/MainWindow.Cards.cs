@@ -336,6 +336,12 @@ public sealed partial class MainWindow
                 break;
             case CardType.Collection:
                 Text(cfg, "Collection", v => card.Value = v, card.Value, "Collection name");
+                if (Bridges.PluginSets() is { Count: > 0 } mine)
+                {
+                    Pick(cfg, "Your Collections", [.. mine.Select(c => c.Name)], v => card.Value = v);
+                    if (mine.FirstOrDefault(c => c.Name == card.Value.Trim()) is { Name: not null } set) ImGui.TextDisabled(set.On ? "It is on right now." : "It is off right now.");
+                    else if (card.Value.Trim().Length > 0) ImGui.TextColored(Amber, "You have no collection with this name. Capitals count.");
+                }
                 Flag(cfg, card, "Enable", "Enables the collection.", "Disables the collection.");
                 break;
             case CardType.Setting: EditSetting(cfg, card); break;

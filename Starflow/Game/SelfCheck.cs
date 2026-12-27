@@ -25,6 +25,16 @@ internal static class SelfCheck
         return new(name, count > 0 ? true : null, $"{count} are yours. {(now == 0 ? "None is out." : thing.Name(now) + " is out.")}");
     }
 
+    private static Result Cost(Plugin plugin)
+    {
+        var (engine, every) = (plugin.Engine, Math.Max(0.15, plugin.Configuration.PollSec));
+        var on = plugin.Configuration.Flows.Count(engine.IsOn);
+        World.ReadAllMs();
+        var all = World.ReadAllMs();
+        return new("Cost of One Check", engine.Checks > 0 ? true : null, engine.Checks == 0 ? $"No check yet. With no flow on and Starflow's window closed, there are none."
+            : $"{engine.CheckMs:0.000} ms every {every:0.##} seconds, with {on} flow{(on == 1 ? string.Empty : "s")} on. Looking at everything would take {all:0.000} ms. With no flow on and this window closed, there are no checks.");
+    }
+
     public static void Run(Plugin plugin)
     {
         var cfg = plugin.Configuration;
@@ -32,6 +42,7 @@ internal static class SelfCheck
         var list = new List<Result>
         {
             new("Game Snapshot", world.LoggedIn ? world.TerritoryName.Length > 0 : null, world.LoggedIn ? world.Line() : "Log in on a character first."),
+            Cost(plugin),
             new("Commands", plugin.CommandNames.Count > 0 ? plugin.CommandNames.Count == OwnCommands.Names.Length ? true : null : false,
                 string.Join(", ", plugin.CommandNames) + (plugin.CommandNames.Count < OwnCommands.Names.Length ? " (another plugin has the rest)" : string.Empty)),
             new("Chat Messages", ChatWatch.Seen > 0 ? true : null, ChatWatch.Seen > 0 ? $"{ChatWatch.Seen} seen since Starflow loaded." : "None seen yet. Say something in any channel, then check again."),

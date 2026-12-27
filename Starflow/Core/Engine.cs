@@ -124,6 +124,27 @@ internal sealed class Engine
     public bool IsRunning(string id) => runs.Exists(r => r.FlowId == id);
     public string? Error(string cardId) => errors.TryGetValue(cardId, out var e) ? e : null;
 
+    // A window is open that shows what the game says right now.
+    public Func<bool> Watched { get; set; } = () => false;
+    // Called when the checks start again after a rest.
+    public Action? Waking { get; set; }
+    // Nothing is on and nothing is being looked at, so the game isn't read at all.
+    public bool Resting { get; private set; }
+    public bool Trying => trying.Count > 0;
+    // How long one check takes, evened out over the last ones, and how many there have been.
+    public double CheckMs { get; private set; }
+    public long Checks { get; private set; }
+
+    private bool Needed() =>
+        active.Count + runs.Count + slots.Count + owed.Count + afterFight.Count + trying.Count + pending.Count + confirms.Count + later.Count > 0
+        || (!tidied && config.Leftovers.Count > 0) || (config.Enabled && config.Flows.Exists(IsOn)) || Watched();
+
+    // The game as it is now, also when the regular check is resting.
+    private void Look()
+    {
+        if (!Last.LoggedIn || Resting) Last = Snapshot();
+    }
+
     public void Advance(TimeSpan delta)
     {
         if (delta > TimeSpan.Zero) Clock += delta;
@@ -218,6 +239,22 @@ internal sealed class Engine
             return;
         }
         nextPoll = Clock + TimeSpan.FromSeconds(Math.Max(0.15f, config.PollSec));
+        if (!force && !Needed())
+        {
+            Resting = true;
+            lastPump = Clock;
+            return;
+        }
+        if (Resting) Waking?.Invoke();
+        Resting = false;
+        var began = System.Diagnostics.Stopwatch.GetTimestamp();
+        Check();
+        var took = System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+        CheckMs = Checks++ == 0 ? took : CheckMs * 0.9 + took * 0.1;
+    }
+
+    private void Check()
+    {
         var now = Snapshot();
         loading = !now.Known;
         if (loading)
@@ -243,6 +280,15 @@ internal sealed class Engine
         foreach (var flow in Ordered().ToList())
         {
             if (Quiet(flow)) continue;
+
+            // Most flows are off most of the time, and those need no closer look.
+            if (!IsOn(flow) && !active.Contains(flow.Id) && !trying.ContainsKey(flow.Id))
+            {
+                pending.Remove(flow.Id);
+                held.Remove(flow.Id);
+                chances.Forget(flow);
+                continue;
+            }
 
             var gaps = Catalog.Missing(flow);
             var sitsOut = !Last.LoggedIn && !LoggedOut.Waits(flow);
@@ -497,7 +543,7 @@ internal sealed class Engine
     // so a one-shot never leaves an owner behind that is not active.
     public void RunOnce(FlowItem flow)
     {
-        if (!Last.LoggedIn) Last = Snapshot();
+        Look();
         var on = active.Contains(flow.Id);
         Log.Add(flow, Did.Started, "Run Once, by you");
         if (!on && Subject.Of(flow, Last) is { Length: > 0 } who) about[flow.Id] = who;
@@ -526,7 +572,8 @@ internal sealed class Engine
     // Why this flow is on, or why it is not. The first line is the answer; the card lines are the reasons.
     public IEnumerable<string> Why(FlowItem flow)
     {
-        var world = Last.LoggedIn ? Last : Snapshot();
+        Look();
+        var world = Last;
         yield return "Why: " + Verdict(flow, world);
         foreach (var line in Eval.Explain(flow, world)) yield return line;
     }

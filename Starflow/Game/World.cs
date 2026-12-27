@@ -1,9 +1,31 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Starflow;
 
+// A value that is looked up the first time something asks for it, and kept for the rest of the check.
+public struct Late<T>
+{
+    private T? value;
+    private Func<T>? source;
+    private bool known;
+
+    public Late(T value) => (this.value, known) = (value, true);
+    public Late(Func<T> source) => this.source = source;
+
+    public T Read(T blank)
+    {
+        if (known) return value!;
+        known = true;
+        value = source is null ? blank : source();
+        source = null;
+        return value;
+    }
+}
+
 // One snapshot. No Dalamud types here, so Eval can be tested. WorldCapture fills it from the game.
+// What costs something to read has a Source beside it: it is only read when a card, a value, or a window asks.
 public sealed partial class World
 {
     public DateTime Now { get; init; } = DateTime.Now;
@@ -29,30 +51,52 @@ public sealed partial class World
     public int Level { get; init; }
     public int PartySize { get; init; }
     // Chocobo companion and summoned pet, which the party list does not count.
-    public int Companions { get; init; }
+    private Late<int> companions;
+    public int Companions { get => companions.Read(0); init => companions = new(value); }
+    public Func<int> CompanionsSource { init => companions = new(value); }
     public bool Alliance { get; init; }
-    public int Nearby { get; init; }
-    public List<string> NearbyNames { get; init; } = [];
+    private int? nearby;
+    // Players within the usual distance. Counted when something asks.
+    public int Nearby { get => nearby ??= People.Count(p => p.Far <= Starflow.People.RangeUsual); init => nearby = value; }
+    private List<string>? nearbyNames;
+    public List<string> NearbyNames { get => nearbyNames ??= [.. People.Where(p => p.Far <= Starflow.People.RangeUsual).Select(p => p.Name)]; init => nearbyNames = value; }
     public int LocalHour { get; init; }
     public int LocalMinute { get; init; }
     public int EorzeaHour { get; init; }
     public int EorzeaMinute { get; init; }
-    public uint WeatherId { get; init; }
-    public string Weather { get; init; } = string.Empty;
-    public string WeatherBefore { get; init; } = string.Empty;
-    public string WeatherNext { get; init; } = string.Empty;
-    public int WeatherNextMinutes { get; init; }
+    private Late<uint> weatherId;
+    public uint WeatherId { get => weatherId.Read(0); init => weatherId = new(value); }
+    public Func<uint> WeatherIdSource { init => weatherId = new(value); }
+    private Late<string> weather;
+    public string Weather { get => weather.Read(string.Empty); init => weather = new(value); }
+    public Func<string> WeatherSource { init => weather = new(value); }
+    private Late<string> weatherBefore;
+    public string WeatherBefore { get => weatherBefore.Read(string.Empty); init => weatherBefore = new(value); }
+    public Func<string> WeatherBeforeSource { init => weatherBefore = new(value); }
+    private Late<string> weatherNext;
+    public string WeatherNext { get => weatherNext.Read(string.Empty); init => weatherNext = new(value); }
+    public Func<string> WeatherNextSource { init => weatherNext = new(value); }
+    private Late<int> weatherNextMinutes;
+    public int WeatherNextMinutes { get => weatherNextMinutes.Read(0); init => weatherNextMinutes = new(value); }
+    public Func<int> WeatherNextMinutesSource { init => weatherNextMinutes = new(value); }
     // The weather still to come here, and the minutes until each. Read only when a card wants to know.
     public Func<IReadOnlyList<(string Weather, int Minutes)>>? AheadSource { get; init; }
     private IReadOnlyList<(string Weather, int Minutes)>? ahead;
     public IReadOnlyList<(string Weather, int Minutes)> WeatherAhead => ahead ??= AheadSource?.Invoke() ?? [];
     public long Unix => new DateTimeOffset(Now).ToUnixTimeSeconds();
-    public string Mount { get; init; } = string.Empty;
+    private Late<string> mount;
+    public string Mount { get => mount.Read(string.Empty); init => mount = new(value); }
+    public Func<string> MountSource { init => mount = new(value); }
     // The fashion accessory you have out, such as a parasol.
-    public string Accessory { get; init; } = string.Empty;
+    private Late<string> accessory;
+    public string Accessory { get => accessory.Read(string.Empty); init => accessory = new(value); }
+    public Func<string> AccessorySource { init => accessory = new(value); }
     // Players whose target is you, nearest first.
-    public List<string> Targeters { get; init; } = [];
-    public Address Housing { get; init; } = Address.None;
+    private List<string>? targeters;
+    public List<string> Targeters { get => targeters ??= [.. People.Where(p => p.OnMe).OrderBy(p => p.Far).Select(p => p.Name)]; init => targeters = value; }
+    private Late<Address> housing;
+    public Address Housing { get => housing.Read(Address.None); init => housing = new(value); }
+    public Func<Address> HousingSource { init => housing = new(value); }
     public string OnlineStatus { get; init; } = string.Empty;
     public string Target { get; init; } = "none";
     public string TargetName { get; init; } = string.Empty;
@@ -61,8 +105,12 @@ public sealed partial class World
     public HashSet<string> Places { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
     // Your search comment and Party Finder comment, as far as the game has loaded them.
-    public string SearchComment { get; init; } = string.Empty;
-    public string PartyFinderComment { get; init; } = string.Empty;
+    private Late<string> searchComment;
+    public string SearchComment { get => searchComment.Read(string.Empty); init => searchComment = new(value); }
+    public Func<string> SearchCommentSource { init => searchComment = new(value); }
+    private Late<string> partyFinderComment;
+    public string PartyFinderComment { get => partyFinderComment.Read(string.Empty); init => partyFinderComment = new(value); }
+    public Func<string> PartyFinderCommentSource { init => partyFinderComment = new(value); }
 
     // What Set Value cards have remembered.
     public IReadOnlyList<SavedValue> Saved { get; init; } = [];
@@ -131,7 +179,25 @@ public sealed partial class World
         return "Overworld";
     }
 
-    public bool Has(string state) => States.Contains(state);
+    // How to look up each state, for a world read from the game. A state nobody asks about is not looked at.
+    public IReadOnlyDictionary<string, Func<World, bool>>? StateReaders { get; init; }
+    private HashSet<string>? isNot;
+
+    public bool Has(string state)
+    {
+        if (States.Contains(state)) return true;
+        if (StateReaders is null || isNot?.Contains(state) == true) return false;
+        if (Places.Contains(state) || (StateReaders.TryGetValue(state, out var look) && look(this)))
+        {
+            States.Add(state);
+            return true;
+        }
+        (isNot ??= new(StringComparer.OrdinalIgnoreCase)).Add(state);
+        return false;
+    }
+
+    // Every state that is true. Looks at all of them, so this is for windows, not for the regular check.
+    public IEnumerable<string> AllStates() => StateReaders is null ? States : StateReaders.Keys.Concat(Places).Distinct(StringComparer.OrdinalIgnoreCase).Where(Has).ToList();
 
     // A character is in, or plainly none is. In a loading screen it can be neither for a moment.
     public bool Known => LoggedIn || Has("LoggedOut");
@@ -139,26 +205,48 @@ public sealed partial class World
 
 public sealed partial class World
 {
-    public Unit Me { get; init; } = Unit.None;
-    public Unit TargetUnit { get; init; } = Unit.None;
+    private Late<Unit> me;
+    public Unit Me { get => me.Read(Unit.None); init => me = new(value); }
+    public Func<Unit> MeSource { init => me = new(value); }
+    private Late<Unit> targetUnit;
+    public Unit TargetUnit { get => targetUnit.Read(Unit.None); init => targetUnit = new(value); }
+    public Func<Unit> TargetUnitSource { init => targetUnit = new(value); }
     // Other party members, you left out.
-    public List<Unit> Party { get; init; } = [];
+    private Late<List<Unit>> party;
+    public List<Unit> Party { get => party.Read([]); init => party = new(value); }
+    public Func<List<Unit>> PartySource { init => party = new(value); }
     // Who went down, got back up, or took a big hit in the last two minutes.
-    public List<HealthLine> Health { get; init; } = [];
+    private Late<List<HealthLine>> health;
+    public List<HealthLine> Health { get => health.Read([]); init => health = new(value); }
+    public Func<List<HealthLine>> HealthSource { init => health = new(value); }
     // The player the flow that is running right now is about. The engine sets it around each card.
     public string About { get; set; } = string.Empty;
-    public int EnemiesOnMe { get; init; }
-    public double HurtAgoSec { get; init; } = double.MaxValue;
-    public int HurtAmount { get; init; }
-    public bool HurtByPlayer { get; init; }
-    public List<ChatLine> Chat { get; init; } = [];
+    private Late<int> enemiesOnMe;
+    public int EnemiesOnMe { get => enemiesOnMe.Read(0); init => enemiesOnMe = new(value); }
+    public Func<int> EnemiesOnMeSource { init => enemiesOnMe = new(value); }
+    // The last hit you took. Followed only while something needs it.
+    private Late<(double Ago, int Amount, bool ByPlayer)> hurt;
+    private static readonly (double Ago, int Amount, bool ByPlayer) Unhurt = (double.MaxValue, 0, false);
+    public Func<(double Ago, int Amount, bool ByPlayer)> HurtSource { init => hurt = new(value); }
+    public double HurtAgoSec { get => hurt.Read(Unhurt).Ago; init => hurt = new((value, hurt.Read(Unhurt).Amount, hurt.Read(Unhurt).ByPlayer)); }
+    public int HurtAmount { get => hurt.Read(Unhurt).Amount; init => hurt = new((hurt.Read(Unhurt).Ago, value, hurt.Read(Unhurt).ByPlayer)); }
+    public bool HurtByPlayer { get => hurt.Read(Unhurt).ByPlayer; init => hurt = new((hurt.Read(Unhurt).Ago, hurt.Read(Unhurt).Amount, value)); }
+    private Late<List<ChatLine>> chat;
+    public List<ChatLine> Chat { get => chat.Read([]); init => chat = new(value); }
+    public Func<List<ChatLine>> ChatSource { init => chat = new(value); }
     // Emotes seen in the last couple of minutes: at you, by you, or by anyone nearby.
-    public List<EmoteLine> Emotes { get; init; } = [];
+    private Late<List<EmoteLine>> emotes;
+    public List<EmoteLine> Emotes { get => emotes.Read([]); init => emotes = new(value); }
+    public Func<List<EmoteLine>> EmotesSource { init => emotes = new(value); }
     // Other plugins that report they are in the middle of a run (AutoRetainer, Artisan, vnavmesh, ...).
-    public List<string> BusyPlugins { get; init; } = [];
+    private Late<List<string>> busyPlugins;
+    public List<string> BusyPlugins { get => busyPlugins.Read([]); init => busyPlugins = new(value); }
+    public Func<List<string>> BusyPluginsSource { init => busyPlugins = new(value); }
 
     // Invites, logins, arrivals, and the like, in the last ten minutes.
-    public List<Moment> Happened { get; init; } = [];
+    private Late<List<Moment>> happened;
+    public List<Moment> Happened { get => happened.Read([]); init => happened = new(value); }
+    public Func<List<Moment>> HappenedSource { init => happened = new(value); }
     // Tells that came while you were Away or the game was behind another window, and who sent them.
     public int MissedTells { get; init; }
     public List<string> MissedFrom { get; init; } = [];
@@ -212,13 +300,21 @@ public sealed partial class World
     public System.Numerics.Vector3 At { get; init; }
     public System.Numerics.Vector3? TargetAt { get; init; }
     // Every other player the game has loaded, at any distance.
-    public List<Person> People { get; init; } = [];
+    private Late<List<Person>> everyone;
+    public List<Person> People { get => everyone.Read([]); init => everyone = new(value); }
+    public Func<List<Person>> PeopleSource { init => everyone = new(value); }
     // Home worlds seen in chat, by name.
     public IReadOnlyDictionary<string, string> Worlds { get; init; } = new Dictionary<string, string>();
     // The named part of the zone you are in, and the smaller one inside it.
-    public string Area { get; init; } = string.Empty;
-    public string SubArea { get; init; } = string.Empty;
-    public string Minion { get; init; } = string.Empty;
+    private Late<string> area;
+    public string Area { get => area.Read(string.Empty); init => area = new(value); }
+    public Func<string> AreaSource { init => area = new(value); }
+    private Late<string> subArea;
+    public string SubArea { get => subArea.Read(string.Empty); init => subArea = new(value); }
+    public Func<string> SubAreaSource { init => subArea = new(value); }
+    private Late<string> minion;
+    public string Minion { get => minion.Read(string.Empty); init => minion = new(value); }
+    public Func<string> MinionSource { init => minion = new(value); }
 
     // Read only when a card or token wants to know.
     public Func<IReadOnlyList<Thing>>? ThingSource { get; init; }

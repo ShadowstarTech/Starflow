@@ -120,7 +120,20 @@ internal static class GameWatch
     }
 
     // For the pick list, and so Publish knows whose names to leave out.
-    public static IReadOnlyCollection<string> FriendNames => friendNames.Values;
+    public static IReadOnlyCollection<string> FriendNames
+    {
+        get
+        {
+            Friends();
+            return friendNames.Values;
+        }
+    }
+
+    // A tell just came: whether you're away is only looked at then, and while some are waiting.
+    public static void LookAway()
+    {
+        if (Moments.SetAway(World.IsAway())) Plugin.Instance.CameBack();
+    }
 
     // Friends coming and going, from the friend list the game already has. It refreshes when the game does,
     // such as when you open it. Starflow does not ask for a refresh.

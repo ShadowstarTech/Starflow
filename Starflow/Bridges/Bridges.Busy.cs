@@ -21,47 +21,15 @@ internal static partial class Bridges
         new("XA Slave", "XASlave", "XASlave.IsBusy"),
     ];
 
-    private static List<string> busyNow = [];
-    private static long busyAt;
-    private static HashSet<string> loadedNow = new(StringComparer.OrdinalIgnoreCase);
-    private static long loadedAt;
-
-    // Asked at most twice a second; the plugin list at most every 3 seconds.
+    // Asked once per check, and only when a flow or a setting wants to know.
     public static List<string> Busy()
     {
-        var now = Environment.TickCount64;
-        if (now - busyAt < 500) return busyNow;
-        busyAt = now;
-        if (now - loadedAt > 3000)
-        {
-            loadedAt = now;
-            loadedNow = LoadedInternalNames();
-        }
         var list = new List<string>();
         foreach (var source in BusySources)
         {
-            if (!loadedNow.Contains(source.InternalName)) continue;
-            if (TryFunc<bool>(source.Ipc, out var busy) && busy) list.Add(source.Name);
+            if (PluginLoaded(source.InternalName) && TryFunc<bool>(source.Ipc, out var busy) && busy) list.Add(source.Name);
         }
-        busyNow = list;
         return list;
-    }
-
-    private static HashSet<string> LoadedInternalNames()
-    {
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            foreach (var plugin in Plugin.PluginInterface.InstalledPlugins)
-            {
-                if (plugin.IsLoaded) set.Add(plugin.InternalName);
-            }
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.Verbose(ex, "Plugin list failed");
-        }
-        return set;
     }
 
     // One IPC read. False when the plugin has not published the name or the call throws.

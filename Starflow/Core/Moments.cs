@@ -79,6 +79,14 @@ public sealed class Moments
         (lastCharacter, lastWorld, lastZone) = (character, world, zone);
     }
 
+    // The checks had stopped and start again. What changed in between is old news.
+    public void Rest()
+    {
+        LoggedOut = false;
+        lastCharacter = string.Empty;
+        lastCommends = 0;
+    }
+
     // ---------- commendations ----------
 
     private int lastCommends;

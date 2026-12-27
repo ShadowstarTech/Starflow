@@ -17,7 +17,7 @@ internal static class YouCards
             Match = Eval.States,
             About = (w, c) => Eval.AnyWord("Targeted", c.Value) && w.Targeters.Count > 0 ? w.Targeters[0] : null,
             Chip = c => SavedLists.NameOf(c) is { Length: > 0 } list ? $"State: {list}" : Blank(c.Value) ? "State" : ValueList.Say(c.Value, c.All, StateTable.Label) + (Eval.Words(c.Value).Length > 3 ? " States" : string.Empty),
-            Now = (w, _) => w.States.Count == 0 ? "nothing special" : string.Join(", ", w.States.Select(StateTable.Label).Order()),
+            Now = (w, _) => w.AllStates().ToList() is { Count: > 0 } now ? string.Join(", ", now.Select(StateTable.Label).Order()) : "nothing special",
         },
         CardInfo.When(CardType.GameWindow, "Game Window", "Inventory, map, Party Finder, and more", Group) with
         {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Enums;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
 using Lumina.Excel.Sheets;
@@ -25,174 +26,206 @@ public sealed partial class World
         }
     }
 
+    // How each state is looked up. Has asks only for the ones something wants to know.
+    private static readonly Dictionary<string, Func<World, bool>> Readers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["LoggedIn"] = w => w.LoggedIn,
+        ["InCombat"] = _ => Flag(ConditionFlag.InCombat),
+        ["InDuty"] = _ => Duty(),
+        ["DutyReady"] = _ => Flag(ConditionFlag.WaitingForDuty) || Flag(ConditionFlag.WaitingForDutyFinder),
+        ["InQueue"] = _ => Flag(ConditionFlag.InDutyQueue),
+        ["Cutscene"] = _ => (Flag(ConditionFlag.WatchingCutscene) && !Plugin.ClientState.IsGPosing) || Flag(ConditionFlag.WatchingCutscene78) || Flag(ConditionFlag.OccupiedInCutSceneEvent),
+        ["Mounted"] = _ => Flag(ConditionFlag.Mounted) || Flag(ConditionFlag.RidingPillion),
+        ["Flying"] = _ => Flag(ConditionFlag.InFlight),
+        ["Swimming"] = _ => Flag(ConditionFlag.Swimming),
+        ["Diving"] = _ => Flag(ConditionFlag.Diving),
+        ["Crafting"] = _ => Flag(ConditionFlag.Crafting) || Flag(ConditionFlag.ExecutingCraftingAction) || Flag(ConditionFlag.PreparingToCraft),
+        ["Gathering"] = _ => Flag(ConditionFlag.Gathering) || Flag(ConditionFlag.ExecutingGatheringAction),
+        ["Dead"] = _ => Flag(ConditionFlag.Unconscious),
+        ["Occupied"] = _ => Flag(ConditionFlag.Occupied) || Flag(ConditionFlag.Occupied30) || Flag(ConditionFlag.Occupied33) || Flag(ConditionFlag.Occupied38) || Flag(ConditionFlag.Occupied39),
+        ["BetweenAreas"] = _ => Flag(ConditionFlag.BetweenAreas) || Flag(ConditionFlag.BetweenAreas51),
+        ["Casting"] = _ => Flag(ConditionFlag.Casting) || Flag(ConditionFlag.Casting87),
+        ["Fishing"] = _ => Flag(ConditionFlag.Fishing),
+        ["PvP"] = _ => Flag(ConditionFlag.PvPDisplayActive),
+        ["Housing"] = _ => Flag(ConditionFlag.UsingHousingFunctions),
+        ["WeaponDrawn"] = _ => You()?.StatusFlags.HasFlag(StatusFlags.WeaponOut) == true,
+        ["InParty"] = w => w.PartySize > 1,
+        ["PartyLeader"] = w => w.PartySize > 1 && LeadsParty(You()),
+        ["Background"] = _ => GameWatch.InBackground(),
+        ["HasTarget"] = _ => Plugin.TargetManager.Target is not null,
+        ["Emoting"] = _ => Flag(ConditionFlag.Emoting),
+        ["Accessory"] = w => w.Accessory.Length > 0,
+        ["Targeted"] = w => w.Targeters.Count > 0,
+        ["Performing"] = _ => Flag(ConditionFlag.Performing),
+        ["Trade"] = _ => Flag(ConditionFlag.TradeOpen),
+        ["RolePlaying"] = _ => Flag(ConditionFlag.RolePlaying),
+        ["Sitting"] = _ => Flag(ConditionFlag.InThatPosition),
+        ["Talking"] = _ => Flag(ConditionFlag.OccupiedInEvent) || Flag(ConditionFlag.OccupiedInQuestEvent),
+        ["DeepDungeon"] = _ => Flag(ConditionFlag.InDeepDungeon),
+        ["PluginBusy"] = w => w.BusyPlugins.Count > 0,
+        ["GPose"] = _ => Plugin.ClientState.IsGPosing,
+        ["BuildMode"] = _ => Flag(ConditionFlag.UsingHousingFunctions) || Safe(PlacingFurniture, false, "Build mode"),
+        ["IdleCamera"] = _ => Safe(() => GameMain.IsInIdleCam(), false, "The idle camera"),
+        ["FirstPerson"] = _ => Safe(InFirstPerson, false, "The camera"),
+        ["HudHidden"] = _ => Plugin.GameGui.GameUiHidden,
+        ["Typing"] = _ => Safe(IsTyping, false, "The text cursor"),
+        ["Walking"] = _ => Safe(IsWalkMode, false, "Walk mode"),
+        ["AutoRun"] = _ => Safe(() => InputManager.IsAutoRunning(), false, "Auto-run"),
+        ["EditingPortrait"] = _ => Flag(ConditionFlag.EditingPortrait),
+        ["StrategyBoard"] = _ => Flag(ConditionFlag.EditingStrategyBoard),
+        ["DutyRecorder"] = _ => Flag(ConditionFlag.DutyRecorderPlayback),
+        ["PartyFinder"] = _ => Flag(ConditionFlag.RecruitingWorldOnly) || Safe(IsRecruiting, false, "The Party Finder listing"),
+        ["Melding"] = _ => Flag(ConditionFlag.MeldingMateria),
+        ["Carrying"] = _ => Flag(ConditionFlag.CarryingObject) || Flag(ConditionFlag.CarryingItem),
+        ["SummoningBell"] = _ => Flag(ConditionFlag.OccupiedSummoningBell),
+        ["Passenger"] = _ => Flag(ConditionFlag.RidingPillion),
+        ["Jumping"] = _ => Flag(ConditionFlag.Jumping) || Flag(ConditionFlag.Jumping61),
+        ["WorldVisit"] = _ => Flag(ConditionFlag.ReadyingVisitOtherWorld) || Flag(ConditionFlag.WaitingToVisitOtherWorld),
+        ["Stealthed"] = _ => Flag(ConditionFlag.Stealthed),
+        ["Transformed"] = _ => Flag(ConditionFlag.Transformed),
+        ["Disguised"] = _ => Flag(ConditionFlag.Disguised),
+        ["DuelingArea"] = _ => Flag(ConditionFlag.InDuelingArea),
+        ["ChocoboRacing"] = _ => Flag(ConditionFlag.ChocoboRacing),
+        ["Verminion"] = _ => Flag(ConditionFlag.PlayingLordOfVerminion),
+        ["MiniGame"] = _ => Flag(ConditionFlag.PlayingMiniGame),
+    };
+
+    // The character is asked for again at each read: a value can be read a moment after the check it belongs to.
+    private static Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter? You() => Plugin.ObjectTable.LocalPlayer;
+    private static Dalamud.Game.ClientState.Objects.Types.ICharacter? TargetCharacter() => Plugin.TargetManager.Target as Dalamud.Game.ClientState.Objects.Types.ICharacter;
+
+    // The zone you are in, looked up once per zone.
+    private sealed record Zone(uint Id, TerritoryType? Row, HashSet<string> Places, string Name, string Region, string Duty, uint DutyId);
+    private static Zone? zone;
+
+    private static Zone ZoneOf(uint id)
+    {
+        if (zone?.Id == id) return zone;
+        var row = Plugin.DataManager.GetExcelSheet<TerritoryType>().GetRowOrDefault(id);
+        return zone = new Zone(id, row, PlacesOf(row?.TerritoryIntendedUse.RowId ?? 0), row?.PlaceName.ValueNullable?.Name.ToString() ?? id.ToString(),
+            row?.PlaceNameRegion.ValueNullable?.Name.ToString() ?? string.Empty, row?.ContentFinderCondition.ValueNullable?.Name.ToString() ?? string.Empty,
+            row?.ContentFinderCondition.RowId ?? 0);
+    }
+
     private static World CaptureCore()
     {
-        var player = Plugin.ObjectTable.LocalPlayer;
+        var player = You();
         var logged = Plugin.ClientState.IsLoggedIn && player is not null;
         var job = player?.ClassJob.ValueNullable;
         var world = player?.CurrentWorld.ValueNullable;
         var home = player?.HomeWorld.ValueNullable;
-        uint territoryId = Plugin.ClientState.TerritoryType;
-        var territory = Plugin.DataManager.GetExcelSheet<TerritoryType>().GetRowOrDefault(territoryId);
-        var intended = territory?.TerritoryIntendedUse.RowId ?? 0;
+        var here = ZoneOf(Plugin.ClientState.TerritoryType);
         // The party list leaves out a cross-world party that is not in a duty.
         var party = Math.Max(Plugin.PartyList.Length, InfoProxyCrossRealm.IsCrossRealmParty() ? InfoProxyCrossRealm.GetPartyMemberCount() : 0);
         var now = DateTime.Now;
         var eorzeaSeconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 144 / 7 / 1000;
-        var eorzeaHour = (int)(eorzeaSeconds / 3600 % 24);
-        var eorzeaMinute = (int)(eorzeaSeconds / 60 % 60);
-
-        var people = Safe(() => ReadPeople(player), [], "Players around you");
-        var close = people.FindAll(p => p.Far <= Starflow.People.RangeUsual);
-        var targeters = people.FindAll(p => p.OnMe);
-        targeters.Sort((a, b) => a.Far.CompareTo(b.Far));
-        var (area, subArea) = ReadArea();
-        var accessory = ReadAccessory(player?.Address ?? IntPtr.Zero);
-
-        var places = PlacesOf(intended);
-        var states = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        void Add(string name, bool on)
-        {
-            if (on) states.Add(name);
-        }
-
-        Add("LoggedIn", logged);
-        Add("InCombat", Flag(ConditionFlag.InCombat));
-        Add("InDuty", Duty());
-        Add("DutyReady", Flag(ConditionFlag.WaitingForDuty) || Flag(ConditionFlag.WaitingForDutyFinder));
-        Add("InQueue", Flag(ConditionFlag.InDutyQueue));
-        // The game sets WatchingCutscene in Group Pose too.
-        Add("Cutscene", (Flag(ConditionFlag.WatchingCutscene) && !Plugin.ClientState.IsGPosing) || Flag(ConditionFlag.WatchingCutscene78) || Flag(ConditionFlag.OccupiedInCutSceneEvent));
-        Add("Mounted", Flag(ConditionFlag.Mounted) || Flag(ConditionFlag.RidingPillion));
-        Add("Flying", Flag(ConditionFlag.InFlight));
-        Add("Swimming", Flag(ConditionFlag.Swimming));
-        Add("Diving", Flag(ConditionFlag.Diving));
-        Add("Crafting", Flag(ConditionFlag.Crafting) || Flag(ConditionFlag.ExecutingCraftingAction) || Flag(ConditionFlag.PreparingToCraft));
-        Add("Gathering", Flag(ConditionFlag.Gathering) || Flag(ConditionFlag.ExecutingGatheringAction));
-        Add("Dead", Flag(ConditionFlag.Unconscious));
-        Add("Occupied", Flag(ConditionFlag.Occupied) || Flag(ConditionFlag.Occupied30) || Flag(ConditionFlag.Occupied33) || Flag(ConditionFlag.Occupied38) || Flag(ConditionFlag.Occupied39));
-        Add("BetweenAreas", Flag(ConditionFlag.BetweenAreas) || Flag(ConditionFlag.BetweenAreas51));
-        Add("Casting", Flag(ConditionFlag.Casting) || Flag(ConditionFlag.Casting87));
-        Add("Fishing", Flag(ConditionFlag.Fishing));
-        Add("PvP", Flag(ConditionFlag.PvPDisplayActive) || places.Contains("PvP"));
-        Add("Housing", Flag(ConditionFlag.UsingHousingFunctions) || places.Contains("Housing"));
-        Add("WeaponDrawn", player?.StatusFlags.HasFlag(StatusFlags.WeaponOut) == true);
-        Add("InParty", party > 1);
-        Add("PartyLeader", party > 1 && LeadsParty(player));
-        Add("Background", GameWatch.InBackground());
-        Add("HasTarget", Plugin.TargetManager.Target is not null);
-        Add("Emoting", Flag(ConditionFlag.Emoting));
-        Add("Accessory", accessory.Length > 0);
-        Add("Targeted", targeters.Count > 0);
-        Add("Performing", Flag(ConditionFlag.Performing));
-        Add("Trade", Flag(ConditionFlag.TradeOpen));
-        Add("RolePlaying", Flag(ConditionFlag.RolePlaying));
-        Add("Sitting", Flag(ConditionFlag.InThatPosition));
-        Add("Talking", Flag(ConditionFlag.OccupiedInEvent) || Flag(ConditionFlag.OccupiedInQuestEvent));
-        Add("DeepDungeon", Flag(ConditionFlag.InDeepDungeon) || places.Contains("DeepDungeon"));
-        ReadModes(Add);
-        var busyPlugins = Bridges.Busy();
-        Add("PluginBusy", busyPlugins.Count > 0);
-        foreach (var place in places) states.Add(place);
-
+        var name = player?.Name.TextValue ?? string.Empty;
+        var homeName = home?.Name.ToString() ?? string.Empty;
         var worldName = world?.Name.ToString() ?? string.Empty;
-        var zoneName = territory?.PlaceName.ValueNullable?.Name.ToString() ?? territoryId.ToString();
-        var commends = (int)Plugin.PlayerState.PlayerCommendations;
-        if (logged)
-        {
-            var at = DateTime.UtcNow;
-            var key = $"{player!.Name.TextValue}@{home?.Name.ToString()}";
-            GameWatch.Moments.At(key, worldName, territoryId, zoneName, states.Contains("BetweenAreas"), at);
-            GameWatch.Moments.Commends(commends, at);
-            if (GameWatch.Moments.SetAway(states.Contains("Background") || player.OnlineStatus.RowId is BusyStatus or AwayStatus)) Plugin.Instance.CameBack();
-            GameWatch.Friends();
-        }
-
-        var (weatherId, weather) = ReadWeather();
-        var (before, next, nextMinutes) = ReadForecast(territory);
-        var inDuty = states.Contains("InDuty");
+        var moving = Flag(ConditionFlag.BetweenAreas) || Flag(ConditionFlag.BetweenAreas51);
+        var inDuty = Duty();
         var role = RoleOf(job?.Abbreviation.ToString() ?? string.Empty, job?.Role ?? 0);
         var target = Plugin.TargetManager.Target;
-        var me = UnitOf(player);
-        var hurt = TrackHurt(me, states.Contains("PvP"));
-        var mates = PartyUnits(player?.EntityId ?? 0);
-        if (logged && !states.Contains("BetweenAreas")) Watch.See(Pulses(me, people, territoryId, states.Contains("PvP")), DateTime.UtcNow);
+        if (logged) GameWatch.Moments.At($"{name}@{homeName}", worldName, here.Id, here.Name, moving, DateTime.UtcNow);
 
-        return new World
+        var found = new World
         {
             Now = now,
             LoggedIn = logged,
-            TerritoryId = territoryId,
-            TerritoryName = zoneName,
-            RegionName = territory?.PlaceNameRegion.ValueNullable?.Name.ToString() ?? string.Empty,
+            TerritoryId = here.Id,
+            TerritoryName = here.Name,
+            RegionName = here.Region,
             WorldName = worldName,
             DataCenterName = world?.DataCenter.ValueNullable?.Name.ToString() ?? string.Empty,
-            HomeWorldName = home?.Name.ToString() ?? string.Empty,
+            HomeWorldName = homeName,
             HomeRegion = (int)(home?.DataCenter.ValueNullable?.Region.RowId ?? 0),
             JobAbbr = job?.Abbreviation.ToString() ?? string.Empty,
             JobName = Title(job?.Name.ToString() ?? string.Empty),
-            CharacterName = player?.Name.TextValue ?? string.Empty,
-            DutyName = inDuty ? territory?.ContentFinderCondition.ValueNullable?.Name.ToString() ?? string.Empty : string.Empty,
-            DutyId = inDuty ? territory?.ContentFinderCondition.RowId ?? 0 : 0,
+            CharacterName = name,
+            DutyName = inDuty ? here.Duty : string.Empty,
+            DutyId = inDuty ? here.DutyId : 0,
             Role = role,
             RoleType = Catalog.RoleType(role, job?.Role ?? 0, job?.PrimaryStat ?? 0),
             Level = player?.Level ?? 0,
             PartySize = party <= 0 ? (logged ? 1 : 0) : party,
-            Companions = CountCompanions(),
+            CompanionsSource = CountCompanions,
             Alliance = Plugin.PartyList.IsAlliance,
-            Nearby = close.Count,
-            NearbyNames = close.ConvertAll(p => p.Name),
-            People = people,
+            PeopleSource = () => Safe(() => ReadPeople(You()), [], "Players around you"),
             At = player?.Position ?? default,
             TargetAt = target?.Position,
-            Area = area,
-            SubArea = subArea,
-            Minion = Safe(() => OwnedThing.Minions.Name(OwnedThing.Minions.Out()), string.Empty, "Your minion"),
+            AreaSource = () => ReadArea().Area,
+            SubAreaSource = () => ReadArea().SubArea,
+            MinionSource = () => Safe(() => OwnedThing.Minions.Name(OwnedThing.Minions.Out()), string.Empty, "Your minion"),
             ThingSource = ReadThings,
             FishingSource = ReadFishing,
             Worlds = ChatWatch.HomeWorlds,
             LocalHour = now.Hour,
             LocalMinute = now.Minute,
-            EorzeaHour = eorzeaHour,
-            EorzeaMinute = eorzeaMinute,
-            WeatherId = weatherId,
-            Weather = weather,
-            WeatherBefore = before,
-            WeatherNext = next,
-            WeatherNextMinutes = nextMinutes,
-            AheadSource = () => Safe(() => ReadAhead(territory), [], "The forecast"),
+            EorzeaHour = (int)(eorzeaSeconds / 3600 % 24),
+            EorzeaMinute = (int)(eorzeaSeconds / 60 % 60),
+            WeatherIdSource = () => ReadWeather().Id,
+            WeatherSource = () => ReadWeather().Name,
+            WeatherBeforeSource = () => ReadForecast(here).Before,
+            WeatherNextSource = () => ReadForecast(here).Next,
+            WeatherNextMinutesSource = () => ReadForecast(here).NextMinutes,
+            AheadSource = () => Safe(() => ReadAhead(here.Row), [], "The forecast"),
             BelongingsSource = logged ? () => Safe(ReadBelongings, null, "Your bags") : null,
-            Mount = ReadMount(player?.Address ?? IntPtr.Zero),
-            Accessory = accessory,
-            Targeters = targeters.ConvertAll(t => t.Name),
-            Housing = HousingReader.Read(territoryId),
+            MountSource = () => ReadMount(You()?.Address ?? IntPtr.Zero),
+            AccessorySource = () => ReadAccessory(You()?.Address ?? IntPtr.Zero),
+            HousingSource = () => HousingReader.Read(here.Id),
             OnlineStatus = player?.OnlineStatus.ValueNullable?.Name.ToString() ?? string.Empty,
             Target = TargetOf(),
             TargetName = target?.Name.TextValue ?? string.Empty,
             TargetJob = (target as Dalamud.Game.ClientState.Objects.Types.ICharacter)?.ClassJob.ValueNullable?.Abbreviation.ToString() ?? string.Empty,
-            States = states,
-            Places = places,
-            Me = me,
-            TargetUnit = UnitOf(target as Dalamud.Game.ClientState.Objects.Types.ICharacter),
-            Party = mates,
-            Health = Watch.Recent(DateTime.UtcNow),
-            EnemiesOnMe = EnemiesOn(player),
-            HurtAgoSec = hurt.Ago,
-            HurtAmount = hurt.Amount,
-            HurtByPlayer = hurt.ByPlayer,
-            Chat = ChatWatch.Recent(),
-            Emotes = EmoteWatch.Recent(),
-            BusyPlugins = busyPlugins,
-            Happened = GameWatch.Moments.Recent(DateTime.UtcNow),
+            StateReaders = Readers,
+            Places = here.Places,
+            MeSource = () => UnitOf(You()),
+            TargetUnitSource = () => UnitOf(TargetCharacter()),
+            PartySource = () => PartyUnits(You()?.EntityId ?? 0),
+            HealthSource = () => Watch.Recent(DateTime.UtcNow),
+            EnemiesOnMeSource = () => EnemiesOn(You()),
+            ChatSource = ChatWatch.Recent,
+            EmotesSource = EmoteWatch.Recent,
+            BusyPluginsSource = Bridges.Busy,
+            HappenedSource = () => GameWatch.Moments.Recent(DateTime.UtcNow),
             MissedTells = GameWatch.Moments.MissedTells,
-            MissedFrom = [.. GameWatch.Moments.MissedFrom],
-            Commends = commends,
-            SearchComment = logged ? ReadSearchComment() : string.Empty,
+            MissedFrom = GameWatch.Moments.MissedTells == 0 ? [] : [.. GameWatch.Moments.MissedFrom],
+            Commends = Plugin.PlayerState.PlayerCommendations,
+            SearchCommentSource = () => logged ? ReadSearchComment() : string.Empty,
             WindowSource = logged ? () => Safe(ReadWindows, GameWindows.None, "The open windows") : null,
-            PartyFinderComment = logged ? PartyFinder.Comment() : string.Empty,
+            PartyFinderCommentSource = () => logged ? PartyFinder.Comment() : string.Empty,
             Saved = Plugin.Instance.Configuration.Saved,
             MoodleSource = logged ? Bridges.MyMoodles : null,
+            HurtSource = () => lastHurt,
         };
+        if (logged) Follow(found, moving);
+        return found;
+    }
+
+    // How long it takes to look at everything at once. The self-check compares a normal check with it.
+    internal static double ReadAllMs()
+    {
+        var began = System.Diagnostics.Stopwatch.GetTimestamp();
+        var w = Capture();
+        _ = w.AllStates();
+        _ = (w.People, w.Targeters, w.Me, w.TargetUnit, w.Party, w.Health, w.EnemiesOnMe, w.Chat, w.Emotes, w.Happened);
+        _ = (w.Area, w.SubArea, w.Minion, w.Mount, w.Accessory, w.Housing, w.Weather, w.WeatherBefore, w.SearchComment, w.PartyFinderComment, w.Companions);
+        return System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+    }
+
+    // Things that only show as a change from the check before. Each is followed only while a flow that is on uses it,
+    // or while Starflow's own window is open.
+    internal static Tracks Follows { get; set; }
+
+    private static void Follow(World world, bool moving)
+    {
+        var at = DateTime.UtcNow;
+        GameWatch.Moments.Commends(world.Commends, at);
+        if ((Follows & Tracks.Friends) != 0) GameWatch.Friends();
+        var pvp = (Follows & (Tracks.Hurt | Tracks.Health)) != 0 && world.Has("PvP");
+        if ((Follows & Tracks.Hurt) != 0) lastHurt = TrackHurt(world.Me, pvp);
+        else lastHp = -1;
+        if ((Follows & Tracks.Health) != 0 && !moving) Watch.See(Pulses(world.Me, world.People, world.TerritoryId, pvp), at);
     }
 
     private static unsafe string ReadSearchComment()
@@ -204,6 +237,9 @@ public sealed partial class World
     // Rows in the game's OnlineStatus sheet.
     private const uint BusyStatus = 12;
     private const uint AwayStatus = 17;
+
+    // Set to Away or Busy, or the game is behind another window.
+    internal static bool IsAway() => GameWatch.InBackground() || You()?.OnlineStatus.RowId is BusyStatus or AwayStatus;
 
     private static bool LeadsParty(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter? player)
     {
@@ -235,12 +271,14 @@ public sealed partial class World
     }
 
     // The window before this one and the next, from the territory's weather rate table.
-    private static (string Before, string Next, int NextMinutes) ReadForecast(TerritoryType? territory)
+    private static (uint Zone, long Window, string Before, string Next) forecast;
+
+    private static (string Before, string Next, int NextMinutes) ReadForecast(Zone here)
     {
         try
         {
-            if (territory is null) return (string.Empty, string.Empty, 0);
-            var rate = territory.Value.WeatherRate.ValueNullable;
+            if (here.Row is not { } territory) return (string.Empty, string.Empty, 0);
+            var rate = territory.WeatherRate.ValueNullable;
             if (rate is null) return (string.Empty, string.Empty, 0);
             var unix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             var start = Forecast.WindowStart(unix);
@@ -253,7 +291,8 @@ public sealed partial class World
                 return slot < 0 || slot >= weathers.Count ? string.Empty : weathers[slot].ValueNullable?.Name.ToString() ?? string.Empty;
             }
             var minutes = (int)Math.Ceiling((start + Forecast.WindowSeconds - unix) / 60.0);
-            return (At(start - Forecast.WindowSeconds), At(start + Forecast.WindowSeconds), minutes);
+            if (forecast.Zone != here.Id || forecast.Window != start) forecast = (here.Id, start, At(start - Forecast.WindowSeconds), At(start + Forecast.WindowSeconds));
+            return (forecast.Before, forecast.Next, minutes);
         }
         catch (Exception ex)
         {
@@ -390,6 +429,7 @@ public sealed partial class World
     private static DateTime hurtAt = DateTime.MinValue;
     private static int hurtAmount;
     private static bool hurtByPlayer;
+    private static (double Ago, int Amount, bool ByPlayer) lastHurt = (double.MaxValue, 0, false);
 
     private static Unit UnitOf(Dalamud.Game.ClientState.Objects.Types.ICharacter? c)
     {

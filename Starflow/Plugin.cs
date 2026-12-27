@@ -84,6 +84,8 @@ public sealed class Plugin : IDalamudPlugin
         activityWindow = new ActivityWindow(this);
         missedWindow = new MissedWindow(this);
         valuesWindow = new ValuesWindow(this);
+        Engine.Watched = () => mainWindow.IsOpen || helpWindow.IsOpen || valuesWindow.IsOpen || activityWindow.IsOpen;
+        Engine.Waking = GameWatch.Moments.Rest;
         WindowSystem.AddWindow(mainWindow);
         WindowSystem.AddWindow(configWindow);
         WindowSystem.AddWindow(askWindow);
@@ -109,6 +111,7 @@ public sealed class Plugin : IDalamudPlugin
         Framework.Update += OnFramework;
         ClientState.TerritoryChanged += OnTerritory;
         ClientState.Logout += OnLogout;
+        PluginInterface.ActivePluginsChanged += OnPlugins;
         ChatWatch.Start();
         EmoteWatch.Start();
         GameWatch.Start();
@@ -135,6 +138,7 @@ public sealed class Plugin : IDalamudPlugin
         Framework.Update -= OnFramework;
         ClientState.TerritoryChanged -= OnTerritory;
         ClientState.Logout -= OnLogout;
+        PluginInterface.ActivePluginsChanged -= OnPlugins;
         Configuration.Saver.Flush(SaveKeeper.Now);
         if (Configuration.Saver.State == SaveState.Failed) Log.Error("The last changes could not be saved: {Error}", Configuration.Saver.Error);
         ChatWatch.Stop();
@@ -242,8 +246,13 @@ public sealed class Plugin : IDalamudPlugin
             Backups.Daily(Configuration);
         }
         if (paused) return;
-        Bridges.SyncEvents(Configuration.Flows);
+        KeepUp();
         Engine.Tick(false);
+        if (GameWatch.Moments.MissedTells > 0 && Engine.Clock >= nextAway)
+        {
+            nextAway = Engine.Clock + TimeSpan.FromSeconds(0.5);
+            GameWatch.LookAway();
+        }
         OwnedThing.Tick();
         // Open only for a new ask. An ask that survives a zone line does not reopen the window.
         if (Engine.AskSerial != askSeen)
@@ -257,10 +266,36 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
-    // Runs before each check. Keeps the list of characters seen for the Character card's picker, and,
+    private (int Revision, bool Looking, bool Trying) upTo = (-1, false, false);
+    private TimeSpan nextAway;
+    private TimeSpan? nextEars;
+    private Tracks following;
+
+    // Works out what to listen to and what to follow, when a flow, a plugin, or an open window changes. Not on a timer.
+    private void KeepUp()
+    {
+        var now = (Configuration.Revision, mainWindow.IsOpen || pluginsWindow.IsOpen, Engine.Trying);
+        if (Bridges.PluginsChanged() || now != upTo || (nextEars is { } at && Engine.Clock >= at))
+        {
+            upTo = now;
+            nextEars = null;
+            var all = now.Item2 || now.Trying;
+            var used = Configuration.Flows.Where(f => all || Engine.IsOn(f) || Engine.IsActive(f.Id)).ToList();
+            following = all ? Tracks.All : Following.For(used);
+            // An event nobody has said the shape of yet can't be heard. It is looked for again while a flow waits for it.
+            if (!Bridges.SyncEvents(used)) nextEars = Engine.Clock + TimeSpan.FromSeconds(30);
+        }
+        World.Follows = following;
+    }
+
+    // Dalamud tells every plugin when one turns on or off, from any thread.
+    private static void OnPlugins(Dalamud.Plugin.IActivePluginsChangedEventArgs _) => Bridges.PluginsMoved();
+
+    // Runs once per character, and after that only when a setting changed. Keeps the list of characters seen for the Character card's picker, and,
     // with "Remember On and Off per Character", switches flows to how they were left on this character.
     private void RememberCharacter()
     {
+        if (remembered == Configuration.Revision) return;
         var player = ObjectTable.LocalPlayer;
         var name = player?.Name.TextValue ?? string.Empty;
         if (name.Length == 0) return;
@@ -288,6 +323,7 @@ public sealed class Plugin : IDalamudPlugin
             }
         }
 
+        remembered = cfg.Revision;
         if (!cfg.PerCharacterOnOff) return;
         // Record this character's on/off as it changes. The first time a character is seen, its flows keep their current state.
         if (!cfg.CharacterOnOff.TryGetValue(key, out var map))
@@ -306,13 +342,17 @@ public sealed class Plugin : IDalamudPlugin
     }
 
     private string lastCharacter = string.Empty;
+    // The settings this character was last remembered with, or null when that has to be done again.
+    private int? remembered;
 
     private void OnTerritory(uint zone)
     {
         Visited.Remove(zone);
         Visited.Insert(0, zone);
         if (Visited.Count > 20) Visited.RemoveAt(20);
-        if (!paused && leaving is null) Engine.Tick(true);
+        // The zone check is only hurried along when there is something to check.
+        if (!paused && leaving is null && !Engine.Resting) Engine.Tick(true);
+        nextEars = Engine.Clock;
     }
 
     private TimeSpan? leaving;
@@ -324,6 +364,7 @@ public sealed class Plugin : IDalamudPlugin
         OwnNameplate.Set(null);
         Configuration.Saver.Flush(SaveKeeper.Now);
         leaving = Engine.Clock;
+        remembered = null;
     }
 
     // /fl on, off, and toggle, for macros and hotbars.

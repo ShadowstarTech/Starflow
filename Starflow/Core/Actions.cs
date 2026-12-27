@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Dalamud.Game.Config;
 
 namespace Starflow;
@@ -343,13 +344,15 @@ internal static class Actions
     private static ActResult Collection(Card card)
     {
         var name = card.Value.Trim();
-        var before = Bridges.CollectionOn(name);
-        if (before == card.Flag) return new ActResult(true, $"{name} was already {(card.Flag ? "on" : "off")}", Engine.SlotKey(card), Switch(before, "saved", name));
+        if (Bridges.PluginSets() is { } all && !all.Any(c => c.Name == name))
+            return new ActResult(false, $"There is no plugin collection called {name}. Capitals count.");
+        var before = Bridges.CollectionWas(name);
+        if (Bridges.CollectionOn(name) == card.Flag) return new ActResult(true, $"{name} was already {(card.Flag ? "on" : "off")}", Engine.SlotKey(card), Switch(before, "saved", name));
         var ok = Bridges.SetCollection(name, card.Flag, out var error);
         if (!ok) return new ActResult(false, error);
         return before is null
             ? new ActResult(true, card.Label + ". Whether it was on before could not be read, so it is not put back")
-            : new ActResult(true, card.Label, Engine.SlotKey(card), Switch(before, "saved", name));
+            : new ActResult(true, card.Label, Engine.SlotKey(card), Switch(before, "saved", name), Look: () => StillOther(name, card.Flag));
     }
 
     private static ActResult PluginSet(Card card)
@@ -369,11 +372,16 @@ internal static class Actions
     private static string? StillWrong(string name, bool want) =>
         Bridges.FindPlugin(name) is { } now && now.Loaded != want ? $"{name} is still {(want ? "off" : "on")}. Something refused or blocked it." : null;
 
+    private static string? StillOther(string collection, bool want) =>
+        Bridges.CollectionNow(collection) is { } now && now != want ? $"The collection {collection} is still {(want ? "off" : "on")}. Something refused or blocked it." : null;
+
     // What to look at a few seconds after something was put back, or null when there is nothing to check.
     public static Func<string?>? LookBack(string key, string original) =>
         key == GearSets.Slot && GearSets.Find(original, Wardrobe.Sets()) is { } set ? () => Wardrobe.StillWearing(set.Number)
         : key == HudLayouts.Slot && int.TryParse(original, out var layout) ? () => Wardrobe.StillShowing(layout)
-        : key.StartsWith("plugin:", StringComparison.Ordinal) && original.Split('|', 3) is { Length: 3 } bits ? () => StillWrong(bits[2], bits[0] == "on") : null;
+        : original.Split('|', 3) is not { Length: 3 } bits ? null
+        : key.StartsWith("plugin:", StringComparison.Ordinal) ? () => StillWrong(bits[2], bits[0] == "on")
+        : key.StartsWith("collection:", StringComparison.Ordinal) ? () => StillOther(bits[2], bits[0] == "on") : null;
 
     private static ActResult Glamour(Card card)
     {

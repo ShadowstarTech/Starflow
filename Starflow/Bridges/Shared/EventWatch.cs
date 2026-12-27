@@ -13,8 +13,8 @@ public sealed class EventWatch(IpcBook book) : IDisposable
     private readonly Dictionary<string, (long At, string Text)> last = new(StringComparer.Ordinal);
     private readonly object gate = new();
 
-    // Called now and then with every event name flows ask for.
-    public void Sync(IEnumerable<string> names)
+    // Called with every event name flows ask for, when that changes. False when one of them can't be heard yet.
+    public bool Sync(IEnumerable<string> names)
     {
         var want = names.Select(n => n.Trim()).Where(n => n.Length > 0).ToHashSet(StringComparer.Ordinal);
         foreach (var name in ears.Keys.ToList())
@@ -34,6 +34,7 @@ public sealed class EventWatch(IpcBook book) : IDisposable
             }
             catch (Exception) { /* tried again on the next pass */ }
         }
+        return want.All(ears.ContainsKey);
     }
 
     public bool Listening(string? name) => ears.ContainsKey((name ?? string.Empty).Trim());

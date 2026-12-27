@@ -22,7 +22,33 @@ internal static partial class Bridges
 
     public static bool? PluginOn(string name) => Asked("plugin:" + name.Trim()) ?? FindPlugin(name)?.Loaded;
 
-    public static bool? CollectionOn(string name) => Asked("collection:" + name.Trim()) ?? PluginCollections.IsOn(Plugin.PluginInterface.ConfigFile.Directory?.Parent?.FullName, name.Trim());
+    // Your plugin collections and whether each is on. Null when Dalamud's list can't be read.
+    public static IReadOnlyList<(string Name, bool On)>? PluginSets()
+    {
+        try { return PluginCollections.Live(DalamudService("Dalamud.Plugin.Internal.Profiles.ProfileManager")); }
+        catch (Exception ex)
+        {
+            Plugin.Log.Verbose(ex, "The plugin collections could not be read");
+            return null;
+        }
+    }
+
+    // On, off, or null when that isn't known for sure. Dalamud matches the name exactly, so this does too.
+    public static bool? CollectionOn(string name)
+    {
+        return Asked("collection:" + name.Trim()) ?? CollectionNow(name);
+    }
+
+    public static bool? CollectionNow(string name)
+    {
+        foreach (var (called, on) in PluginSets() ?? [])
+            if (called == name.Trim()) return on;
+        return null;
+    }
+
+    // The best guess at how it was, for putting it back.
+    public static bool? CollectionWas(string name) =>
+        CollectionOn(name) ?? PluginCollections.IsOn(Plugin.PluginInterface.ConfigFile.Directory?.Parent?.FullName, name.Trim());
 
     // Back to how it was: "on" or "off", then "temp" or "saved" for a plugin, then the name as Dalamud knows it.
     public static bool PutBackSwitch(string key, string original, out string error)
