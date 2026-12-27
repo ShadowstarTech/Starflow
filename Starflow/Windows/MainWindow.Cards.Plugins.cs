@@ -22,6 +22,8 @@ public sealed partial class MainWindow
             case CardType.PluginRead: EditPluginRead(cfg, card); return true;
             case CardType.PluginSetting: EditPluginSetting(cfg, card); return true;
             case CardType.PluginEvent: EditPluginEvent(cfg, card); return true;
+            case CardType.InfoBar: EditInfoBar(cfg, card); return true;
+            case CardType.PluginWindow: EditPluginWindow(cfg, card); return true;
             case CardType.PluginCall: EditPluginCall(cfg, card, here); return true;
         }
         return false;
@@ -88,6 +90,7 @@ public sealed partial class MainWindow
         {
             ArgFields(cfg, card, entry);
             if (!entry.Reads) Trust(cfg, entry);
+            WhenItChanges(cfg, card);
             Compare(cfg, card, entry.Returns);
         }
         else
@@ -109,6 +112,7 @@ public sealed partial class MainWindow
         }
         Text(cfg, "Setting", v => card.Extra = v, card.Extra, "General/Enabled");
         PickSetting(cfg, card);
+        WhenItChanges(cfg, card);
         Compare(cfg, card, null);
         if (Bridges.Settings.Read(card.Value, card.Extra) is { Length: > 0 and <= 80 } now && Ui.Current(now, id: "setting")) { card.Option = "=" + now; cfg.Save(); }
         ImGui.TextDisabled("Shows what the plugin last saved. Starflow only reads it.");
@@ -117,15 +121,88 @@ public sealed partial class MainWindow
 
     private void EditPluginEvent(Configuration cfg, Card card)
     {
-        PickShared(cfg, "event", e => e.Kind == IpcKind.Event, e => { card.Value = e.Name; card.Option = string.Empty; });
+        PickShared(cfg, "event", e => e.Kind == IpcKind.Event, e => { card.Value = e.Name; card.Option = card.Extra = string.Empty; });
+        ImGui.SameLine();
+        if (ImGui.Button("Watch...")) plugin.OpenWatch();
+        Tip("Not sure which one? Watch what plugins announce while you use them, then pick from what you saw.");
         if (card.Value.Length > 0)
         {
-            ImGui.TextWrapped(card.Value + (Bridges.Shared.Find(card.Value, true) is { } entry ? "  " + entry.Signature : string.Empty));
+            var entry = Bridges.Shared.Find(card.Value, true);
+            ImGui.TextWrapped(card.Value + (entry is { Known: true } ? "  " + entry.Signature : string.Empty));
             ImGui.TextDisabled(Bridges.Events.Listening(card.Value) ? "Listening." : "Not listening yet. It starts within a few seconds when the plugin is on.");
+            PluginsWindow.NameBox(cfg, card.Value);
+            EditPieces(cfg, card, entry, Bridges.Events.Last(card.Value));
         }
         Text(cfg, "Saying", v => card.Option = v, card.Option, "blank for anything, a word, or /regex/");
+        Tip("Looks in all of it at once.");
         StaysTrue(cfg, card, 5);
-        ImGui.TextDisabled("Only events that another plugin already listens to are listed.");
+        ImGui.TextDisabled("In Do cards, {event} is all of it. A player's name in it also works as {who}.");
+    }
+
+    // One box for each piece of data. Blank takes anything.
+    private static void EditPieces(Configuration cfg, Card card, IpcEntry? entry, PluginHeard? heard)
+    {
+        var count = Math.Clamp(Math.Max(entry?.Args.Length ?? 0, heard?.Pieces.Length ?? 0), 0, IpcEntry.ListenMax);
+        if (count == 0) return;
+        var want = PluginValue.SplitArgs(card.Extra, count);
+        for (var i = 0; i < count; i++)
+        {
+            var at = i;
+            void Set(string value) { want[at] = value; card.Extra = Array.TrueForAll(want, string.IsNullOrWhiteSpace) ? string.Empty : PluginValue.JoinArgs(want); }
+            Text(cfg, $"{EventNames.Piece(card.Value, i)}##piece{i}", Set, want[i], "anything");
+            Tip($"On, off, a number like >=4, =exact, or a word. In Do cards this piece is {{event{i + 1}}}.");
+            if (heard is null || i >= heard.Pieces.Length || heard.Pieces[i].Length > 80 || !Ui.Current(heard.Pieces[i], id: "piece" + i)) continue;
+            Set("=" + heard.Pieces[i]);
+            cfg.Save();
+        }
+    }
+
+    private void EditInfoBar(Configuration cfg, Card card)
+    {
+        Text(cfg, "Entry", v => card.Value = v, card.Value, "pick one below");
+        var now = Bridges.InfoBarNow();
+        Picker("Showing Now...", "bar", 420, search =>
+        {
+            if (now.Count == 0) ImGui.TextDisabled("Nothing shows in the info bar right now.");
+            foreach (var (name, text) in now)
+            {
+                if (!Hit(search, name, text)) continue;
+                if (ImGui.Selectable($"{name}##{name}")) { card.Value = name; cfg.Save(); return true; }
+                ImGui.SameLine(200);
+                ImGui.TextDisabled(Short(text));
+            }
+            return false;
+        });
+        WhenItChanges(cfg, card);
+        MatchText(cfg, "Says", v => card.Option = v, card.Option, "blank for anything, a word, =exact, >=4, /regex/");
+        if (now.TryGetValue(card.Value.Trim(), out var says) && Ui.Current(says, id: "bar")) { card.Option = "=" + says; cfg.Save(); }
+        ImGui.TextDisabled("In Do cards, {event} is what it says.");
+    }
+
+    private void EditPluginWindow(Configuration cfg, Card card)
+    {
+        Text(cfg, "Window", v => card.Value = v, card.Value, "part of its title");
+        Picker("Open Now...", "windows", 420, search =>
+        {
+            var open = PluginWindows.Open();
+            if (open.Count == 0) ImGui.TextDisabled("Looking...");
+            foreach (var name in open)
+            {
+                if (!Hit(search, name)) continue;
+                if (ImGui.Selectable(name.Split("##", 2)[0] + "##" + name)) { card.Value = PluginWindowNames.Stable(name); cfg.Save(); return true; }
+            }
+            return false;
+        });
+        ImGui.TextWrapped("True while it is open. To do something when it closes, put it in After.");
+    }
+
+    // For answers, settings, and the info bar: true for a while after it is different, whatever it is now.
+    private static void WhenItChanges(Configuration cfg, Card card)
+    {
+        var changes = card.Detail == PluginWhenCards.Changed;
+        if (ImGui.Checkbox("When It Changes", ref changes)) { card.Detail = changes ? PluginWhenCards.Changed : string.Empty; if (changes) card.Option = string.Empty; cfg.Save(); }
+        Tip("On, this is true for a few seconds after it is different from before. The box below can say what it has to change to.");
+        if (changes) StaysTrue(cfg, card, 5);
     }
 
     private void EditPluginCall(Configuration cfg, Card card, World here)
@@ -206,6 +283,11 @@ public sealed partial class MainWindow
 
     private static void Compare(Configuration cfg, Card card, IpcArg? returns)
     {
+        if (card.Detail == PluginWhenCards.Changed)
+        {
+            MatchText(cfg, "To", v => card.Option = v, card.Option, "blank for anything, on, off, >=4, =exact, a word");
+            return;
+        }
         if (returns?.TypeName.TrimEnd('?') == "on/off")
         {
             Combo(cfg, "Is", OnOff, v => card.Option = v, card.Option.Length == 0 ? "on" : card.Option);
@@ -226,9 +308,9 @@ public sealed partial class MainWindow
     }
 
     // A button that opens a list with a search box. Draw gets the search text and returns true when something was picked.
-    private void Picker(string label, string id, float width, Func<string, bool> draw)
+    private void Picker(string label, string id, float width, Func<string, bool> draw, Action? opened = null)
     {
-        if (ImGui.Button($"{label}##{id}")) { pickSearch = string.Empty; ImGui.OpenPopup("find:" + id); }
+        if (ImGui.Button($"{label}##{id}")) { pickSearch = string.Empty; ImGui.OpenPopup("find:" + id); opened?.Invoke(); }
         if (!ImGui.BeginPopup("find:" + id)) return;
         if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
         ImGui.SetNextItemWidth(width);
@@ -256,7 +338,13 @@ public sealed partial class MainWindow
                 ImGui.TextDisabled(plugin.Line());
             }
             return false;
-        });
+        }, Bridges.Refresh);
+
+    private static void ReadAgain()
+    {
+        Bridges.Refresh();
+        Bridges.ReadShapes();
+    }
 
     private void PickShared(Configuration cfg, string id, Func<IpcEntry, bool> only, Action<IpcEntry> set)
     {
@@ -265,7 +353,7 @@ public sealed partial class MainWindow
         {
             var groups = Bridges.Shared.All().Where(only)
                 .Select(e => (Entry: e, Owner: Bridges.OwnerOf(e)?.Name ?? IpcNames.Prefix(e.Name)))
-                .Where(e => Hit(search, e.Entry.Name, e.Owner))
+                .Where(e => Hit(search, e.Entry.Name, e.Owner, EventNames.Named(e.Entry.Name) ?? string.Empty))
                 .GroupBy(e => e.Owner, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase).ToList();
             if (groups.Count == 0) ImGui.TextDisabled(search.Length > 0 ? "Nothing matches." : "Nothing shared right now.");
@@ -278,7 +366,7 @@ public sealed partial class MainWindow
                     if (rows++ > PickRows) { ImGui.TextDisabled("More. Type to narrow it down."); return false; }
                     var usable = entry.Kind == IpcKind.Event ? entry.Listenable : entry.Callable;
                     if (!usable) ImGui.BeginDisabled();
-                    var picked = ImGui.Selectable($"{entry.Short}##{entry.Name}{entry.Kind}");
+                    var picked = ImGui.Selectable($"{(entry.Kind == IpcKind.Event ? EventNames.Label(entry.Name) : entry.Short)}##{entry.Name}{entry.Kind}");
                     if (!usable) ImGui.EndDisabled();
                     if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                         ImGui.SetTooltip(entry.Name + "\n" + entry.Signature + (usable ? string.Empty : "\n" + (entry.WhyNot.Length > 0 ? entry.WhyNot : "Uses types only that plugin knows.")));
@@ -291,7 +379,7 @@ public sealed partial class MainWindow
                 }
             }
             return false;
-        });
+        }, ReadAgain);
     }
 
     private void PickSetting(Configuration cfg, Card card)
@@ -335,6 +423,14 @@ public sealed partial class MainWindow
         side = Side.Card;
         plugin.Configuration.Save();
         IsOpen = true;
+    }
+
+    // From what a plugin shared before. Its values are filled in on the card once it is on.
+    public static Card MakeShared(Section section, Remembered was)
+    {
+        var card = Catalog.Make(section, was.Kind == IpcKind.Event ? CardType.PluginEvent : section is Section.When or Section.Until ? CardType.PluginRead : CardType.PluginCall);
+        card.Value = was.Name;
+        return card;
     }
 
     public static Card MakeShared(Section section, IpcEntry entry)

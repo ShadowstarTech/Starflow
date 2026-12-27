@@ -20,6 +20,11 @@ internal static class HappenedCards
     public static readonly string[] DutyKeys = ["pop", "started", "completed", "wiped"];
     public static readonly string[] DutyNames = ["Queue Popped", "Duty Started", "Duty Completed", "Party Wiped"];
 
+    public static readonly string[] ScreenKeys = ["any", "normal", "quest", "error"];
+    public static readonly string[] ScreenNames = ["Any of These", "Middle of the Screen", "Quest Style", "Red Error Text"];
+    public static readonly string[] LookKeys = ["any", "design", "revert", "gear"];
+    public static readonly string[] LookNames = ["Any of These", "A Design Went On", "Back to Your Own Look", "Your Gear Set Changed"];
+
     public static readonly CardInfo[] All =
     [
         CardInfo.When(CardType.Tell, "Tell (DM) Received", "Someone sent you a private message", Group) with
@@ -81,6 +86,28 @@ internal static class HappenedCards
             Now = (w, _) => w.Health.MinBy(l => l.AgeSec) is { } l ? $"last: {HealthWatch.Line(l)} ({Timing.Say(Math.Floor(l.AgeSec))} ago)" : "nothing in the last two minutes",
             Typed = TypedText.Names,
         },
+        CardInfo.When(CardType.LookChange, "Look Change", "A design went on, or came off", Group) with
+        {
+            Find = "glamourer outfit glamour gear set revert appearance",
+            Reactive = true,
+            Start = c => { c.Option = "design"; c.Number = 5; },
+            Match = (w, c, _) => Eval.Happened(w, c, Moments.Look, null),
+            Chip = c => $"Look: {Name(LookKeys, LookNames, c.Option)}",
+            Now = (w, _) => Last(w, Moments.Look, m => Name(LookKeys, LookNames, m.What).ToLowerInvariant()),
+            Needs = _ => "Glamourer",
+        },
+        CardInfo.When(CardType.OnScreen, "On-Screen Message", "The game shows a message on screen", Group) with
+        {
+            Find = "toast popup text error quest banner",
+            Reactive = true,
+            BlankOk = true,
+            Start = c => { c.Option = "any"; c.Number = 5; },
+            Match = (w, c, v) => OnScreen(w, c, v) is not null,
+            Said = (w, c) => OnScreen(w, c, c.Value.Trim()) is { } m ? [m.Who] : null,
+            Chip = c => $"On Screen{(Blank(c.Value) ? string.Empty : $" \"{Clip(c.Value.Trim())}\"")}: {Name(ScreenKeys, ScreenNames, c.Option)}",
+            Now = (w, _) => Last(w, Moments.Screen, m => $"\"{Clip(m.Who)}\""),
+            Typed = TypedText.Value,
+        },
         CardInfo.When(CardType.MoodleMoment, "Moodle Change", "One went on, came off, or ran out", Group) with
         {
             Find = "moodles happened stacks timer ended expired applied removed",
@@ -140,6 +167,9 @@ internal static class HappenedCards
 
     private static Moment? MoodleMoment(World w, Card c, string title) => w.Happened.Where(m => m.Kind == Moments.Moodle && m.AgeSec <= Seconds(c)
         && (Blank(c.Option) || c.Option is "any" || c.Option == m.What) && (title.Trim().Length == 0 || Match.AnyOf(m.Who, title))).MinBy(m => m.AgeSec);
+
+    private static Moment? OnScreen(World w, Card c, string words) => w.Happened.Where(m => m.Kind == Moments.Screen && m.AgeSec <= Seconds(c)
+        && (Blank(c.Option) || c.Option is "any" || c.Option == m.What) && (words.Length == 0 || Match.AnyTerm(m.Who, words))).MinBy(m => m.AgeSec);
 
     private static string Last(World w, string kind, System.Func<Moment, string> words) =>
         w.Last(kind) is { } moment ? $"last: {words(moment)} ({Timing.Say(Math.Floor(moment.AgeSec))} ago)" : "nothing yet";

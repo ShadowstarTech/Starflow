@@ -16,8 +16,8 @@ public sealed partial class MainWindow
     private static readonly string[] EffectWhoNames = ["You", "Your Target", "Anyone in the Party", "Another Party Member"];
     private static readonly string[] HurtKeys = ["any", "player", "npc"];
     private static readonly string[] HurtNames = ["Anything", "A Player", "An NPC"];
-    private static readonly string[] ChatChannels = ["tell", "say", "yell", "shout", "party", "alliance", "fc", "ls", "cwls", "novice", "emote", "pvpteam", "echo"];
-    private static readonly string[] ChatChannelNames = ["Tell", "Say", "Yell", "Shout", "Party", "Alliance", "Free Company", "Linkshell", "Cross-World LS", "Novice Network", "Emote", "PvP Team", "Echo"];
+    private static readonly string[] ChatChannels = ["tell", "say", "yell", "shout", "party", "alliance", "fc", "ls", "cwls", "novice", "emote", "pvpteam", "echo", WatchLog.ChatPlugin];
+    private static readonly string[] ChatChannelNames = ["Tell", "Say", "Yell", "Shout", "Party", "Alliance", "Free Company", "Linkshell", "Cross-World LS", "Novice Network", "Emote", "PvP Team", "Echo", "What Plugins Print"];
     private static readonly string[] EmoteWhoKeys = ["on-me", "by-me", "near"];
     private static readonly string[] EmoteWhoNames = ["Someone Uses It on You", "You Use It", "Anyone Nearby Uses It"];
     private static readonly string[] TravelKeys = ["home", "fc", "apartment", "inn", "gc", "auto"];

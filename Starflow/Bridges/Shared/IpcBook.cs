@@ -33,10 +33,12 @@ public sealed class IpcEntry
     public string[] Owners { get; init; } = [];
     public IpcArg[] Args { get; init; } = [];
     public IpcArg? Returns { get; init; }
+    // False for an event Starflow can't tell the values of. Listening with the wrong ones would break the sender.
+    public bool Known { get; init; } = true;
 
     public string Short => IpcNames.Short(Name);
     public bool Callable => Kind != IpcKind.Event && Args.Length <= ArgsMax && Array.TrueForAll(Args, a => a.Typeable);
-    public bool Listenable => Kind == IpcKind.Event && Args.Length <= ListenMax && Array.TrueForAll(Args, a => a.Type != typeof(object));
+    public bool Listenable => Known && Kind == IpcKind.Event && Args.Length <= ListenMax && Array.TrueForAll(Args, a => a.Type != typeof(object));
     public bool Reads => Kind == IpcKind.Function && IpcNames.Reads(Name);
 
     // (string name, bool on) -> bool
@@ -49,15 +51,17 @@ public sealed class IpcEntry
         }
     }
 
-    public string WhyNot => Args.Length > ArgsMax ? "Takes more values than Starflow can pass."
+    public string WhyNot => !Known ? "Starflow can't tell what this one sends, so it can't listen to it."
+        : Args.Length > ArgsMax ? "Takes more values than Starflow can pass."
         : Args.FirstOrDefault(a => !a.Typeable) is { } bad ? $"Needs a {bad.TypeName}, which can't be typed on a card."
         : string.Empty;
 }
 
 // Reads Dalamud's registry of what plugins share, and calls what is in it. The registry has no public door, so it is
 // read by reflection: if its shape changes, the list comes back empty and Available is false. Calls and listening go
-// through Dalamud's published GetIpcSubscriber. No Dalamud types here, so the tests can use a stand-in registry.
-public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?> subscriber)
+// through Dalamud's published GetIpcSubscriber. Shapes says what an event sends when nobody listens to it yet.
+// No Dalamud types here, so the tests can use a stand-in registry.
+public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?> subscriber, Func<string, IpcShape?>? shapes = null)
 {
     private readonly Dictionary<string, IpcEntry> found = new(StringComparer.Ordinal);
     private List<IpcEntry> all = [];
@@ -165,8 +169,8 @@ public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?
         }
     }
 
-    // Listens to an event. The values arrive as text. Dispose stops listening.
-    public IDisposable? Listen(IpcEntry entry, Action<string> heard)
+    // Listens to an event. Each value arrives as text. Dispose stops listening.
+    public IDisposable? Listen(IpcEntry entry, Action<string[]> heard)
     {
         if (!entry.Listenable) return null;
         var types = entry.Args.Select(a => a.Type).ToArray();
@@ -213,21 +217,38 @@ public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?
     private static object? Part(object channel, string property) =>
         channel.GetType().GetProperty(property, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(channel);
 
-    private static IEnumerable<IpcEntry> Describe(string name, object channel)
+    private IEnumerable<IpcEntry> Describe(string name, object channel)
     {
-        if (Part(channel, "Func") is Delegate func) yield return Entry(name, IpcKind.Function, func);
-        if (Part(channel, "Action") is Delegate action) yield return Entry(name, IpcKind.Action, action);
-        // An event's shape is only known from a plugin that already listens to it. Starflow's own ears don't count.
+        var called = false;
+        if (Part(channel, "Func") is Delegate func) { called = true; yield return Entry(name, IpcKind.Function, func); }
+        if (Part(channel, "Action") is Delegate action) { called = true; yield return Entry(name, IpcKind.Action, action); }
+        // An event's shape is known from a plugin that already listens to it, or else from the sender's file. Starflow's own ears don't count.
         if (Part(channel, "Subscriptions") is IEnumerable listeners)
         {
             foreach (var one in listeners)
             {
                 if (one is not Delegate listener || listener.Target is Ear) continue;
                 yield return Entry(name, IpcKind.Event, listener);
-                break;
+                yield break;
             }
         }
+        // A name with nothing behind it can also be one that some plugin only asked for.
+        if (called || shapes is null || IpcNames.LooksCalled(name)) yield break;
+        yield return Said(name, shapes(name));
     }
+
+    // An event as the sender's file has it.
+    public static IpcEntry Said(string name, IpcShape? shape) => new()
+    {
+        Name = name,
+        Kind = IpcKind.Event,
+        Known = shape is not null,
+        Owners = Owned(name, shape?.Plugin),
+        Args = (shape?.Sends ?? []).Select((t, i) => Arg(EventNames.Piece(name, i), t, true)).ToArray(),
+    };
+
+    private static string[] Owned(string name, string? plugin) =>
+        new[] { EventNames.Find(name)?.Plugin, plugin, IpcNames.Prefix(name) }.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     private static IpcEntry Entry(string name, IpcKind kind, Delegate from)
     {
@@ -240,6 +261,7 @@ public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?
             if (AssemblyLoadContext.GetLoadContext(assembly)?.Name is { Length: > 0 } context) owners.Add(context);
             if (assembly.GetName().Name is { Length: > 0 } file) owners.Add(file);
         }
+        else if (EventNames.Find(name) is { } known) owners.Add(known.Plugin);
         owners.Add(IpcNames.Prefix(name));
         return new IpcEntry
         {
@@ -305,9 +327,9 @@ public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?
     }
 
     // Plain methods, one per number of values: Dalamud counts a listener's parameters, so the shape has to be exact.
-    public sealed class Ear(Action<string> heard)
+    public sealed class Ear(Action<string[]> heard)
     {
-        public void On() => heard(string.Empty);
+        public void On() => Tell();
         public void On<T1>(T1 a) => Tell(a);
         public void On<T1, T2>(T1 a, T2 b) => Tell(a, b);
         public void On<T1, T2, T3>(T1 a, T2 b, T3 c) => Tell(a, b, c);
@@ -317,7 +339,7 @@ public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?
         // An error here would land in the other plugin's code, so it stops here.
         private void Tell(params object?[] values)
         {
-            try { heard(string.Join(" | ", values.Select(PluginValue.Text))); }
+            try { heard(Array.ConvertAll(values, PluginValue.Text)); }
             catch (Exception) { /* nothing to hand back */ }
         }
     }

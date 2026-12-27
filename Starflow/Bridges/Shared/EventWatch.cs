@@ -4,13 +4,14 @@ using System.Linq;
 
 namespace Starflow;
 
-public sealed record PluginHeard(double AgeSec, string Text);
+// Pieces is each value on its own. Text is all of them.
+public sealed record PluginHeard(double AgeSec, string Text, params string[] Pieces);
 
 // Listens to the plugin events that flows use, and nothing else. Remembers the last time each one fired.
 public sealed class EventWatch(IpcBook book) : IDisposable
 {
     private readonly Dictionary<string, (IDisposable Stop, string Signature)> ears = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, (long At, string Text)> last = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (long At, string[] Pieces)> last = new(StringComparer.Ordinal);
     private readonly object gate = new();
 
     // Called with every event name flows ask for, when that changes. False when one of them can't be heard yet.
@@ -30,7 +31,7 @@ public sealed class EventWatch(IpcBook book) : IDisposable
             if (ears.ContainsKey(name) || book.Find(name, true) is not { Listenable: true } entry) continue;
             try
             {
-                if (book.Listen(entry, text => Hear(name, text)) is { } stop) ears[name] = (stop, entry.Signature);
+                if (book.Listen(entry, pieces => Hear(name, pieces)) is { } stop) ears[name] = (stop, entry.Signature);
             }
             catch (Exception) { /* tried again on the next pass */ }
         }
@@ -44,15 +45,16 @@ public sealed class EventWatch(IpcBook book) : IDisposable
         lock (gate)
         {
             return last.TryGetValue((name ?? string.Empty).Trim(), out var hit)
-                ? new PluginHeard((Environment.TickCount64 - hit.At) / 1000.0, hit.Text)
+                ? new PluginHeard((Environment.TickCount64 - hit.At) / 1000.0, string.Join(" | ", hit.Pieces), hit.Pieces)
                 : null;
         }
     }
 
     // Plugins may announce from any thread.
-    private void Hear(string name, string text)
+    private void Hear(string name, string[] pieces)
     {
-        lock (gate) last[name] = (Environment.TickCount64, text.Length > 1000 ? text[..1000] : text);
+        var said = Array.ConvertAll(pieces, p => p.Length > 1000 ? p[..1000] : p);
+        lock (gate) last[name] = (Environment.TickCount64, said);
     }
 
     public void Dispose()

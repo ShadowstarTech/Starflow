@@ -12,7 +12,7 @@ internal static partial class Bridges
 {
     public sealed record Answer(bool Ok, string Text, string Error, long At);
 
-    public static readonly IpcBook Shared = new(Registry, Subscriber);
+    public static readonly IpcBook Shared = new(Registry, Subscriber, ShapeOf);
     public static readonly PluginSettings Settings = new(() => Plugin.PluginInterface.ConfigFile.DirectoryName);
     public static readonly EventWatch Events = new(Shared);
 

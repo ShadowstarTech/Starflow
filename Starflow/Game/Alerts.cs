@@ -12,6 +12,7 @@ internal static class Alerts
     // Styles are the keys on the Toast card.
     public static void Toast(string text, string style = "normal")
     {
+        Ours(text);
         try
         {
             switch (style)
@@ -43,10 +44,19 @@ internal static class Alerts
         catch (Exception ex) { Plugin.Log.Verbose(ex, "Sound failed"); }
     }
 
+    private static string ours = string.Empty;
+    private static DateTime oursAt;
+
+    // Something Starflow just showed or printed itself.
+    public static bool IsOurs(string text) => ours.Length > 0 && text.EndsWith(ours, StringComparison.Ordinal) && DateTime.UtcNow - oursAt < TimeSpan.FromSeconds(3);
+
+    private static void Ours(string text) => (ours, oursAt) = (text.Trim(), DateTime.UtcNow);
+
     // A line in your own chat log. Styles are the keys on the Chat Notice card.
     public static void Print(string text, string style, bool tag)
     {
         var line = (tag ? "[Starflow] " : string.Empty) + text;
+        Ours(text);
         var type = style switch
         {
             "echo" => XivChatType.Echo,

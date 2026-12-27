@@ -56,7 +56,9 @@ internal static class ChatWatch
         XivChatType.CustomEmote or XivChatType.StandardEmote => "emote",
         XivChatType.PvPTeam => "pvpteam",
         XivChatType.Echo => "echo",
-        _ => null,
+        // Where Dalamud puts what plugins print, unless the player picked another channel for it.
+        XivChatType.Debug or XivChatType.Notice or XivChatType.Urgent => WatchLog.ChatPlugin,
+        _ => type == Plugin.PluginInterface.GeneralChatType ? WatchLog.ChatPlugin : null,
     };
 
     // The last combat log line that hurt you, and whether a player (or a player's pet) caused it.
@@ -90,8 +92,13 @@ internal static class ChatWatch
             var me = Plugin.ObjectTable.LocalPlayer?.Name.TextValue ?? string.Empty;
             var mine = type == XivChatType.TellOutgoing
                 || (me.Length > 0 && (name.Equals(me, StringComparison.OrdinalIgnoreCase) || sender.TextValue.EndsWith(me, StringComparison.OrdinalIgnoreCase)));
-            if (type == XivChatType.Echo) name = string.Empty;
+            if (type == XivChatType.Echo || channel == WatchLog.ChatPlugin) name = string.Empty;
             var text = message.TextValue;
+            if (channel == WatchLog.ChatPlugin)
+            {
+                if (text.StartsWith("[Starflow]", StringComparison.Ordinal) || Alerts.IsOurs(text)) return;
+                if (Bridges.Watching) Bridges.Watched.Add(WatchSource.Chat, string.Empty, "chat", [text], DateTime.Now);
+            }
             // Answering a tell means you saw them.
             if (type == XivChatType.TellOutgoing) GameWatch.Moments.SeenMissed();
             else if (type == XivChatType.TellIncoming && !mine)

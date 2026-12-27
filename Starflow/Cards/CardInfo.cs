@@ -36,6 +36,8 @@ public sealed record CardInfo(string Type, string Label, string Hint, string Gro
     public Func<World, Card, string>? Now { get; init; }
     // When: the player it is about while it is true, as Name@World or the name alone. For {who}.
     public Func<World, Card, string?>? About { get; init; }
+    // When: what was said while it is true, piece by piece. For {event}.
+    public Func<World, Card, string[]?>? Said { get; init; }
     // The other plugin this card works through.
     public Func<Card, string?>? Needs { get; init; }
     // Whether the card, as filled in, has something to put back.

@@ -70,6 +70,8 @@
     <Compile Include="..\Starflow\Core\Outfit.cs" Link="Source\Outfit.cs" />
     <Compile Include="..\Starflow\Core\MadeMoodles.cs" Link="Source\MadeMoodles.cs" />
     <Compile Include="..\Starflow\Core\PlateCards.cs" Link="Source\PlateCards.cs" />
+    <Compile Include="..\Starflow\Core\EventNames.cs" Link="Source\EventNames.cs" />
+    <Compile Include="..\Starflow\Core\PluginWindowNames.cs" Link="Source\PluginWindowNames.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

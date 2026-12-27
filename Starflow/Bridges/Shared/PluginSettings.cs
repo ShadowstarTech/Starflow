@@ -94,7 +94,7 @@ public sealed class PluginSettings(Func<string?> folder)
         }
     }
 
-    private List<(FileInfo File, string Prefix)> Files(string name)
+    internal List<(FileInfo File, string Prefix)> Files(string name)
     {
         var list = new List<(FileInfo, string)>();
         if (folder() is not { Length: > 0 } root) return list;
@@ -110,7 +110,7 @@ public sealed class PluginSettings(Func<string?> folder)
     }
 
     // Reads without locking, so the plugin can still save.
-    private static string Text(FileInfo file)
+    internal static string Text(FileInfo file)
     {
         using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream);

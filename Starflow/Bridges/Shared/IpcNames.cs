@@ -40,6 +40,9 @@ public static class IpcNames
         return Starts(text, ReadStarts) || Array.Exists(ReadEnds, e => text.EndsWith(e, StringComparison.Ordinal));
     }
 
+    // Named like something to call, so not like something a plugin announces.
+    public static bool LooksCalled(string? name) => Starts(Short(name), ActStarts) || Starts(Short(name), ["Is", "Has", "Get", "Can", "Are", "ApiVersion", "Version"]);
+
     // SetSuppressed pairs with GetSuppressed, IsSuppressed, or Suppressed next to it.
     public static bool Pairs(string setter, string getter)
     {

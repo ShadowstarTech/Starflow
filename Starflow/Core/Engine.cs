@@ -31,6 +31,7 @@ internal sealed class Engine
     private readonly List<Kept> afterFight = [];
     // The player each flow is about, by flow. See Subject.
     private readonly Dictionary<string, string> about = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string[]> said = new(StringComparer.Ordinal);
 
     // What can be put back without a character logged in.
     private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:", "title", BardSpots.Slot, PlateCards.Slot];
@@ -200,6 +201,7 @@ internal sealed class Engine
         afterFight.Clear();
         owed.Clear();
         about.Clear();
+        said.Clear();
         active.Clear();
         held.Clear();
         accepted.Clear();
@@ -357,7 +359,7 @@ internal sealed class Engine
                 else if (!pending.Contains(flow.Id) && CooldownLeft(flow) <= 0)
                 {
                     pending.Add(flow.Id);
-                    about[flow.Id] = Subject.Of(flow, Last);
+                    Note(flow);
                     lastStart[flow.Id] = Clock;
                     AskSerial++;
                     Log.Add(flow, Did.Asked, "waiting for a yes in Prompts");
@@ -415,9 +417,9 @@ internal sealed class Engine
 
     private void KeepWords(FlowItem flow, Card card)
     {
-        Last.About = about.GetValueOrDefault(flow.Id, string.Empty);
+        Recall(flow.Id);
         try { Actions.KeepUp(RandomPick.Current(card, picked, Dice), Last); }
-        finally { Last.About = string.Empty; }
+        finally { Recall(null); }
     }
 
     private void KeepMoodles(FlowItem flow, Card card, bool mayAct)
@@ -546,7 +548,7 @@ internal sealed class Engine
         Look();
         var on = active.Contains(flow.Id);
         Log.Add(flow, Did.Started, "Run Once, by you");
-        if (!on && Subject.Of(flow, Last) is { Length: > 0 } who) about[flow.Id] = who;
+        if (!on && (Subject.Of(flow, Last).Length > 0 || Subject.Said(flow, Last).Length > 0)) Note(flow);
         Enqueue(flow, Section.Do, false, on, !on);
     }
 
@@ -641,9 +643,9 @@ internal sealed class Engine
 
             var times = Math.Clamp(card.Repeat <= 0 ? 1 : card.Repeat, 1, 30);
             var gap = Math.Max(0, card.WaitMs);
-            world.About = AboutOf(flow);
+            (world.About, world.Said) = (AboutOf(flow), SaidOf(flow));
             var text = RandomPick.On(card) ? "one of: " + string.Join(" / ", RandomPick.Each(card).Select(Say)) : Say(card);
-            world.About = string.Empty;
+            (world.About, world.Said) = (string.Empty, []);
             var repeat = times > 1 ? $"  ×{times}, {Timing.SayMs(gap)} apart" : string.Empty;
             var slot = section != Section.Do || !CardType.IsSlotted(card) ? string.Empty
                 : card.Keep || flow.OnStop == StopMode.Keep ? "  [slot, keep]" : "  [slot, reverts]";
@@ -691,6 +693,7 @@ internal sealed class Engine
         sittingOut.Remove(flow.Id);
         askLost.Remove(flow.Id);
         about.Remove(flow.Id);
+        said.Remove(flow.Id);
         chances.Forget(flow);
         afterFight.RemoveAll(k => k.Flow.Id == flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id);
@@ -707,7 +710,7 @@ internal sealed class Engine
         active.Add(flow.Id);
         lastStart[flow.Id] = Clock;
         // One you said yes to is about whoever the prompt was about.
-        if (!accepted.Contains(flow.Id) || !about.ContainsKey(flow.Id)) about[flow.Id] = Subject.Of(flow, Last);
+        if (!accepted.Contains(flow.Id) || !about.ContainsKey(flow.Id)) Note(flow);
         // It came true again while After was still waiting. The rest of After is dropped, and nothing is put back yet:
         // the flow still owns what it changed, with the value from before it first started.
         if (runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.After) > 0)
@@ -819,12 +822,28 @@ internal sealed class Engine
     // The player this flow is about: the one it started with, or else whoever would set it off now.
     public string AboutOf(FlowItem flow) => about.TryGetValue(flow.Id, out var who) && who.Length > 0 ? who : Subject.Of(flow, Last);
 
+    private string[] SaidOf(FlowItem flow) => said.TryGetValue(flow.Id, out var pieces) && pieces.Length > 0 ? pieces : Subject.Said(flow, Last);
+
+    // Who and what set it off, kept until it starts again.
+    private void Note(FlowItem flow)
+    {
+        about[flow.Id] = Subject.Of(flow, Last);
+        said[flow.Id] = Subject.Said(flow, Last);
+    }
+
+    // For the cards of this flow. Null when done.
+    private void Recall(string? flowId)
+    {
+        Last.About = flowId is null ? string.Empty : about.GetValueOrDefault(flowId, string.Empty);
+        Last.Said = flowId is null ? [] : said.GetValueOrDefault(flowId, []);
+    }
+
     private ActResult Carry(string flowId, Card card, string by = "")
     {
         if (card.Type == CardType.FlowSet) return Switch(flowId, card);
-        Last.About = about.GetValueOrDefault(flowId, string.Empty);
+        Recall(flowId);
         try { return Actions.Run(card, Last, by: by); }
-        finally { Last.About = string.Empty; }
+        finally { Recall(null); }
     }
 
     // ---------- flows that switch flows ----------
@@ -913,14 +932,14 @@ internal sealed class Engine
             return true;
         }
         if (card.Type != CardType.PlayerAction || !Last.Has("InCombat") || Last.Has("PvP")) return false;
-        Last.About = about.GetValueOrDefault(flow.Id, string.Empty);
+        Recall(flow.Id);
         try
         {
             if (PlayerActs.Find(card, Last, out _) is not { } who) return false;
             afterFight.RemoveAll(k => k.Card.Id == card.Id);
             afterFight.Add(new Kept { Flow = flow, Card = PlayerActs.Settle(card, who, Tokens.Fill(card.Value, Last).Trim()), At = Clock });
         }
-        finally { Last.About = string.Empty; }
+        finally { Recall(null); }
         errors.Remove(card.Id);
         Log.Add(flow, Did.Skipped, card.Title + ": waits until the fight is over");
         return true;

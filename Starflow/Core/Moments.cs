@@ -18,8 +18,13 @@ public sealed class Moments
     public const string Commended = "commended";
     public const string Duty = "duty";
     public const string Moodle = "moodle";
+    // Who is the text that showed on screen.
+    public const string Screen = "screen";
+    public const string Look = "look";
 
     private const int Max = 60;
+    // Messages come often. These don't push the rest out.
+    private const int ScreenMax = 10;
     private static readonly TimeSpan Keep = TimeSpan.FromMinutes(10);
     private readonly List<(DateTime At, string Kind, string What, string Who, int Count)> lines = [];
     private readonly object gate = new();
@@ -30,6 +35,7 @@ public sealed class Moments
         {
             // The game can say one thing in two ways, such as a Free Company member who is also a friend.
             if (kind == Friend && lines.Exists(l => l.Kind == kind && l.What == what && l.Who == who && now - l.At < TimeSpan.FromMinutes(1))) return;
+            if (kind == Screen && lines.Count(l => l.Kind == Screen) >= ScreenMax) lines.RemoveAt(lines.FindIndex(l => l.Kind == Screen));
             lines.Add((now, kind, what, who, count));
             if (lines.Count > Max) lines.RemoveAt(0);
         }

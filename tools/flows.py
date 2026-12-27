@@ -35,7 +35,7 @@ NEEDS = {
     "glamour": "Glamourer", "glamour-revert": "Glamourer", "glamour-item": "Glamourer", "glamour-show": "Glamourer",
     "penumbra-mod": "Penumbra", "penumbra-collection": "Penumbra", "penumbra-reset": "Penumbra",
     "lifestream": "Lifestream",
-    "moodle": "Moodles", "moodle-on": "Moodles", "moodle-keep": "Moodles", "moodle-made": "Moodles", "moodle-moment": "Moodles",
+    "moodle": "Moodles", "moodle-on": "Moodles", "moodle-keep": "Moodles", "moodle-made": "Moodles", "moodle-moment": "Moodles", "look-change": "Glamourer",
 }
 
 

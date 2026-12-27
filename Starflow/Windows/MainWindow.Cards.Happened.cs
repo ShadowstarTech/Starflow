@@ -39,6 +39,18 @@ public sealed partial class MainWindow
                 ImGui.TextWrapped("FC members show right away if the game's login notice is on. Friends show when your friend list refreshes, such as when you open it.");
                 ImGui.TextDisabled("Token {friend} holds who it was.");
                 return true;
+            case CardType.LookChange:
+                Choice(cfg, "When", HappenedCards.LookKeys, HappenedCards.LookNames, v => card.Option = v, card.Option);
+                StaysTrue(cfg, card);
+                ImGui.TextDisabled("Works through Glamourer. Changing one piece by hand doesn't count.");
+                return true;
+            case CardType.OnScreen:
+                Choice(cfg, "Kind", HappenedCards.ScreenKeys, HappenedCards.ScreenNames, v => card.Option = v, card.Option);
+                MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any, a word, or /regex/");
+                if (here.Last(Moments.Screen) is { } shown && Ui.Current(shown.Who, id: "screen")) { card.Value = shown.Who; cfg.Save(); }
+                StaysTrue(cfg, card);
+                ImGui.TextDisabled("In Do cards, {event} is the message.");
+                return true;
             case CardType.MoodleMoment:
                 Choice(cfg, "When", MoodleChanges.Keys, MoodleChanges.Names, v => card.Option = v, card.Option);
                 EditList(cfg, card, new ListSpec("Moodles", Bridges.AllMoodles().DistinctBy(m => m.Title).Select(m => new ListItem(m.Title, m.Title, m.Folder)).ToList(), "Search your Moodles")

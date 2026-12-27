@@ -116,6 +116,10 @@ public static class CardType
     public const string PluginRead = "plugin-read";
     public const string PluginSetting = "plugin-setting";
     public const string PluginEvent = "plugin-event";
+    public const string PluginWindow = "plugin-window";
+    public const string InfoBar = "info-bar";
+    public const string OnScreen = "on-screen";
+    public const string LookChange = "look-change";
     public const string PluginCall = "plugin-call";
 
     public const string NearPlayer = "near-player";

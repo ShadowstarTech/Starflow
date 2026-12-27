@@ -9,7 +9,7 @@ namespace Starflow.Windows;
 
 // Every installed plugin: on or off, what it shares, what it announces, its commands, and its saved settings.
 // Each row can become a card on the flow that is open in the main window.
-public sealed class PluginsWindow : Window
+public sealed partial class PluginsWindow : Window
 {
     private static readonly string[] Shows = ["All", "On", "Off", "Shares something"];
     private const int RowsMax = 400;
@@ -31,8 +31,23 @@ public sealed class PluginsWindow : Window
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(620, 360), MaximumSize = new Vector2(2400, 1800) };
     }
 
-    // Stop asking plugins things when nobody is looking.
-    public override void OnClose() => asked.Clear();
+    // Everything here is read when the window opens and when you press Refresh, not on a timer.
+    public override void OnOpen() => Reread();
+
+    // Stop asking and listening when nobody is looking.
+    public override void OnClose()
+    {
+        asked.Clear();
+        Bridges.StopWatching();
+        finder.Reset();
+    }
+
+    private static void Reread()
+    {
+        Bridges.Refresh();
+        Bridges.ReadShapes();
+        Bridges.RememberShares();
+    }
 
     public override void Draw()
     {
@@ -42,6 +57,28 @@ public sealed class PluginsWindow : Window
         if (!Bridges.Shared.Available)
             Ui.Wrapped(Ui.Amber, "Shared functions can't be read in this version of Dalamud. Everything else here still works.");
 
+        if (!ImGui.BeginTabBar("parts")) return;
+        if (ImGui.BeginTabItem("Plugins###list"))
+        {
+            DrawPlugins(flow is not null);
+            ImGui.EndTabItem();
+        }
+        if (ImGui.BeginTabItem("Watch###watch", toWatch ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None))
+        {
+            DrawWatch(flow is not null);
+            ImGui.EndTabItem();
+        }
+        toWatch = false;
+        if (ImGui.BeginTabItem("Find a Setting###find"))
+        {
+            DrawFinder(flow is not null);
+            ImGui.EndTabItem();
+        }
+        ImGui.EndTabBar();
+    }
+
+    private void DrawPlugins(bool canAdd)
+    {
         if (!ImGui.BeginTable("plugins", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.BordersInnerV, ImGui.GetContentRegionAvail())) return;
         ImGui.TableSetupColumn("List", ImGuiTableColumnFlags.WidthFixed, 280);
         ImGui.TableSetupColumn("Plugin", ImGuiTableColumnFlags.WidthStretch, 1);
@@ -52,7 +89,7 @@ public sealed class PluginsWindow : Window
         ImGui.TableNextColumn();
         if (ImGui.BeginChild("detail", ImGui.GetContentRegionAvail(), false))
         {
-            if (Bridges.FindPlugin(picked) is { } info) DrawPlugin(info, flow is not null);
+            if (Bridges.FindPlugin(picked) is { } info) DrawPlugin(info, canAdd);
             else ImGui.TextDisabled("Pick a plugin.");
         }
         ImGui.EndChild();
@@ -67,6 +104,9 @@ public sealed class PluginsWindow : Window
         Ui.Combo("##show", ref show, Shows, Shows.Length);
         var all = Bridges.Plugins();
         ImGui.TextDisabled($"{all.Count} installed, {all.Count(p => p.Loaded)} on");
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Refresh Plugin List")) Reread();
+        Ui.Tip("Reads again what is installed and what each plugin shares. It also happens when you open this window, and when a plugin turns on or off.");
         ImGui.Separator();
         var sharing = show == 3 ? Bridges.Shared.All().Select(Bridges.OwnerOf).OfType<PluginInfo>().Select(p => p.InternalName).ToHashSet(StringComparer.OrdinalIgnoreCase) : null;
         foreach (var info in all)
@@ -110,23 +150,29 @@ public sealed class PluginsWindow : Window
         ImGui.InputTextWithHint("##find", "Search below", ref find, 60);
         if (!ImGui.BeginTabBar("shares")) return;
         var shared = Bridges.SharedBy(info).ToList();
+        var before = info.Loaded ? [] : Bridges.SharedBefore(info);
         var functions = shared.Where(e => e.Kind != IpcKind.Event).ToList();
         var events = shared.Where(e => e.Kind == IpcKind.Event).ToList();
         var commands = Bridges.CommandsOf(info);
-        if (ImGui.BeginTabItem($"Functions ({functions.Count})###functions"))
+        if (ImGui.BeginTabItem($"Functions ({(info.Loaded ? functions.Count : before.Count(b => b.Kind != IpcKind.Event))})###functions"))
         {
-            ImGui.TextDisabled(info.Loaded ? "What it shares. Ask shows the answer now." : "It is off, so it shares nothing right now.");
+            if (info.Loaded && functions.Count > 0) ImGui.TextDisabled("What it shares. Ask shows the answer now.");
+            else Nothing(info, before.Count > 0);
+            foreach (var was in before.Where(b => b.Kind != IpcKind.Event && Has(b.Name, find))) BeforeRow(was, canAdd);
             foreach (var entry in functions.Where(e => Has(e.Name, find))) FunctionRow(entry, canAdd);
             ImGui.EndTabItem();
         }
-        if (ImGui.BeginTabItem($"Events ({events.Count})###events"))
+        if (ImGui.BeginTabItem($"Events ({(info.Loaded ? events.Count : before.Count(b => b.Kind == IpcKind.Event))})###events"))
         {
-            ImGui.TextDisabled("Things it announces that another plugin already listens to.");
-            foreach (var entry in events.Where(e => Has(e.Name, find)))
+            if (info.Loaded && events.Count > 0) ImGui.TextDisabled("Things it announces. To see them happen, use the Watch tab.");
+            else Nothing(info, before.Count > 0);
+            foreach (var was in before.Where(b => b.Kind == IpcKind.Event && Has(b.Name, find))) BeforeRow(was, canAdd);
+            foreach (var entry in events.Where(e => Has(e.Name, find) || Has(EventNames.Label(e.Name), find)))
             {
                 ImGui.PushID(entry.Name);
                 AddShared(canAdd && entry.Listenable, Section.When, entry);
                 ImGui.SameLine();
+                if (EventNames.Named(entry.Name) is { } plain) { ImGui.TextColored(Ui.Teal, plain); ImGui.SameLine(); }
                 Named(entry);
                 ImGui.PopID();
             }
@@ -151,6 +197,33 @@ public sealed class PluginsWindow : Window
             ImGui.EndTabItem();
         }
         ImGui.EndTabBar();
+    }
+
+    // Why there is nothing, and what else there is.
+    private void Nothing(PluginInfo info, bool before)
+    {
+        if (!info.Loaded)
+        {
+            ImGui.TextWrapped(before ? "It is off. This is what it shared the last time it ran, or what its file lists. Cards made from it work once it is on."
+                : Bridges.ReadingShapes ? "It is off. Reading its file..." : "It is off, and a plugin only shares things while it runs. Turn it on once, then press Refresh Plugin List.");
+            return;
+        }
+        ImGui.TextWrapped("It is on, but shares nothing here. Other ways to use it: its commands and saved settings in the next tabs, or the Watch tab, which also sees what it writes in the info bar or chat and when its windows open.");
+        if (ImGui.SmallButton("Go to Watch")) toWatch = true;
+    }
+
+    private void BeforeRow(Remembered was, bool can)
+    {
+        ImGui.PushID(was.Name + was.Kind);
+        ImGui.BeginDisabled(!can);
+        if (was.Kind != IpcKind.Action && ImGui.SmallButton("+ When")) main.AddMade(MainWindow.MakeShared(Section.When, was));
+        if (was.Kind == IpcKind.Function) ImGui.SameLine();
+        if (was.Kind != IpcKind.Event && ImGui.SmallButton("+ Do")) main.AddMade(MainWindow.MakeShared(Section.Do, was));
+        ImGui.EndDisabled();
+        ImGui.SameLine();
+        ImGui.TextDisabled($"{(was.Kind == IpcKind.Event ? EventNames.Label(was.Name) : IpcNames.Short(was.Name))}  {was.Signature}");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(was.Name);
+        ImGui.PopID();
     }
 
     private void FunctionRow(IpcEntry entry, bool canAdd)
@@ -189,12 +262,7 @@ public sealed class PluginsWindow : Window
             if (!Has(path, find)) continue;
             if (rows++ >= RowsMax) { ImGui.TextDisabled("More. Search to narrow it down."); break; }
             ImGui.PushID(rows);
-            Add(canAdd, Section.When, "+ When", CardType.PluginSetting, c =>
-            {
-                c.Value = info.InternalName;
-                c.Extra = path;
-                c.Option = value is "true" ? "on" : value is "false" ? "off" : value.Length is 0 or > 80 ? string.Empty : "=" + value;
-            });
+            Add(canAdd, Section.When, "+ When", CardType.PluginSetting, c => Setting(c, info.InternalName, path, value));
             ImGui.SameLine();
             ImGui.TextUnformatted(path);
             ImGui.SameLine();

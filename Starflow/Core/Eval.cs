@@ -13,6 +13,11 @@ public static class Eval
     // What the plugin answers, or null when it doesn't: not loaded, no such function or setting, or an error.
     public static Func<Card, string?> PluginAnswer { get; set; } = _ => null;
     public static Func<string, PluginHeard?> PluginEvent { get; set; } = _ => null;
+    // Seconds since that answer last changed, or null.
+    public static Func<Card, string, double?> AnswerChanged { get; set; } = (_, _) => null;
+    // What an entry in the server info bar says, or null when it isn't there.
+    public static Func<string, string?> InfoBarText { get; set; } = _ => null;
+    public static Func<IReadOnlyList<string>> PluginWindows { get; set; } = () => [];
     public static Func<bool> EmotesWatched { get; set; } = () => false;
     // A zone's name by its number, or blank.
     public static Func<uint, string> ZoneName { get; set; } = _ => string.Empty;

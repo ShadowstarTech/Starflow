@@ -69,6 +69,10 @@ public sealed class Plugin : IDalamudPlugin
         Eval.PluginFind = Bridges.FindPlugin;
         Eval.PluginAnswer = Bridges.CardAnswer;
         Eval.PluginEvent = Bridges.Events.Last;
+        Eval.AnswerChanged = Bridges.AnswerChanged;
+        Eval.InfoBarText = Bridges.InfoBarText;
+        Eval.PluginWindows = PluginWindows.Open;
+        EventNames.Mine = name => Configuration.EventNames.GetValueOrDefault(name);
         Eval.EmotesWatched = () => EmoteWatch.Available;
         Eval.ZoneName = GameData.ZoneName;
         Eval.DutyName = GameData.DutyName;
@@ -152,6 +156,9 @@ public sealed class Plugin : IDalamudPlugin
         SoundFiles.Close();
         OwnNameplate.Stop();
         Bridges.StopMoodles();
+        Bridges.StopWatching();
+        ScreenWatch.Listen(false);
+        Bridges.HearLooks(false);
         Bridges.Events.Dispose();
         InfoBar.Close();
         PluginInterface.UiBuilder.Draw -= DrawWindows;
@@ -169,6 +176,7 @@ public sealed class Plugin : IDalamudPlugin
     private void DrawWindows()
     {
         if (Configuration.BannerAnyway && (ClientState.IsGPosing || Condition[ConditionFlag.OccupiedInCutSceneEvent] || Condition[ConditionFlag.WatchingCutscene] || Condition[ConditionFlag.WatchingCutscene78])) return;
+        PluginWindows.Read();
         WindowSystem.Draw();
     }
 
@@ -185,6 +193,7 @@ public sealed class Plugin : IDalamudPlugin
     public void ToggleMain() => mainWindow.Toggle();
     public void ToggleHelp() => helpWindow.Toggle();
     public void TogglePlugins() => pluginsWindow.Toggle();
+    public void OpenWatch() => pluginsWindow.ShowWatch();
     public void OpenHelp(string tab) => helpWindow.Show(tab);
     public void OpenActivity(FlowItem? flow) => activityWindow.Show(flow);
     public void OpenCheck() => activityWindow.ShowCheck();
@@ -280,7 +289,9 @@ public sealed class Plugin : IDalamudPlugin
     private void KeepUp()
     {
         var now = (Configuration.Revision, mainWindow.IsOpen || pluginsWindow.IsOpen, Engine.Trying);
-        if (Bridges.PluginsChanged() || now != upTo || (nextEars is { } at && Engine.Clock >= at))
+        var moved = Bridges.PluginsChanged();
+        Bridges.WatchTick(moved);
+        if (moved || now != upTo || (nextEars is { } at && Engine.Clock >= at))
         {
             upTo = now;
             nextEars = null;
@@ -288,6 +299,9 @@ public sealed class Plugin : IDalamudPlugin
             var used = Configuration.Flows.Where(f => all || Engine.IsOn(f) || Engine.IsActive(f.Id)).ToList();
             following = all ? Tracks.All : Following.For(used);
             // An event nobody has said the shape of yet can't be heard. It is looked for again while a flow waits for it.
+            World.Follows = following;
+            ScreenWatch.Listen(ScreenWatch.Wanted);
+            Bridges.HearLooks((following & Tracks.Looks) != 0);
             if (!Bridges.SyncEvents(used)) nextEars = Engine.Clock + TimeSpan.FromSeconds(30);
         }
         World.Follows = following;

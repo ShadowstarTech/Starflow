@@ -45,6 +45,12 @@ public static class Tokens
         new("accessory", "Fashion accessory you have out", w => w.Accessory),
         new("who", "The player who set off this flow", w => Subject.Name(w.About)),
         new("down", "Party members who are knocked out", w => string.Join(", ", System.Linq.Enumerable.Select(w.Party.FindAll(u => u.Down), u => u.Name))),
+        new("event", "What was said by the plugin, or on screen, that set off this flow", w => string.Join(", ", w.Said)),
+        new("event1", "The first piece of it. {event2} to {event5} are the next ones", w => Piece(w, 0)),
+        new("event2", "The second piece", w => Piece(w, 1)),
+        new("event3", "The third piece", w => Piece(w, 2)),
+        new("event4", "The fourth piece", w => Piece(w, 3)),
+        new("event5", "The fifth piece", w => Piece(w, 4)),
         new("targeter", "Nearest player targeting you", w => w.Targeters.Count > 0 ? w.Targeters[0] : string.Empty),
         new("emoter", "Who last used an emote on you", w => w.LastEmoteOnMe?.Who ?? string.Empty),
         new("emote", "The last emote used on you", w => w.LastEmoteOnMe?.Name ?? string.Empty),
@@ -132,6 +138,8 @@ public static class Tokens
         }
         return sb.ToString();
     }
+
+    private static string Piece(World w, int index) => index < w.Said.Length ? w.Said[index] : string.Empty;
 
     private static bool Saved(string key) => key.TrimStart().StartsWith(SavedValues.Prefix, StringComparison.OrdinalIgnoreCase);
 

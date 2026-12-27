@@ -221,6 +221,8 @@ public sealed partial class World
     public Func<List<HealthLine>> HealthSource { init => health = new(value); }
     // The player the flow that is running right now is about. The engine sets it around each card.
     public string About { get; set; } = string.Empty;
+    // What set off the flow that is running now, piece by piece. For {event}.
+    public string[] Said { get; set; } = [];
     private Late<int> enemiesOnMe;
     public int EnemiesOnMe { get => enemiesOnMe.Read(0); init => enemiesOnMe = new(value); }
     public Func<int> EnemiesOnMeSource { init => enemiesOnMe = new(value); }

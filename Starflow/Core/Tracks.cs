@@ -16,7 +16,13 @@ public enum Tracks
     Friends = 4,
     // Moodles going on and coming off, when Moodles says so.
     Moodles = 8,
-    All = Hurt | Health | Friends | Moodles,
+    // Messages the game shows on screen.
+    Screen = 16,
+    // Which plugin windows are open.
+    Windows = 32,
+    // Your look, when Glamourer says it is done changing.
+    Looks = 64,
+    All = Hurt | Health | Friends | Moodles | Screen | Windows | Looks,
 }
 
 // Which of those the given flows need. No Dalamud types, so it can be tested.
@@ -37,6 +43,9 @@ public static class Following
         CardType.HealthChange => Tracks.Health,
         CardType.Friend => Tracks.Friends,
         CardType.MoodleMoment => Tracks.Moodles,
+        CardType.OnScreen => Tracks.Screen,
+        CardType.PluginWindow => Tracks.Windows,
+        CardType.LookChange => Tracks.Looks,
         _ => Tracks.None,
     };
 }

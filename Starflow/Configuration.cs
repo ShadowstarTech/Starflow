@@ -75,6 +75,8 @@ public sealed class Configuration : IPluginConfiguration
     // Shared functions the player said are safe to ask again and again. Kept here and not on the card, so an
     // imported flow cannot bring its own yes.
     public List<string> TrustedReads { get; set; } = [];
+    // Your own names for plugin events.
+    public Dictionary<string, string> EventNames { get; set; } = [];
 
     // Goes up with every save, so the main window knows when to look for a change to undo.
     internal int Revision { get; private set; }
