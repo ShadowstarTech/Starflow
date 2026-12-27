@@ -26,8 +26,14 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 - New Do cards, Write in Journal and Copy Text. The journal is a tab in Activity with pages, search, and copy, and stays on your PC
 - Volume settings can fade over up to 30 seconds, and fade back when the flow stops
 - {target|nobody}: text after a bar is used when there is nothing to fill in. New: {retainers}, {leves}, {allied}, {deliveries}, {tomes}, and {mgp}
+- New Do and After cards, Only If, Otherwise, and Either Way: run some cards only when something is true, such as {job} is WHM, and others when it isn't
+- Ask a Question: up to four buttons in Prompts, and {answer} for what you picked. Do Again: starts Do over every so often while the flow is on
+- Timers: Start a Timer in Do, Timer in When, {t:Tea} for the time left, and a small box on screen. /fl timer 10 Tea starts one by hand
+- Paste a Game Macro, in + Add under Do and in Import: each line becomes a card, and its waits become Wait cards
+- Activity, Checkup: goes through the flows that are on and lists what is missing, off, or in each other's way. Right-click a flow for Copy as Text
+- Flows with a timer, Wait Until, Only If, or Do Again hold off on combat actions and macros, like other flows that react
 - The search box over your flows also looks at what is on their cards, and a card tells you when another flow changes the same thing
-- Twenty more shared flows, such as Retainers Are Back, Stretch Break, Duty Diary, Highlight Whoever Sent You a Tell, No Hat in Town, Drenched in the Rain, and Accept Pair Requests from Friends
+- Twenty-three more shared flows, such as Retainers Are Back, What Are You Up to Tonight?, Time Is Up, Stretch Break, Duty Diary, Highlight Whoever Sent You a Tell, No Hat in Town, Drenched in the Rain, and Accept Pair Requests from Friends
 
 ## [0.0.4.6] - 2026-12-25
 

@@ -400,13 +400,23 @@ internal sealed class Engine
 
     private bool SitsOut(FlowItem flow, Card card) => sittingOut.TryGetValue(flow.Id, out var cards) && cards.Contains(card.Id);
 
+    // Its turn in the list hasn't come yet, such as behind a question. Going around again, it had its turn.
+    private bool StillAhead(FlowItem flow, Card card) => runs.Exists(r => r.FlowId == flow.Id && r.Phase == Section.Do && r.Round == 0 && r.Items.FindIndex(r.Cursor, w => w.Card.Id == card.Id) >= 0);
+
+    // These cards of the list don't run this time, so nothing keeps them up either.
+    private void SitOut(FlowItem flow, Run run, int from, int to)
+    {
+        if (run.Phase != Section.Do || !sittingOut.TryGetValue(flow.Id, out var cards)) return;
+        for (var i = from; i < to; i++) cards.Add(run.Items[i].Card.Id);
+    }
+
     // Cards that keep working while their flow is on: values that follow the game, and the Moodles savestate.
     private void Upkeep()
     {
         var watched = new HashSet<string>(StringComparer.Ordinal);
         foreach (var flow in config.Flows.Where(f => active.Contains(f.Id)))
         {
-            foreach (var card in flow.Active(Section.Do).Where(c => !SitsOut(flow, c)))
+            foreach (var card in flow.Active(Section.Do).Where(c => !SitsOut(flow, c) && !StillAhead(flow, c)))
             {
                 if (card.Type == CardType.SaveValue && card.Permanent) unsaved |= Actions.Follow(card, Last, flow.Name);
                 else if (card.Type == CardType.MoodleKeep && watched.Add(card.Id)) KeepMoodles(flow, card, !Quiet(flow));
@@ -747,7 +757,13 @@ internal sealed class Engine
         var all = flow.Active(section);
         foreach (var card in all) errors.Remove(card.Id);
         var cards = Picks.Choose(all, picked, flow.Id + "/" + section, Dice);
-        if (section == Section.Do) sittingOut[flow.Id] = [.. all.Except(cards).Select(c => c.Id)];
+        if (section == Section.Do)
+        {
+            var out_ = all.Except(cards).Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+            // Going around again: what was skipped stays out until its turn comes.
+            if (round > 0 && sittingOut.TryGetValue(flow.Id, out var before)) out_.UnionWith(before);
+            sittingOut[flow.Id] = out_;
+        }
 
         var run = new Run { FlowId = flow.Id, Phase = section, ReleaseAfter = releaseAfter, Slot = slot, OneShot = oneShot, Round = round };
         var delay = after;
@@ -836,7 +852,11 @@ internal sealed class Engine
                     if (over) continue;
                     var gaveUp = work.Card.Option == WaitUntil.Stop;
                     Log.Add(flow, Did.Skipped, $"{work.Card.Title}: it took too long, so {(gaveUp ? "the rest was skipped" : "the rest went on")}");
-                    if (gaveUp) run.Cursor = run.Items.Count;
+                    if (gaveUp)
+                    {
+                        SitOut(flow, run, run.Cursor, run.Items.Count);
+                        run.Cursor = run.Items.Count;
+                    }
                     continue;
                 }
                 if (work.Card.Type == CardType.Ask)
@@ -858,6 +878,7 @@ internal sealed class Engine
                     again = true;
                     break;
                 }
+                if (run.Phase == Section.Do && sittingOut.TryGetValue(flow.Id, out var rested)) rested.Remove(work.Card.Id);
                 Apply(flow, run, work.Card);
             }
             if (again) continue;
@@ -890,8 +911,7 @@ internal sealed class Engine
             run.Cursor++;
             return;
         }
-        if (run.Phase == Section.Do && sittingOut.TryGetValue(flow.Id, out var out_))
-            foreach (var skipped in run.Items.GetRange(at + 1, to - at - 1)) out_.Add(skipped.Card.Id);
+        SitOut(flow, run, at + 1, to);
         // Once is enough for a list that goes around.
         if (work.Card.Type == CardType.OnlyIf && run.Round == 0) Log.Add(flow, Did.Skipped, $"{work.Card.Title}: not so, so its cards were skipped");
         run.Cursor = to;
@@ -941,6 +961,7 @@ internal sealed class Engine
             if (!card.Flag || reply == Question.Choices(card)[0]) return true;
         }
         else Log.Add(flow, Did.Skipped, $"{card.Title}: no answer, so the rest was skipped");
+        SitOut(flow, run, run.Cursor, run.Items.Count);
         run.Cursor = run.Items.Count;
         return true;
     }

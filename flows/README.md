@@ -61,6 +61,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Tell Me When I Get It](tell-me-when-i-get-it.txt) | A sound and a pop-up when an item you picked goes into your bags. Pick your own items first. |  | Shadowstar |
 | [Tell While in Another Window](tell-while-in-another-window.txt) | Flashes the taskbar and plays a sound when a tell comes in and the game is behind another window. |  | Shadowstar |
 | [The Party Is Full](the-party-is-full.txt) | Plays a sound when your party reaches eight people, so you can stop watching the list. |  | Shadowstar |
+| [Time Is Up](time-is-up.txt) | A banner and a sound when a timer runs out. Start one with /fl timer 10, or with a Start a Timer card. |  | Shadowstar |
 | [Treasure Map Is Ready](treasure-map-is-ready.txt) | When you can gather another treasure map and you're not in a duty, tells you once. |  | Shadowstar |
 | [Water the Garden](water-the-garden.txt) | Reminds you about watering when you stand next to a garden bed, at most once an hour. |  | Shadowstar |
 | [Weekly Reset Coming Up](weekly-reset-coming-up.txt) | A banner two hours before the weekly reset, so nothing is left behind. |  | Shadowstar |
@@ -85,7 +86,9 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Looking to Meld in Town](looking-to-meld-in-town.txt) | Shows Looking to Meld Materia while you're in town on a crafter at level 90 or higher. |  | Shadowstar |
 | [Role-Playing Among Role-Players](role-playing-among-role-players.txt) | Sets you to Role-Playing when three or more role-players are close by, and back when you leave them. |  | Shadowstar |
 | [Role-Playing at Venues](role-playing-at-venues.txt) | Shows Role-Playing in housing areas. Switch on the address card to keep it to one venue. |  | Shadowstar |
+| [Search Comment Takes Turns](search-comment-takes-turns.txt) | While you're in town, changes your search comment every ten minutes, and puts your own back when you leave. Write your own lines first. |  | Shadowstar |
 | [Venue Host Comment](venue-host-comment.txt) | While you're at your venue, your search comment tells people where to come. Your own comment is back when you leave. Pick the address first. |  | Shadowstar |
+| [What Are You Up to Tonight?](what-are-you-up-to-tonight.txt) | When you log in, asks what you're up to and sets your online status to match. Change the answers to fit you. |  | Shadowstar |
 
 ### Social
 

@@ -176,7 +176,7 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 | Section | What it is |
 |:--|:--|
 | **When** | Conditions. All or any. A card can be set to Not. Drag a card to move it, or right-click it to copy or duplicate it. Empty means the flow stays off. |
-| **Do** | What runs on the way in, in order. A command repeats up to 30 times. Wait delays the next card, for a set or a random time; When and Until are still checked. |
+| **Do** | What runs on the way in, in order. A command repeats up to 30 times. Wait delays the next card, for a set or a random time; When and Until are still checked. Only If picks which cards run, Ask a Question waits for your answer, and Do Again starts over. |
 | **Until** | Optional. Ends the flow while When is still true. It stays off until When goes false. |
 | **After** | What runs on the way out, every time. |
 
@@ -256,7 +256,8 @@ Flows shared by Shadowstar.tech and other players are in [flows](flows). In game
 | `/fl log` | What each flow did, and why |
 | `/fl check` | Whether every part of Starflow works right now |
 | `/fl pause [seconds]` · `/fl resume` | Hold every flow, then let them go |
-| `/fl prompts` | Flows and cards waiting for a yes |
+| `/fl prompts` | Flows, cards, and questions waiting for you |
+| `/fl timer 10 Tea` | A 10 minute timer, also `90s` or `1h`; `/fl timer off Tea` stops it |
 | `/fl config` · `/fl help` | Settings · Help |
 
 ## 🗂️ Project Structure
@@ -277,7 +278,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 105 files
+│   └── … 108 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -290,7 +291,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 39 files
+│   └── … 40 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -304,7 +305,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 97%" src="https://img.shields.io/badge/roadmap-35%2F36%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 97%</code>
+<img alt="Roadmap 97%" src="https://img.shields.io/badge/roadmap-37%2F38%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 97%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -335,6 +336,8 @@ Starflow/
 - [x] Or, timers, and waiting until something is true
 - [x] Dailies and retainers, items, and level ups
 - [x] A journal, and volumes that fade
+- [x] Only If, questions, timers, and lists that start over
+- [x] Paste a game macro, copy a flow as text, and a checkup
 - [x] Pick lists on every card that names something, and saved lists
 - [x] Pickers for numbers and hours
 - [x] Party Finder text, garden beds, and placed furniture
@@ -351,7 +354,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on | 24 |
+| `Unreleased` | — | Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on | 30 |
 | `0.0.4.6` | 2026-12-25 | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
 | `0.0.4.5` | 2026-12-24 | New Do card, Party Finder Text: fills in the comment on your recruitment form, and the objective, languages, and other choices if you want them. You still open the form and post it yourself | 9 |
 <!-- AUTO:CHANGELOG:END -->

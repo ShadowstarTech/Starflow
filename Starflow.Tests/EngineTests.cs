@@ -14,6 +14,7 @@ namespace Starflow.Tests
         public EngineTests()
         {
             Actions.Ran.Clear();
+            Actions.Followed.Clear();
             Actions.Bgm = "100";
             World.Fell = [];
             World.Name = "First One";
@@ -333,6 +334,21 @@ namespace Starflow.Tests
             Run(12, "Mounted");
             Assert.Equal(ran, Actions.Ran.Count);
             Assert.Empty(engine.Questions);
+        }
+
+        [Theory]
+        [InlineData("Yes", true)]
+        [InlineData("No", false)]
+        public void AValueBehindAQuestionIsNotKeptUpBeforeItsTurn(string answer, bool follows)
+        {
+            var keep = Do(CardType.SaveValue, "{zone}");
+            (keep.Option, keep.Permanent) = ("where", true);
+            Flow(0, 0, Do(CardType.Ask, "Sure?"), keep);
+            Run(3, "Mounted");
+            Assert.Empty(Actions.Followed);
+            engine.Reply(engine.Questions[0], answer);
+            Run(3, "Mounted");
+            Assert.Equal(follows, Actions.Followed.Count > 0);
         }
 
         [Fact]
@@ -821,7 +837,8 @@ namespace Starflow
 
         public static Func<string?>? LookBack(string key, string original) => null;
 
-        public static bool Follow(Card card, World world, string by) => false;
+        public static readonly HashSet<string> Followed = [];
+        public static bool Follow(Card card, World world, string by) => !Followed.Add(card.Value) && false;
 
         public static string Titled = "";
         public static void KeepUp(Card card, World world) => Titled = card.Value;

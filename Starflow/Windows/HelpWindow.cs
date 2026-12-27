@@ -66,6 +66,10 @@ public sealed class HelpWindow : Window
             Para("How Many Times, a When card, counts how often the other cards came true, such as 3 times in 10 minutes, then starts the flow and counts again. In Order wants the cards above it first and the ones below after, within the time you set. Something that is already true when you switch the flow on doesn't count.");
             Para("Or, a When and Until card, splits the list: the cards above it, or the ones below. Every So Often comes true for a moment again and again while the other cards are true, such as every hour.");
             Para("Wait Until, a Do and After card, holds the cards after it until something is true, such as Not In Combat. When its time runs out it goes on, or skips the rest if you pick that.");
+            Para("Only If, a Do and After card, looks at something once, when the list gets there. The cards below it run if it is true, down to an Otherwise, an Either Way, or the next Only If. It can look at a state, or at a value such as {job}, {hp}, or {v:name}.");
+            Para("Ask a Question shows buttons in Prompts and holds the list until you pick. {answer} is what you picked, for an Only If or any text. Do Again starts Do over from the top, until the flow stops or as many times as you set.");
+            Para("Timers have a name. Start a Timer counts down, Timer in When comes true when it runs out, and {t:name} is the time left. Right-click one on screen to stop or hide it.");
+            Para("Paste a Game Macro, in + Add under Do or After, turns the lines you copied into cards. Checkup, under Activity, lists what is missing or in the way in the flows that are on.");
             Para("Dailies and Retainers, a When card, reads the counters the game keeps. The game only sends your retainers' times when you open a summoning bell, so Starflow remembers them for each character.");
             Para("Write in Journal keeps dated lines on pages of your own, under Activity, Journal. They are on this PC only, and Publish and Share leave them out.");
             Para("Add text after a bar for when there is nothing to fill in, such as {target|nobody}.");
@@ -305,6 +309,7 @@ public sealed class HelpWindow : Window
             Code("/fl stop Name", "run After, then revert");
             Code("/fl on Name", "switch on a flow or a folder. off and toggle work the same way");
             Code("/fl try Name", "run it for a minute, then put things back");
+            Code("/fl timer 10 Tea", "a 10 minute timer, also 90s or 1h; /fl timer off Tea stops it");
             Code("/fl why Name", "why it is on or off");
             Code("/fl dry Name", "every stage, without sending");
             Code("/fl now", "which flows are on");
