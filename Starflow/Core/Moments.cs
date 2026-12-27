@@ -17,6 +17,7 @@ public sealed class Moments
     public const string Arrived = "arrived";
     public const string Commended = "commended";
     public const string Duty = "duty";
+    public const string Moodle = "moodle";
 
     private const int Max = 60;
     private static readonly TimeSpan Keep = TimeSpan.FromMinutes(10);

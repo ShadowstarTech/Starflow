@@ -39,6 +39,9 @@ internal static class Actions
                 CardType.PluginSet => PluginSet(card),
                 CardType.Glamour => Glamour(card),
                 CardType.GlamourRevert => GlamourRevert(),
+                CardType.GlamourItem or CardType.GlamourShow => Bridges.RunLook(card),
+                CardType.MoodleMade => Bridges.RunMadeMoodle(card, world),
+                CardType.PlateLine or CardType.PlateMark or CardType.PlatePart => Plates.Run(card, world),
                 CardType.PenumbraMod => Mod(card),
                 CardType.PenumbraCollection => ModCollection(card),
                 CardType.PenumbraReset => Fail(Bridges.ResetTemp(card.Option, card.Value, out var e2), card.Label, e2),
@@ -92,6 +95,8 @@ internal static class Actions
         if (key.StartsWith("setting:", StringComparison.Ordinal)) return key.Split(':', 3) is { Length: 3 } bits && ReadOption(bits[1], bits[2]) is { Length: > 0 } value ? value : null;
         if (key.StartsWith("plugin:", StringComparison.Ordinal)) return OnOff(Bridges.PluginOn(key["plugin:".Length..]));
         if (key.StartsWith("collection:", StringComparison.Ordinal)) return OnOff(Bridges.CollectionOn(key["collection:".Length..]));
+        if (Outfit.IsSlot(key)) return Bridges.LookNow(key);
+        if (key.StartsWith(MadeMoodles.Slot, StringComparison.Ordinal)) return OnOff(Bridges.MadeOn(key));
         return key switch
         {
             Leftovers.Comment => world.SearchComment.Trim() is { Length: > 0 } comment ? comment : null,
@@ -153,6 +158,14 @@ internal static class Actions
         if (key is GearSets.Slot or HudLayouts.Slot) return Wardrobe.PutBack(key, original, out error);
 
         if (key == "glamour") return Bridges.RevertGlamour(out error);
+        // Until the next gear change, so your own gear shows again by itself from then on.
+        if (Outfit.IsSlot(key)) return Bridges.SetLook(key, original, false, out error);
+        if (key.StartsWith(MadeMoodles.Slot, StringComparison.Ordinal)) return Bridges.TakeOffMade(key, out error);
+        if (key.StartsWith(PlateCards.Slot, StringComparison.Ordinal))
+        {
+            Plates.Drop(key);
+            return true;
+        }
 
         if (key == "title")
         {
@@ -211,8 +224,10 @@ internal static class Actions
 
     // While its flow is on, a title follows its tokens. Honorific also forgets it on a zone change, so it is looked at
     // every few seconds and set again.
-    public static void KeepTitle(Card card, World world)
+    public static void KeepUp(Card card, World world)
     {
+        if (card.Type == CardType.MoodleMade) { Bridges.KeepMadeMoodle(card, world); return; }
+        if (card.Type is CardType.PlateLine or CardType.PlateMark) { Plates.Show(card, world, out _); return; }
         var look = Titles.Of(card, world);
         if (look.Text.Length == 0) return;
         if (!Titles.ByHonorific(card))

@@ -20,10 +20,12 @@ internal static partial class Bridges
     private static IReadOnlyList<MoodleInfo> presets = [];
     private static long presetsAt = long.MinValue;
 
-    // On you now, or null when Moodles is not answering. Asked at most once a second.
+    // On you now, or null when Moodles is not answering. Asked again only after a change.
     public static IReadOnlyList<MoodleInfo>? MyMoodles()
     {
-        if (!Due(ref myMoodlesAt, 1000)) return myMoodles;
+        HearMoodles();
+        // Moodles says when something on you changes. The rest is for one that is switched on or off meanwhile.
+        if (!Due(ref myMoodlesAt, myMoodles is null ? 2000 : 15000)) return myMoodles;
         return myMoodles = AskMoodles<List<MoodleStatus>>("GetClientStatusManagerInfoV2") is { } on
             ? on.ConvertAll(s => Known(s.Item2, s.Item4)) : null;
     }

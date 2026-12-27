@@ -225,6 +225,8 @@ public sealed partial class World
         var pvp = (Follows & (Tracks.Hurt | Tracks.Health)) != 0 && world.Has("PvP");
         if ((Follows & Tracks.Hurt) != 0) lastHurt = TrackHurt(world.Me, pvp);
         else lastHp = -1;
+        if ((Follows & Tracks.Moodles) == 0) Bridges.RestMoodles();
+        else if (!moving) Bridges.FollowMoodles(GameWatch.Moments, at);
         if ((Follows & Tracks.Health) != 0 && !moving) Watch.See(Pulses(world.Me, world.People, world.TerritoryId, pvp), at);
     }
 

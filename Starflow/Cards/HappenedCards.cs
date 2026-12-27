@@ -81,6 +81,19 @@ internal static class HappenedCards
             Now = (w, _) => w.Health.MinBy(l => l.AgeSec) is { } l ? $"last: {HealthWatch.Line(l)} ({Timing.Say(Math.Floor(l.AgeSec))} ago)" : "nothing in the last two minutes",
             Typed = TypedText.Names,
         },
+        CardInfo.When(CardType.MoodleMoment, "Moodle Change", "One went on, came off, or ran out", Group) with
+        {
+            Find = "moodles happened stacks timer ended expired applied removed",
+            Reactive = true,
+            BlankOk = true,
+            Start = c => { c.Option = MoodleChanges.On; c.Number = 5; },
+            Match = (w, c, v) => MoodleMoment(w, c, v) is not null,
+            About = null,
+            Chip = c => $"Moodle {Or(c.Value, "any")}: {Name(MoodleChanges.Keys, MoodleChanges.Names, c.Option)}",
+            Now = (w, _) => Last(w, Moments.Moodle, m => $"{m.Who}, {Name(MoodleChanges.Keys, MoodleChanges.Names, m.What).ToLowerInvariant()}"),
+            Needs = _ => "Moodles",
+            Yours = c => Blank(c.Value) || PublishForm.IsOnlyTokens(c.Value) ? null : "Moodle",
+        },
         CardInfo.When(CardType.PartyChange, "Party Change", "Someone joined or left, or you lead now", Group) with
         {
             Find = "leader made disbanded",
@@ -124,6 +137,9 @@ internal static class HappenedCards
 
     internal static string Name(string[] keys, string[] names, string? key) =>
         System.Array.FindIndex(keys, k => k.Equals((key ?? string.Empty).Trim(), System.StringComparison.OrdinalIgnoreCase)) is >= 0 and var i ? names[i] : names[0];
+
+    private static Moment? MoodleMoment(World w, Card c, string title) => w.Happened.Where(m => m.Kind == Moments.Moodle && m.AgeSec <= Seconds(c)
+        && (Blank(c.Option) || c.Option is "any" || c.Option == m.What) && (title.Trim().Length == 0 || Match.AnyOf(m.Who, title))).MinBy(m => m.AgeSec);
 
     private static string Last(World w, string kind, System.Func<Moment, string> words) =>
         w.Last(kind) is { } moment ? $"last: {words(moment)} ({Timing.Say(Math.Floor(moment.AgeSec))} ago)" : "nothing yet";

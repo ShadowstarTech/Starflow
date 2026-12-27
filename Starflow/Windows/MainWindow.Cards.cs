@@ -366,6 +366,12 @@ public sealed partial class MainWindow
                 ImGui.TextDisabled("Applies to you. Glamourer puts your look back when the flow stops.");
                 break;
             case CardType.Title: EditTitle(cfg, card, here); break;
+            case CardType.MoodleMade: EditMadeMoodle(cfg, card, here); break;
+            case CardType.PlateLine: EditPlateLine(cfg, card, here); break;
+            case CardType.PlateMark: EditPlateMark(cfg, card, here); break;
+            case CardType.PlatePart: EditPlatePart(cfg, card); break;
+            case CardType.GlamourItem: EditGlamourItem(cfg, card); break;
+            case CardType.GlamourShow: EditGlamourShow(cfg, card); break;
             case CardType.GlamourRevert:
                 ImGui.TextDisabled("Asks Glamourer to revert your appearance.");
                 break;

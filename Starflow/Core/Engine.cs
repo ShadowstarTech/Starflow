@@ -33,7 +33,7 @@ internal sealed class Engine
     private readonly Dictionary<string, string> about = new(StringComparer.Ordinal);
 
     // What can be put back without a character logged in.
-    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:", "title", BardSpots.Slot];
+    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:", "title", BardSpots.Slot, PlateCards.Slot];
 
     private readonly Configuration config;
     private readonly Dictionary<string, TimeSpan> trueSince = new(StringComparer.Ordinal);
@@ -401,7 +401,7 @@ internal sealed class Engine
             {
                 if (card.Type == CardType.SaveValue && card.Permanent) unsaved |= Actions.Follow(card, Last, flow.Name);
                 else if (card.Type == CardType.MoodleKeep && watched.Add(card.Id)) KeepMoodles(flow, card, !Quiet(flow));
-                else if (card.Type == CardType.Title && Holds(flow, card)) KeepTitle(flow, card);
+                else if (card.Type is CardType.Title or CardType.MoodleMade or CardType.PlateLine or CardType.PlateMark && Holds(flow, card)) KeepWords(flow, card);
             }
         }
         foreach (var id in keeps.Keys.Where(k => !watched.Contains(k)).ToList()) keeps.Remove(id);
@@ -413,10 +413,10 @@ internal sealed class Engine
     private bool Holds(FlowItem flow, Card card) =>
         SlotKey(card) is { } key && slots.TryGetValue(key, out var slot) && slot.OwnerId == flow.Id && slot.CardId == card.Id;
 
-    private void KeepTitle(FlowItem flow, Card card)
+    private void KeepWords(FlowItem flow, Card card)
     {
         Last.About = about.GetValueOrDefault(flow.Id, string.Empty);
-        try { Actions.KeepTitle(RandomPick.Current(card, picked, Dice), Last); }
+        try { Actions.KeepUp(RandomPick.Current(card, picked, Dice), Last); }
         finally { Last.About = string.Empty; }
     }
 
@@ -1020,6 +1020,22 @@ internal sealed class Engine
             return;
         }
         Claim(flow, card, result.SlotKey, result.Original, result.Set);
+        if (result.SlotKey == "glamour") Relook();
+    }
+
+    // A whole design went on or off under pieces other cards put on. They go on again, over what is there now.
+    private void Relook()
+    {
+        foreach (var (key, slot) in slots.Where(s => Outfit.IsSlot(s.Key)).ToList())
+        {
+            if (Now(key) is not { } under || under == slot.Ours || !active.Contains(slot.OwnerId)) continue;
+            if (config.Flows.Find(f => f.Id == slot.OwnerId) is not { } flow || flow.Cards.Find(c => c.Id == slot.CardId) is not { } card) continue;
+            slot.Original = under;
+            var result = Carry(flow.Id, RandomPick.Current(card, picked, Dice));
+            if (!result.Ok) { errors[card.Id] = result.Detail; continue; }
+            slot.Ours = Now(key) ?? string.Empty;
+            Remember(flow, slot.Keep, key, under, result.Set);
+        }
     }
 
     private bool Blocked(FlowItem flow, string key, out string ownerName)
@@ -1042,7 +1058,7 @@ internal sealed class Engine
             if (owed.Remove(key, out var before)) original = before.Original;
             // Still the way a flow left it when the last session ended, so the real original is the one from then.
             else if (Leftovers.Find(config.Leftovers, Last.CharacterKey, key) is { } left && left.Ours == Leftovers.Plain(key, original)) original = left.Original;
-            slots[key] = new Slot { Original = original, OwnerId = flow.Id, CardId = card.Id, Keep = card.Keep };
+            slots[key] = new Slot { Original = original, OwnerId = flow.Id, CardId = card.Id, Keep = card.Keep, Ours = Outfit.IsSlot(key) ? Now(key) ?? string.Empty : string.Empty };
             Remember(flow, card.Keep, key, original, set);
             return;
         }
@@ -1050,12 +1066,14 @@ internal sealed class Engine
         slot.OwnerId = flow.Id;
         slot.CardId = card.Id;
         slot.Keep = card.Keep;
+        if (Outfit.IsSlot(key)) slot.Ours = Now(key) ?? string.Empty;
         Remember(flow, card.Keep, key, slot.Original, set);
     }
 
     private void Release(FlowItem flow)
     {
-        var mine = slots.Where(s => s.Value.OwnerId == flow.Id).Select(s => s.Key).ToList();
+        // Single pieces first: what they put back can be part of a whole design that comes off after them.
+        var mine = slots.Where(s => s.Value.OwnerId == flow.Id).Select(s => s.Key).OrderByDescending(Outfit.IsSlot).ToList();
         foreach (var key in mine)
         {
             var slot = slots[key];
@@ -1066,6 +1084,7 @@ internal sealed class Engine
                 slot.CardId = next.Card.Id;
                 slot.Keep = next.Card.Keep;
                 var result = Carry(next.Flow.Id, next.Card);
+                if (Outfit.IsSlot(key)) slot.Ours = Now(key) ?? string.Empty;
                 if (!result.Ok) errors[next.Card.Id] = result.Detail;
                 else Remember(next.Flow, next.Card.Keep, key, slot.Original, result.Set);
                 continue;
@@ -1094,6 +1113,7 @@ internal sealed class Engine
         }
         Forget(key);
         Log.Add(flow, Did.PutBack, SlotName(key));
+        if (key == "glamour") Relook();
         if (Actions.LookBack(key, original) is { } look && flow.Cards.Find(c => SlotKey(c) == key) is { } card)
             later.Add((Clock + TimeSpan.FromSeconds(5), flow, card, look));
     }
@@ -1142,6 +1162,9 @@ internal sealed class Engine
             "setting" => "game setting " + bits[^1],
             "status" => "online status",
             "glamour" => "your look",
+            "look" => Outfit.SlotName(key),
+            "moodle-made" => "a temporary Moodle",
+            _ when key.StartsWith(PlateCards.Slot, StringComparison.Ordinal) => "a nameplate",
             "penumbra" => "Penumbra mod " + key["penumbra:".Length..],
             "yesalready" => bits.Length > 1 ? "YesAlready " + bits[1] : "YesAlready",
             "pandora" => "Pandora's Box " + bits[^1],
@@ -1169,6 +1192,9 @@ internal sealed class Engine
         CardType.SearchComment when card.Back => Leftovers.Comment,
         CardType.PenumbraCollection when card.Back => Leftovers.ModCollection,
         CardType.Glamour or CardType.GlamourRevert => "glamour",
+        CardType.GlamourItem or CardType.GlamourShow => Outfit.SlotOf(card),
+        CardType.MoodleMade => MadeMoodles.SlotOf(card),
+        CardType.PlateLine or CardType.PlateMark or CardType.PlatePart => PlateCards.SlotOf(card),
         CardType.PenumbraMod when !string.IsNullOrWhiteSpace(card.Option) => "penumbra:" + card.Option.Trim(),
         CardType.PluginControl => ControlSlot(card),
         CardType.Moodle => Moodles.Slot(card, card.Extra, card.Value),
@@ -1194,6 +1220,8 @@ internal sealed class Engine
     private sealed class Slot
     {
         public string Original = string.Empty;
+        // What the card made of it. Only kept for pieces of your look.
+        public string Ours = string.Empty;
         public string OwnerId = string.Empty;
         // The card that set it last.
         public string CardId = string.Empty;

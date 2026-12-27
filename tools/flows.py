@@ -32,10 +32,10 @@ GROUPS = ("Alerts", "Status", "Social", "Duties", "Sound and Display", "Looks", 
 
 # Card types that need another plugin. A test in Starflow.Tests holds this against the plugin's own list.
 NEEDS = {
-    "glamour": "Glamourer", "glamour-revert": "Glamourer",
+    "glamour": "Glamourer", "glamour-revert": "Glamourer", "glamour-item": "Glamourer", "glamour-show": "Glamourer",
     "penumbra-mod": "Penumbra", "penumbra-collection": "Penumbra", "penumbra-reset": "Penumbra",
     "lifestream": "Lifestream",
-    "moodle": "Moodles", "moodle-on": "Moodles", "moodle-keep": "Moodles",
+    "moodle": "Moodles", "moodle-on": "Moodles", "moodle-keep": "Moodles", "moodle-made": "Moodles", "moodle-moment": "Moodles",
 }
 
 

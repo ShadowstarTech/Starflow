@@ -454,6 +454,31 @@ namespace Starflow.Tests
         }
 
         [Fact]
+        public void APieceStaysOnTopOfADesign()
+        {
+            Actions.Head = "own hat";
+            var design = Flow(0, 0, Card(Section.Do, CardType.Glamour, "design hat"));
+            var piece = Flow(0, 0, Card(Section.Do, CardType.GlamourItem, "=5"));
+            Run(2, "Mounted");
+            Assert.Equal("=5", Actions.Head);
+            // The design goes: the piece goes on again, now over your own.
+            design.Enabled = false;
+            Run(2, "Mounted");
+            Assert.Equal("=5", Actions.Head);
+            piece.Enabled = false;
+            Run(2, "Mounted");
+            Assert.Equal("own hat", Actions.Head);
+
+            // Both in one flow come off in the right order too.
+            Actions.Head = "own hat";
+            Flow(0, 0, Card(Section.Do, CardType.Glamour, "design hat"), Card(Section.Do, CardType.GlamourItem, "=5"));
+            Run(2, "Mounted");
+            Assert.Equal("=5", Actions.Head);
+            Run(3);
+            Assert.Equal("own hat", Actions.Head);
+        }
+
+        [Fact]
         public void GearWaitsForTheFightToEnd()
         {
             Actions.Worn = "1. Bard";
@@ -613,6 +638,8 @@ namespace Starflow
         public static readonly List<string> Ran = [];
         public static string Bgm = "100";
         public static string Worn = "1. Bard";
+        // One place of your look. A whole design changes it too, and taking the design off shows your own again.
+        public static string Head = "own hat";
 
         public static ActResult Run(Card card, World world, bool confirmed = false, string by = "")
         {
@@ -622,6 +649,12 @@ namespace Starflow
             {
                 var was = Worn;
                 Ran.Add("wear " + (Worn = card.Value));
+                return new ActResult(true, card.Value, Engine.SlotKey(card), was);
+            }
+            if (card.Type is CardType.Glamour or CardType.GlamourItem)
+            {
+                var was = card.Type == CardType.Glamour ? "revert" : Head;
+                Ran.Add("head " + (Head = card.Value));
                 return new ActResult(true, card.Value, Engine.SlotKey(card), was);
             }
             if (card.Type != CardType.Setting)
@@ -638,6 +671,11 @@ namespace Starflow
         public static bool Restore(string key, string original, out string error)
         {
             error = string.Empty;
+            if (key == "glamour" || Outfit.IsSlot(key))
+            {
+                Ran.Add("head " + (Head = key == "glamour" ? "own hat" : original));
+                return true;
+            }
             if (key == GearSets.Slot)
             {
                 Ran.Add("wear " + (Worn = original));
@@ -648,14 +686,14 @@ namespace Starflow
             return true;
         }
 
-        public static string? Now(string key, World world) => key == GearSets.Slot ? Worn : key.StartsWith("setting:", StringComparison.Ordinal) ? Bgm : null;
+        public static string? Now(string key, World world) => Outfit.IsSlot(key) ? Head : key == GearSets.Slot ? Worn : key.StartsWith("setting:", StringComparison.Ordinal) ? Bgm : null;
 
         public static Func<string?>? LookBack(string key, string original) => null;
 
         public static bool Follow(Card card, World world, string by) => false;
 
         public static string Titled = "";
-        public static void KeepTitle(Card card, World world) => Titled = card.Value;
+        public static void KeepUp(Card card, World world) => Titled = card.Value;
     }
 
     internal static class ChatSender

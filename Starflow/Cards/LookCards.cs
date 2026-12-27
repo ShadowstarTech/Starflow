@@ -28,6 +28,29 @@ internal static class LookCards
             Slotted = _ => true,
             Yours = c => Blank(c.Value) ? null : "design",
         },
+        CardInfo.Do(CardType.GlamourItem, "Glamour Item", "One item or dye in one place", Group) with
+        {
+            Find = "glamourer equipment gear slot dye color stain head hat body shirt hands gloves legs pants feet shoes earrings necklace bracelet ring glasses weapon random outfit",
+            Random = c => Outfit.Kind(c) == Outfit.Item,
+            Start = c => { c.Option = Outfit.Places[0].Key; c.Extra = Outfit.Item; c.Flag = true; },
+            Gap = c => Outfit.Kind(c) switch
+            {
+                Outfit.Item => NeedsValue(c, "item"),
+                Outfit.Dye => Blank(c.Detail) ? "dye" : null,
+                _ => null,
+            },
+            Chip = Outfit.Chip,
+            Needs = _ => "Glamourer",
+            Slotted = _ => true,
+        },
+        CardInfo.Do(CardType.GlamourShow, "Show or Hide Gear", "Your hat, weapon, visor, or ears", Group) with
+        {
+            Find = "glamourer headgear helmet weapon visor viera ears display",
+            Start = c => { c.Option = Outfit.Parts[0].Key; c.Flag = false; },
+            Chip = Outfit.Chip,
+            Needs = _ => "Glamourer",
+            Slotted = _ => true,
+        },
         CardInfo.Do(CardType.GlamourRevert, "Glamourer Revert", "Go back to your normal look", Group) with
         {
             Find = "appearance undo",
@@ -48,6 +71,23 @@ internal static class LookCards
             Needs = c => Titles.ByHonorific(c) ? "Honorific" : null,
             Slotted = _ => true,
             Typed = TypedText.Value,
+        },
+        CardInfo.Do(CardType.PlateLine, "Nameplate Line", "Your own text above your name", Group) with
+        {
+            Find = "status line title color glow random name tag",
+            Random = _ => true,
+            Gap = PlateCards.Gap,
+            Chip = PlateCards.Chip,
+            Slotted = _ => true,
+            Typed = TypedText.Value,
+        },
+        CardInfo.Do(CardType.PlatePart, "Nameplate Parts", "Hide your title or tag, or color your name", Group) with
+        {
+            Find = "free company tag title status icon hide show name color",
+            Start = c => c.Option = PlateCards.HideTitle,
+            Gap = PlateCards.Gap,
+            Chip = PlateCards.Chip,
+            Slotted = _ => true,
         },
         CardInfo.Do(CardType.PenumbraMod, "Penumbra Mod", "Turn a mod on or off, or set its options", Group) with
         {
@@ -98,6 +138,17 @@ internal static class LookCards
             Needs = _ => "Moodles",
             Slotted = c => c.Option is Moodles.PutOn or Moodles.TakeOff || c.Back,
             Yours = c => Blank(c.Value) && Blank(c.Extra) || PublishForm.IsOnlyTokens(c.Value) ? null : "Moodle",
+        },
+        CardInfo.Do(CardType.MoodleMade, "Temporary Moodle", "Design one here, and wear it for a while", Group) with
+        {
+            Find = "moodles status create custom make icon stacks timer random",
+            Random = _ => true,
+            Start = c => c.Flag = true,
+            Gap = MadeMoodles.Gap,
+            Chip = c => $"Temporary Moodle {Or(Moodles.Plain(c.Value.Split(MadeMoodles.Split)[0]), "title")}",
+            Needs = _ => "Moodles",
+            Slotted = _ => true,
+            Typed = TypedText.Value | TypedText.Option,
         },
         CardInfo.Do(CardType.MoodleKeep, "Moodles Savestate", "Remembers your Moodle and puts it back", Group) with
         {

@@ -19,6 +19,15 @@ internal static class PlayerCards
             BlankOk = true,
             Typed = TypedText.Value,
         },
+        CardInfo.Do(CardType.PlateMark, "Highlight a Player", "A color, icon, or note on a nameplate", Group) with
+        {
+            Find = "mark nameplate name tag friend staff regular color note",
+            Start = c => { c.Option = "who"; c.Detail = "FFD966|"; },
+            Gap = PlateCards.Gap,
+            Chip = PlateCards.Chip,
+            Slotted = _ => true,
+            Typed = TypedText.Value | TypedText.Names,
+        },
         // Extra holds the names. None means whoever set off the flow.
         CardInfo.Do(CardType.BardMute, "Mute a Bard", "One player's music, only for you", Group) with
         {

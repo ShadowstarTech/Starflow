@@ -14,7 +14,9 @@ public enum Tracks
     Health = 2,
     // Friends coming and going, from the friend list. The game's own message works without this.
     Friends = 4,
-    All = Hurt | Health | Friends,
+    // Moodles going on and coming off, when Moodles says so.
+    Moodles = 8,
+    All = Hurt | Health | Friends | Moodles,
 }
 
 // Which of those the given flows need. No Dalamud types, so it can be tested.
@@ -34,6 +36,7 @@ public static class Following
         CardType.Hurt => Tracks.Hurt,
         CardType.HealthChange => Tracks.Health,
         CardType.Friend => Tracks.Friends,
+        CardType.MoodleMoment => Tracks.Moodles,
         _ => Tracks.None,
     };
 }

@@ -19,6 +19,8 @@ public static class Eval
     // The same for a duty.
     public static Func<uint, string> DutyName { get; set; } = _ => string.Empty;
     public static Func<uint, string> ItemName { get; set; } = _ => string.Empty;
+    public static Func<uint, string> GlassesName { get; set; } = _ => string.Empty;
+    public static Func<byte, string> DyeName { get; set; } = _ => string.Empty;
 
     // "=5057" on a Bags card.
     public static string ItemLabel(string part) =>

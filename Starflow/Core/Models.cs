@@ -91,6 +91,8 @@ public static class CardType
     public const string PluginSet = "plugin-set";
     public const string Glamour = "glamour";
     public const string GlamourRevert = "glamour-revert";
+    public const string GlamourItem = "glamour-item";
+    public const string GlamourShow = "glamour-show";
     public const string PenumbraMod = "penumbra-mod";
     public const string PenumbraCollection = "penumbra-collection";
     public const string PenumbraReset = "penumbra-reset";
@@ -126,6 +128,11 @@ public static class CardType
     public const string MountUse = "mount-use";
     public const string AccessoryUse = "accessory-use";
     public const string Title = "title";
+    public const string MoodleMade = "moodle-made";
+    public const string MoodleMoment = "moodle-moment";
+    public const string PlateLine = "plate-line";
+    public const string PlateMark = "plate-mark";
+    public const string PlatePart = "plate-part";
     public const string PlayerAction = "player-action";
     public const string Bags = "bags";
     public const string Gear = "gear";

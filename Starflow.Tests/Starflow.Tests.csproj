@@ -67,6 +67,9 @@
     <Compile Include="..\Starflow\Core\BardSpots.cs" Link="Source\BardSpots.cs" />
     <Compile Include="..\Starflow\Core\Leftovers.cs" Link="Source\Leftovers.cs" />
     <Compile Include="..\Starflow\Core\Tracks.cs" Link="Source\Tracks.cs" />
+    <Compile Include="..\Starflow\Core\Outfit.cs" Link="Source\Outfit.cs" />
+    <Compile Include="..\Starflow\Core\MadeMoodles.cs" Link="Source\MadeMoodles.cs" />
+    <Compile Include="..\Starflow\Core\PlateCards.cs" Link="Source\PlateCards.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

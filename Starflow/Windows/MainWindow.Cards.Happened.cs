@@ -39,6 +39,15 @@ public sealed partial class MainWindow
                 ImGui.TextWrapped("FC members show right away if the game's login notice is on. Friends show when your friend list refreshes, such as when you open it.");
                 ImGui.TextDisabled("Token {friend} holds who it was.");
                 return true;
+            case CardType.MoodleMoment:
+                Choice(cfg, "When", MoodleChanges.Keys, MoodleChanges.Names, v => card.Option = v, card.Option);
+                EditList(cfg, card, new ListSpec("Moodles", Bridges.AllMoodles().DistinctBy(m => m.Title).Select(m => new ListItem(m.Title, m.Title, m.Folder)).ToList(), "Search your Moodles")
+                {
+                    Exact = true, Typed = "part of a title | /regex/", Blank = "Nothing picked, so any Moodle counts.", Empty = "Nothing to pick. Is Moodles on?",
+                });
+                StaysTrue(cfg, card);
+                MoodlesNote();
+                return true;
             case CardType.PartyChange:
                 Choice(cfg, "When", HappenedCards.PartyKeys, HappenedCards.PartyNames, v => card.Option = v, card.Option);
                 StaysTrue(cfg, card);

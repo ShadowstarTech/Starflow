@@ -170,7 +170,7 @@ public class AddListTests
     public void SearchRanksLabelMatchesFirst()
     {
         Assert.Equal(Catalog.For(Section.Do).Count, Catalog.Search(Section.Do, "  ").Count);
-        Assert.Equal(CardType.Glamour, Catalog.Search(Section.Do, "glam")[0].Type);
+        Assert.Equal(CardType.GlamourItem, Catalog.Search(Section.Do, "glam")[0].Type);
         var party = Catalog.Search(Section.When, "party").Select(d => d.Type).ToList();
         Assert.Contains(CardType.Group, party);
         Assert.Contains(CardType.PartyDown, party);

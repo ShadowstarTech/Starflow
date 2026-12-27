@@ -34,6 +34,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IGameInteropProvider Interop { get; private set; } = null!;
     [PluginService] internal static IUnlockState Unlocks { get; private set; } = null!;
     [PluginService] internal static INamePlateGui NamePlates { get; private set; } = null!;
+    [PluginService] internal static ITextureProvider Textures { get; private set; } = null!;
     [PluginService] internal static IDtrBar DtrBar { get; private set; } = null!;
 
     public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
@@ -72,6 +73,8 @@ public sealed class Plugin : IDalamudPlugin
         Eval.ZoneName = GameData.ZoneName;
         Eval.DutyName = GameData.DutyName;
         Eval.ItemName = GameData.ItemName;
+        Eval.GlassesName = GameData.GlassesName;
+        Eval.DyeName = GameData.DyeName;
         FlowSwitch.FlowById = id => Configuration.Flows.Find(f => f.Id == id);
         SavedLists.NameById = id => Configuration.Lists.Find(l => l.Id == id)?.Name ?? string.Empty;
 
@@ -132,6 +135,7 @@ public sealed class Plugin : IDalamudPlugin
                 Engine.Reset(!Framework.IsFrameworkUnloading && ClientState.IsLoggedIn && ObjectTable.LocalPlayer is not null);
                 BardMute.Stop();
                 OwnNameplate.Set(null);
+                Plates.Clear();
             }).Wait(TimeSpan.FromSeconds(2));
         }
         catch (Exception ex) { Log.Warning(ex, "Could not put settings back on unload"); }
@@ -147,6 +151,7 @@ public sealed class Plugin : IDalamudPlugin
         Speech.Stop();
         SoundFiles.Close();
         OwnNameplate.Stop();
+        Bridges.StopMoodles();
         Bridges.Events.Dispose();
         InfoBar.Close();
         PluginInterface.UiBuilder.Draw -= DrawWindows;
@@ -362,6 +367,8 @@ public sealed class Plugin : IDalamudPlugin
         Engine.Reset();
         OwnedThing.Drop();
         OwnNameplate.Set(null);
+        Plates.Clear();
+        Bridges.RestMoodles();
         Configuration.Saver.Flush(SaveKeeper.Now);
         leaving = Engine.Clock;
         remembered = null;
