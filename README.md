@@ -184,15 +184,15 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 <summary><b>Every Condition, Reaction and Action</b></summary>
 <br>
 
-**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, resets and events (daily, weekly, ocean fishing, GATEs, the Cactpot drawing, the housing lottery, and more), weather now or coming up, bag space, items, gil, gear durability and spiritbond, another flow, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing (with or without an effect, or targeting someone you name), a chance in percent, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
+**Conditions:** state (such as GPose, mounted, or at character select), duty, place, zone, region, housing address, party size (with or without chocobo and pet), job, role, level, character, world, home or visiting, data center, schedule, clock range, weekday, how often the other cards came true, one thing after another, resets and events (daily, weekly, ocean fishing, GATEs, the Cactpot drawing, the housing lottery, and more), weather now or coming up, bag space, items, gil, gear durability and spiritbond, another flow, mount, nearby count (how many, in how tight a space) or name, a nearby player and what they are doing (with or without an effect, or targeting someone you name), a chance in percent, a spot you saved, a named area, something near you, a fishing hole, your minion, online status, target, a saved value, a Moodle you have on.
 
-**Just happened:** a tell, tells you missed, an invite or request, a friend logging in or out, party changes, arriving in a zone or world or logging in, commendations, and the queue popping or a duty starting, completing, or wiping. While you're Busy the game turns tells away, so those can't be counted.
+**Just happened:** a tell, tells you missed, an invite or request, a friend logging in or out, party changes, arriving in a zone or world or logging in, commendations, a pair request in a sync plugin, your look or a Moodle changing, a message on screen, and the queue popping or a duty starting, completing, or wiping. While you're Busy the game turns tells away, so those can't be counted.
 
-**Other plugins:** a plugin that is on, off, installed, not installed, or out of date; what a plugin answers when asked (busy, enabled, a count, a name); a value in its saved settings; an event it announced.
+**Other plugins:** a plugin that is on, off, installed, not installed, or out of date; what a plugin answers when asked (busy, enabled, a count, a name); a value in its saved settings; an event it announced, piece by piece; what it writes in the server info bar or prints in chat; its window being open; any of these changing.
 
 **Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, also ones about to run out, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
 
-**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, the comment, duty, and choices on your Party Finder form (you still post it yourself), gear set, HUD layout, another flow or folder, plugin collections, one plugin on or off, Glamourer designs, Penumbra mods with their options, Penumbra collection, Moodles and presets, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
+**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, the comment, duty, and choices on your Party Finder form (you still post it yourself), gear set, HUD layout, another flow or folder, plugin collections, one plugin on or off, Glamourer designs, one glamour item or its dyes, showing or hiding your hat and weapon, Penumbra mods with their options, Penumbra collection, Moodles and presets, a temporary Moodle you design on the card, a line, color, or icon on nameplates (only on your screen), answering a pair request, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
 
 Do and After cards can run all of them, or one picked at random. One card can also hold several texts, commands, emotes, sounds, titles, designs, or Moodles, and use one each time.
 
@@ -208,7 +208,7 @@ Commands, notices, comments, and webhooks fill tokens such as `{zone} {job} {wor
 
 Each card has a small on/off box. Untick it to keep the card but skip it: it shows greyed out and struck through, and the flow runs as if it were not there. Right-click a card to switch it too. A card can also take a short description; the card shows that in place of its label, and hovering shows both.
 
-**Other plugins:** the **Plugins** button (or `/fl plugins`) lists every installed plugin with the functions, events, commands, and saved settings it offers, and adds any of them to the open flow. Each plugin decides what it shares. Saved settings are read only. A setting can be changed when the plugin shares a function for it or has a slash command. When a plugin also shares a way to read the value, Revert puts the old one back.
+**Other plugins:** the **Plugins** button (or `/fl plugins`) lists every installed plugin with the functions, events, commands, and saved settings it offers, and adds any of them to the open flow. **Watch** shows what plugins announce as it happens and turns it into a card, and **Find a Setting** tells you which setting you just changed. Each plugin decides what it shares. Saved settings are read only. A setting can be changed when the plugin shares a function for it or has a slash command. When a plugin also shares a way to read the value, Revert puts the old one back.
 
 Collections use `/xlenablecollection` and `/xldisablecollection`. Dalamud may refuse to toggle a plugin that sits in more than one collection.
 
@@ -222,6 +222,8 @@ Starflow is meant for reacting to what goes on around you, not for playing. Flow
 
 > [!WARNING]
 > **Chat cards let other people trigger your flows.** Anyone who can post in the channels you pick can set off whatever that flow does: emotes, speech, looks, travel. Name the senders, keep the channels narrow, and prefer Prompt mode.
+
+**Pair requests.** Accepting one in a sync plugin loads that person's mods on your PC, and they see yours. The card starts with friends only, and it is off until you allow it in Settings. Sync plugins don't share their requests, so Starflow reaches into them for this, and an update of theirs can break it.
 
 The game settings list sticks to options a person would set. Game bookkeeping, such as session and login records, is left out.
 
@@ -275,7 +277,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 85 files
+│   └── … 94 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -288,7 +290,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 32 files
+│   └── … 37 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -346,9 +348,9 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
+| `Unreleased` | — | Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on | 16 |
 | `0.0.4.6` | 2026-12-25 | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
 | `0.0.4.5` | 2026-12-24 | New Do card, Party Finder Text: fills in the comment on your recruitment form, and the objective, languages, and other choices if you want them. You still open the form and post it yourself | 9 |
-| `0.0.4.4` | 2026-12-24 | The pick list is on the last cards that had a plain text box: Duty, Emote, Role, Target, Nearby Player, Nearby Name, Character, and every card that asks who, such as Tell, Chat, Invited or Asked, Friend Online, Health Change, and Answer or Refuse | 6 |
 <!-- AUTO:CHANGELOG:END -->
 
 <sub>Full history in [CHANGELOG.md](CHANGELOG.md).</sub>

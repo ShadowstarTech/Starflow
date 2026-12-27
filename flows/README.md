@@ -49,6 +49,8 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Plugins Finished](plugins-finished.txt) | Tells you when plugins that were working for you are done, such as a long crafting list. |  | Shadowstar |
 | [Raid Night Reminder](raid-night-reminder.txt) | A banner half an hour before raid time on the days you pick. Set your own days and hours on the card. |  | Shadowstar |
 | [Ready Check Alarm](ready-check-alarm.txt) | Makes a ready check hard to miss: a sound, a banner, and a flashing taskbar. |  | Shadowstar |
+| [Someone Really Wants You](someone-really-wants-you.txt) | Three tells within a minute while the game is behind another window: a louder sound and a flashing taskbar. |  | Shadowstar |
+| [Someone Wants to Pair](someone-wants-to-pair.txt) | A sound and a pop-up when someone asks to pair in Lightless Sync or PlayerSync. Allow pair requests in Settings first. |  | Shadowstar |
 | [Still Busy Reminder](still-busy-reminder.txt) | Reminds you after 15 minutes that you're still set to Busy, because the game turns tells away while you are. |  | Shadowstar |
 | [Take a Break](take-a-break.txt) | A small reminder after two hours of play. |  | Shadowstar |
 | [Tell While in Another Window](tell-while-in-another-window.txt) | Flashes the taskbar and plays a sound when a tell comes in and the game is behind another window. |  | Shadowstar |
@@ -83,8 +85,11 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 |:--|:--|:--|:--|
 | [A Different Party Finder Line Each Time](a-different-party-finder-line-each-time.txt) | Picks one of three comments when you open Party Finder. Put your own lines on the card first. |  | Shadowstar |
 | [A Friend Is Nearby](a-friend-is-nearby.txt) | A small message when a friend is close to you, at most once every ten minutes. |  | Shadowstar |
+| [Accept Pair Requests from Friends](accept-pair-requests-from-friends.txt) | Says yes when someone on your friend list asks to pair in Lightless Sync or PlayerSync. Allow pair requests in Settings first. |  | Shadowstar |
 | [Answer Emotes at Random](answer-emotes-at-random.txt) | When someone uses an emote on you, answers with a wave, a bow, or a cheer. At most once a minute. |  | Shadowstar |
 | [Decline Party Invites While Role-Playing](decline-party-invites-while-role-playing.txt) | Turns down party invites while your status is Role-Playing. |  | Shadowstar |
+| [Highlight Who Targets You](highlight-who-targets-you.txt) | Colors the nameplate of whoever has had you targeted for a moment. Only you see it. |  | Shadowstar |
+| [Highlight Whoever Sent You a Tell](highlight-whoever-sent-you-a-tell.txt) | Colors the nameplate of whoever just sent you a tell for a minute, so you can find them. Only you see it. |  | Shadowstar |
 | [Notice Who Targets You](notice-who-targets-you.txt) | Shows who has had you targeted for a few seconds, and gives them a random greeting. |  | Shadowstar |
 | [Party Finder Text Keeper](party-finder-text-keeper.txt) | Remembers the comment on your Party Finder listing for all your characters, so it isn't lost. Pair it with Party Finder Text Refill to have it filled in next time. |  | Shadowstar |
 | [Party Finder Text Refill](party-finder-text-refill.txt) | Fills in your last Party Finder comment when you open Party Finder. Needs Party Finder Text Keeper on too, which remembers it. |  | Shadowstar |
@@ -100,6 +105,8 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Fewer Effects in Big Groups](fewer-effects-in-big-groups.txt) | Limits other people's battle effects in full parties and alliances, and puts yours back after. |  | Shadowstar |
 | [HUD Layout for Duties](hud-layout-for-duties.txt) | Uses your HUD Layout 2 inside duties and puts your own back after. Set up layout 2 in the game first. |  | Shadowstar |
 | [Raid Night Folder](raid-night-folder.txt) | Switches a folder of flows on for raid time and back off after. Set your own days and hours on the card. |  | Shadowstar |
+| [Repair After a Duty](repair-after-a-duty.txt) | When you're back in town within ten minutes of finishing a duty and your gear is at 50 percent or less, tells you. |  | Shadowstar |
+| [Rough Night Reminder](rough-night-reminder.txt) | When someone goes down for the third time in ten minutes of a duty, a small reminder to take a breath. |  | Shadowstar |
 
 ### Sound and Display
 
@@ -125,8 +132,10 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
 | [Battery Moodle Keeper](battery-moodle-keeper.txt) | Remembers which Moodle of a set you had on, and puts it back after a login, zone change, or world visit. | Moodles | Shadowstar |
+| [Drenched in the Rain](drenched-in-the-rain.txt) | After a minute outside in the rain, gives you a Moodle that says so. It comes off once you're dry. | Moodles | Shadowstar |
 | [Fishing Gear at a Fishing Hole](fishing-gear-at-a-fishing-hole.txt) | Asks to change into your fishing set when you walk up to a fishing hole, and puts your own set back when you leave. |  | Shadowstar |
 | [Night Outfit](night-outfit.txt) | Puts on a design from 18:00 to 06:00 Eorzea time. | Glamourer | Shadowstar |
+| [No Hat in Town](no-hat-in-town.txt) | Hides your headgear in towns and shows it again when you leave. | Glamourer | Shadowstar |
 | [Outfit for a Job](outfit-for-a-job.txt) | Puts on a design while you're on one job. Starts with White Mage; change the job to yours. | Glamourer | Shadowstar |
 | [Rainy Day Outfit](rainy-day-outfit.txt) | Puts on a design when it rains, and your own look back when it clears. | Glamourer | Shadowstar |
 | [Random Minion in Each Zone](random-minion-in-each-zone.txt) | Brings out a different minion of yours each time you arrive somewhere. |  | Shadowstar |

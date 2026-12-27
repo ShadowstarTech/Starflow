@@ -13,6 +13,8 @@ internal static partial class Bridges
     private static readonly ConcurrentDictionary<string, IpcShape> shapes = new(StringComparer.Ordinal);
     private static readonly HashSet<string> shapesRead = new(StringComparer.OrdinalIgnoreCase);
     private static volatile bool readingShapes;
+    // The plugin list this was last done for. Many events can ask in a row.
+    private static IReadOnlyList<PluginInfo>? shapesFor;
 
     public static bool ReadingShapes => readingShapes;
 
@@ -29,8 +31,11 @@ internal static partial class Bridges
     public static void ReadShapes(PluginInfo? also = null)
     {
         if (readingShapes) return;
+        var plugins = Plugins();
+        if (also is null && ReferenceEquals(plugins, shapesFor)) return;
+        shapesFor = plugins;
         var todo = new List<(string Name, string Version)>();
-        foreach (var plugin in Plugins())
+        foreach (var plugin in plugins)
             if ((plugin.Loaded || plugin == also) && shapesRead.Add($"{plugin.InternalName}|{plugin.Version}")) todo.Add((plugin.InternalName, plugin.Version));
         if (todo.Count == 0 || Plugin.PluginInterface.ConfigFile.Directory?.Parent is not { } root) return;
         readingShapes = true;

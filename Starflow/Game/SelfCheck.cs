@@ -69,6 +69,13 @@ internal static class SelfCheck
             new("Plugin List", Bridges.Plugins().Count > 0, $"{Bridges.Plugins().Count(p => p.Loaded)} on, {Bridges.Plugins().Count} installed."),
             new("Plugin Functions", Bridges.Shared.All().Count > 0 ? true : false, Bridges.Shared.All().Count > 0 ? $"{Bridges.Shared.All().Count} shared by other plugins." : "Could not read what plugins share, likely after a Dalamud update."),
         };
+        var events = Bridges.Shared.All().Where(e => e.Kind == IpcKind.Event).ToList();
+        list.Add(new("Plugin Events", events.Exists(e => e.Listenable) ? true : null, Bridges.ReadingShapes ? "Still reading what plugins send. Check again in a few seconds."
+            : $"{events.Count(e => e.Listenable)} can be heard, {events.Count(e => !e.Listenable)} can't."));
+        var bar = Bridges.InfoBarNow();
+        list.Add(new("Info Bar and Plugin Windows", bar.Count > 0 || PluginWindows.Open().Count > 0 ? true : null, $"{bar.Count} entries showing, {PluginWindows.Open().Count} plugin windows open."));
+        list.Add(new("Pair Requests", !cfg.SyncLinks ? null : !Array.Exists(Bridges.SyncLinks, l => l.Broken is not null),
+            !cfg.SyncLinks ? "Off in Settings." : string.Join(". ", Bridges.SyncLinks.Select(l => $"{l.Label}: {Bridges.SyncState(l)}"))));
         foreach (var name in Works)
         {
             var found = Bridges.FindPlugin(name);

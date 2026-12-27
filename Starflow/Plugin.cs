@@ -300,10 +300,10 @@ public sealed class Plugin : IDalamudPlugin
             var all = now.Item2 || now.Trying;
             var used = Configuration.Flows.Where(f => all || Engine.IsOn(f) || Engine.IsActive(f.Id)).ToList();
             following = all ? Tracks.All : Following.For(used);
-            // An event nobody has said the shape of yet can't be heard. It is looked for again while a flow waits for it.
             World.Follows = following;
             ScreenWatch.Listen(ScreenWatch.Wanted);
             Bridges.HearLooks((following & Tracks.Looks) != 0);
+            // An event nobody has said the shape of yet can't be heard. It is looked for again while a flow waits for it.
             if (!Bridges.SyncEvents(used)) nextEars = Engine.Clock + TimeSpan.FromSeconds(30);
         }
         World.Follows = following;

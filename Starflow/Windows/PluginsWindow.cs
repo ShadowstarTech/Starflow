@@ -39,6 +39,7 @@ public sealed partial class PluginsWindow : Window
     {
         asked.Clear();
         Bridges.StopWatching();
+        Bridges.Watched.Clear();
         finder.Reset();
     }
 

@@ -63,6 +63,7 @@ public sealed class HelpWindow : Window
             Para("{who} is the player who set off the flow: who went down, targeted you, sent the tell, or used the emote. It stays the same until the flow starts again. To act on them, add a Player Action and pick Whoever Set Off This Flow. To keep the name for other flows, put {who} in a Set Value card.");
             Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
             Para("Pick One at Random, on a card: give one card several texts, commands, emotes, sounds, titles, designs, or Moodles, and it uses one of them each time. With three or more, it won't use the same one twice in a row.");
+            Para("How Many Times, a When card, counts how often the other cards came true, such as 3 times in 10 minutes, then starts the flow and counts again. In Order wants the cards above it first and the ones below after, within the time you set. Something that is already true when you switch the flow on doesn't count.");
             Para("Chance, a When card, is true some of the time. It rolls once each time the other cards come true. A Wait can take a random length between two times.");
             Para("Hold to Start: When must stay true this long before Do runs. Hold to Stop: When must stay false this long before the flow stops, so a short change does nothing. Cooldown leaves time between one start and the next.");
             Para("A Wait card only delays the next card. When and Until are checked the whole time. If the flow stops during a Wait in Do, the rest of Do is dropped. If When comes true again during a Wait in After, the rest of After is dropped and nothing is put back.");
@@ -119,6 +120,8 @@ public sealed class HelpWindow : Window
             Para("People run past, so give these flows a little Hold to Start and Hold to Stop. Ignore Passersby on the card sets both.");
             Para("Player Action does something to one player: your target, whoever targeted you, whoever emoted at you, whoever sent you a tell, or the nearest one. Tells, invites, friend requests, meld requests, and the blacklist ask you first each time.");
             Para("The game has one volume for all bard music. A flow can turn it down when the closest bard is far away, or while one player is playing.");
+            Para("Nameplate Line puts your own text above your name, Highlight a Player gives someone a color, icon, or note, and Nameplate Parts hides your title or tag. Only you see these.");
+            Para("Glamour Item puts on one item, or only its dyes, in one place. Show or Hide Gear does your hat, visor, weapon, and ears. Both work through Glamourer and go back when the flow stops.");
             Para("Mute a Bard silences one player's music and leaves the rest. It is still being tried out, so it is off until you allow it in Settings. Bards who stand on the same spot can't be told apart.");
             Para("Bags: free slots, how many you have of an item, or gil. Gear: your most worn piece, or pieces ready for materia. Weather can also be coming up, within the minutes you pick.");
             Para("Resets and Events: the daily and weekly resets, levequest allowances, ocean fishing, GATEs, the Fashion Report, the Jumbo Cactpot drawing, and the housing lottery, some minutes before or once they start.");
@@ -140,6 +143,9 @@ public sealed class HelpWindow : Window
             Bullet("Just Arrived", "You logged in, changed zone, or travelled to another world.");
             Bullet("Commendation", "You received player commendations.");
             Bullet("Duty Moment", "The queue popped, or a duty started, completed, or wiped.");
+            Bullet("On-Screen Message", "The game showed a message on screen, such as a quest update or red error text.");
+            Bullet("Look Change", "A design went on, you went back to your own look, or your gear set changed.");
+            Bullet("Pair Request", "Someone asked to pair in Lightless Sync or PlayerSync.");
             ImGui.Separator();
             Bullet("Toast", "A short message over the game, or a pop-up in the corner.");
             Bullet("Banner", "Big text across the screen for a few seconds. Settings can let it show in GPose and cutscenes too.");
@@ -163,6 +169,8 @@ public sealed class HelpWindow : Window
             Para("Moodles, through the Moodles plugin:");
             Bullet("Moodle", "Do: put one on, take one off, use a preset, or clear them. Taking off the others in its folder keeps one of a set on.");
             Bullet("Moodle On", "When: a Moodle you have on.");
+            Bullet("Temporary Moodle", "Do: design one on the card, with an icon, title, and description. Text such as {zone} stays up to date. It comes off when the flow stops, and yours stay as they are.");
+            Bullet("Moodle Change", "When: one went on, came off, is running out, or its stacks changed.");
             Bullet("Moodles Savestate", "Do: pick a set, such as battery levels. While the flow is on, Starflow remembers which one you have, and puts it back after a login, zone change, or world visit.");
             ImGui.EndTabItem();
         }
@@ -182,14 +190,22 @@ public sealed class HelpWindow : Window
             Bullet("Plugin State", "The plugin is on, off, installed, not installed, out of date, or a testing or dev version.");
             Bullet("Plugin Status", "What a plugin answers when asked: busy, enabled, a count, a name. Works with functions the plugin shares.");
             Bullet("Plugin Setting", "A setting in the plugin's saved settings. It follows the last save, so a change can show a little late.");
-            Bullet("Plugin Event", "A plugin announced something in the last few seconds.");
+            Bullet("Plugin Event", "A plugin announced something in the last few seconds. Each piece of it can be checked on its own, and {event} holds what it said for your Do cards.");
+            Bullet("Info Bar Text", "What a plugin writes in the server info bar. Many show their status only there.");
+            Bullet("Plugin Window", "A plugin's window is open.");
+            Bullet("When It Changes", "On Plugin Status, Plugin Setting, and Info Bar Text: true for a few seconds after the answer is a new one, whatever it is.");
             Bullet("Plugin Function", "Do: set or start something in a plugin through a function it shares. When the plugin also shares a way to read the value, the old one is put back on stop.");
             Bullet("Plugin Control", "Do: YesAlready and Pandora's Box switches, or open a plugin's window.");
             Bullet("Command", "Do: any slash command. This is the way in for a plugin that shares no functions.");
             ImGui.Separator();
             Para("Compare with on, off, >=4, 1-4, =exact, !=this, a word, or /regex/. Blank means on.");
             Para("A plugin that is off or doesn't answer counts as no match, with or without Not. Use Plugin State to react to a plugin being off.");
-            Para("Each plugin decides what it shares. Starflow does not write other plugins' settings files or reach into their private code.");
+            ImGui.Separator();
+            Bullet("Watch", "A tab in the Plugins window. Press Watch, use the other plugin, and see what it announces. + When turns a line into a card.");
+            Bullet("Find a Setting", "Also in the Plugins window. Press Start, change something in the other plugin, press Stop, and Starflow lists the settings that were saved differently.");
+            Bullet("Nothing There?", "A plugin only shares things while it is on, and many share nothing. For those, try their commands, saved settings, info bar text, chat lines, or windows.");
+            Para("Each plugin decides what it shares. Starflow does not write other plugins' settings files. To learn what an event sends, it reads the plugin's own file on your PC.");
+            Bullet("Pair Requests", "Lightless Sync and PlayerSync don't share theirs, so the Pair Request cards reach into the plugin itself. That is off until you allow it in Settings, and a link that no longer fits switches itself off.");
             ImGui.EndTabItem();
         }
         if (Tab("Controlling Other Plugins", "controlling"))

@@ -4,6 +4,23 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on
+- Lighter on your PC: Starflow only checks what your flows that are on use, and stops checking when all of them are off. Lists of plugins are read when you open them or press Refresh Plugin List, not on a timer. /fl check shows how long one check takes
+- Plugins window, Watch: press Watch and see what plugins announce as it happens, along with the info bar, plugin chat lines, on-screen messages, and plugin windows. + When makes a card from any line
+- Plugins window, Find a Setting: press Start, change something in another plugin, press Stop, and see which setting it was
+- Many more plugin events can be used, with plain names for popular ones. Give an event a name of your own, and ask for each piece of what it says
+- {event} and {event1} to {event5} hold what was said, for use in Do cards
+- A plugin that is off shows what it shared the last time it ran, and one that shares nothing says why
+- New Do cards, Glamour Item and Show or Hide Gear: one item or only its dyes in one place, your hat, visor, weapon, and ears. What you had comes back when the flow stops
+- New Do card, Temporary Moodle: design a Moodle on the card, with live text such as {zone}. It comes off when the flow stops, and yours stay as they are
+- New Do cards for nameplates, on your own screen only: Nameplate Line, Highlight a Player, and Nameplate Parts
+- New When cards: Moodle Change, Look Change, On-Screen Message, Info Bar Text, Plugin Window, and Pair Request
+- Plugin Status, Plugin Setting, and Info Bar Text have When It Changes: true for a few seconds after the answer is a new one
+- Chat Message can listen to what plugins print
+- How Many Times: the other cards came true, say, 3 times in 10 minutes. In Order: the cards above it, then the ones below, within 30 seconds
+- Answer a Pair Request: accept or dismiss pair requests in Lightless Sync and PlayerSync, from friends, people you pick, or anyone. Off until you allow it in Settings, as an update of theirs can break it
+- Nine more shared flows: Highlight Whoever Sent You a Tell, Highlight Who Targets You, No Hat in Town, Drenched in the Rain, Rough Night Reminder, Repair After a Duty, Someone Really Wants You, Someone Wants to Pair, and Accept Pair Requests from Friends
+
 ## [0.0.4.6] - 2026-12-25
 
 - Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing
