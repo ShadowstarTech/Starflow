@@ -64,6 +64,11 @@ public sealed class HelpWindow : Window
             Para("Random Pick: click All of These next to Do to run one of its cards at random each time instead. A card can also join a pick by itself and come up more or less often.");
             Para("Pick One at Random, on a card: give one card several texts, commands, emotes, sounds, titles, designs, or Moodles, and it uses one of them each time. With three or more, it won't use the same one twice in a row.");
             Para("How Many Times, a When card, counts how often the other cards came true, such as 3 times in 10 minutes, then starts the flow and counts again. In Order wants the cards above it first and the ones below after, within the time you set. Something that is already true when you switch the flow on doesn't count.");
+            Para("Or, a When and Until card, splits the list: the cards above it, or the ones below. Every So Often comes true for a moment again and again while the other cards are true, such as every hour.");
+            Para("Wait Until, a Do and After card, holds the cards after it until something is true, such as Not In Combat. When its time runs out it goes on, or skips the rest if you pick that.");
+            Para("Dailies and Retainers, a When card, reads the counters the game keeps. The game only sends your retainers' times when you open a summoning bell, so Starflow remembers them for each character.");
+            Para("Write in Journal keeps dated lines on pages of your own, under Activity, Journal. They are on this PC only, and Publish and Share leave them out.");
+            Para("Add text after a bar for when there is nothing to fill in, such as {target|nobody}.");
             Para("Chance, a When card, is true some of the time. It rolls once each time the other cards come true. A Wait can take a random length between two times.");
             Para("Hold to Start: When must stay true this long before Do runs. Hold to Stop: When must stay false this long before the flow stops, so a short change does nothing. Cooldown leaves time between one start and the next.");
             Para("A Wait card only delays the next card. When and Until are checked the whole time. If the flow stops during a Wait in Do, the rest of Do is dropped. If When comes true again during a Wait in After, the rest of After is dropped and nothing is put back.");

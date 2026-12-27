@@ -644,7 +644,7 @@ internal sealed class Engine
             }
             if (card.Type == CardType.Wait)
             {
-                at += Math.Max(0, card.WaitMs);
+                at += Timing.After(card);
                 yield return $"{Stamp(at)}  {key}  wait {Timing.SayWait(card)}{(Timing.Varies(card) ? ", so the rest can be later" : string.Empty)}";
                 continue;
             }
@@ -656,7 +656,7 @@ internal sealed class Engine
             }
 
             var times = Math.Clamp(card.Repeat <= 0 ? 1 : card.Repeat, 1, 30);
-            var gap = Math.Max(0, card.WaitMs);
+            var gap = Timing.After(card);
             (world.About, world.Said) = (AboutOf(flow), SaidOf(flow));
             var text = RandomPick.On(card) ? "one of: " + string.Join(" / ", RandomPick.Each(card).Select(Say)) : Say(card);
             (world.About, world.Said) = (string.Empty, []);
@@ -773,7 +773,7 @@ internal sealed class Engine
             }
 
             var times = Math.Clamp(listed.Repeat <= 0 ? 1 : listed.Repeat, 1, 30);
-            var gap = Math.Max(0, listed.WaitMs);
+            var gap = Timing.After(listed);
             for (var i = 0; i < times; i++)
             {
                 // A repeated command picks again each time.

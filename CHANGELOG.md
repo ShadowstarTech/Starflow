@@ -19,7 +19,15 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 - Chat Message can listen to what plugins print
 - How Many Times: the other cards came true, say, 3 times in 10 minutes. In Order: the cards above it, then the ones below, within 30 seconds
 - Answer a Pair Request: accept or dismiss pair requests in Lightless Sync and PlayerSync, from friends, people you pick, or anyone. Off until you allow it in Settings, as an update of theirs can break it
-- Nine more shared flows: Highlight Whoever Sent You a Tell, Highlight Who Targets You, No Hat in Town, Drenched in the Rain, Rough Night Reminder, Repair After a Duty, Someone Really Wants You, Someone Wants to Pair, and Accept Pair Requests from Friends
+- Or, a When and Until card: the cards above it, or the ones below. Every So Often, a timer card: true for a moment every hour, or as often as you like
+- Wait Until, a Do and After card: holds the rest until something is true, such as being out of combat, and gives up after a time you set
+- New When card, Dailies and Retainers: retainers back from a venture, roulettes, allied society quests, custom deliveries, weekly tomestones, Wondrous Tails, treasure maps, leves, company seals, and MGP
+- New When cards, Got an Item and Level Up. {event1} and {event2} say what it was, and how many or which level
+- New Do cards, Write in Journal and Copy Text. The journal is a tab in Activity with pages, search, and copy, and stays on your PC
+- Volume settings can fade over up to 30 seconds, and fade back when the flow stops
+- {target|nobody}: text after a bar is used when there is nothing to fill in. New: {retainers}, {leves}, {allied}, {deliveries}, {tomes}, and {mgp}
+- The search box over your flows also looks at what is on their cards, and a card tells you when another flow changes the same thing
+- Twenty more shared flows, such as Retainers Are Back, Stretch Break, Duty Diary, Highlight Whoever Sent You a Tell, No Hat in Town, Drenched in the Rain, and Accept Pair Requests from Friends
 
 ## [0.0.4.6] - 2026-12-25
 

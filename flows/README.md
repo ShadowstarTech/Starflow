@@ -29,6 +29,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [A Crowd Is Forming](a-crowd-is-forming.txt) | Tells you when ten or more people are packed close together near you, such as at a venue or a hunt. |  | Shadowstar |
 | [Another World Banner](another-world-banner.txt) | Shows the world's name when you travel to another one. |  | Shadowstar |
 | [Bags Almost Full](bags-almost-full.txt) | A pop-up when five or fewer bag slots are free. |  | Shadowstar |
+| [Before the Weekly Reset](before-the-weekly-reset.txt) | When you log in on a Monday, says how many custom deliveries and tomestones you have left this week. |  | Shadowstar |
 | [Commendation Total](commendation-total.txt) | Shows the commendations you just received and your new total. |  | Shadowstar |
 | [Daily Reset Coming Up](daily-reset-coming-up.txt) | A pop-up half an hour before the daily reset, for the roulettes you still want to run. |  | Shadowstar |
 | [Duty Pop Alarm](duty-pop-alarm.txt) | A sound, a banner, and a flashing taskbar when your queue pops. |  | Shadowstar |
@@ -40,6 +41,8 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Hunt Called](hunt-called.txt) | A sound and a pop-up when chat mentions an S rank or a hunt train. |  | Shadowstar |
 | [Invites While in Another Window](invites-while-in-another-window.txt) | Flashes the taskbar when someone invites or asks you while the game is behind another window. |  | Shadowstar |
 | [Jumbo Cactpot Is Drawn Soon](jumbo-cactpot-is-drawn-soon.txt) | A pop-up an hour before the Jumbo Cactpot drawing for your home world. |  | Shadowstar |
+| [Level Up Banner](level-up-banner.txt) | A banner and a sound when one of your jobs reaches a new level. |  | Shadowstar |
+| [Leves Are Nearly Full](leves-are-nearly-full.txt) | When you log in with 95 or more leve allowances, reminds you to use some. They stop at 100. |  | Shadowstar |
 | [Low HP Warning](low-hp-warning.txt) | A sound and a red message when your HP drops under 30 percent outside of duties. |  | Shadowstar |
 | [Materia Is Ready](materia-is-ready.txt) | Tells you outside of duties when a piece of gear reaches full spiritbond. |  | Shadowstar |
 | [Missed Tells](missed-tells.txt) | When you come back from Away or another window, shows how many tells came in and who sent them. |  | Shadowstar |
@@ -49,12 +52,16 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Plugins Finished](plugins-finished.txt) | Tells you when plugins that were working for you are done, such as a long crafting list. |  | Shadowstar |
 | [Raid Night Reminder](raid-night-reminder.txt) | A banner half an hour before raid time on the days you pick. Set your own days and hours on the card. |  | Shadowstar |
 | [Ready Check Alarm](ready-check-alarm.txt) | Makes a ready check hard to miss: a sound, a banner, and a flashing taskbar. |  | Shadowstar |
+| [Retainers Are Back](retainers-are-back.txt) | When a retainer is back from a venture and you're in town, tells you how many. Open a summoning bell once, so Starflow learns the times. |  | Shadowstar |
 | [Someone Really Wants You](someone-really-wants-you.txt) | Three tells within a minute while the game is behind another window: a louder sound and a flashing taskbar. |  | Shadowstar |
 | [Someone Wants to Pair](someone-wants-to-pair.txt) | A sound and a pop-up when someone asks to pair in Lightless Sync or PlayerSync. Allow pair requests in Settings first. |  | Shadowstar |
 | [Still Busy Reminder](still-busy-reminder.txt) | Reminds you after 15 minutes that you're still set to Busy, because the game turns tells away while you are. |  | Shadowstar |
+| [Stretch Break](stretch-break.txt) | Every hour you play outside a duty, a small reminder to stand up and drink some water. |  | Shadowstar |
 | [Take a Break](take-a-break.txt) | A small reminder after two hours of play. |  | Shadowstar |
+| [Tell Me When I Get It](tell-me-when-i-get-it.txt) | A sound and a pop-up when an item you picked goes into your bags. Pick your own items first. |  | Shadowstar |
 | [Tell While in Another Window](tell-while-in-another-window.txt) | Flashes the taskbar and plays a sound when a tell comes in and the game is behind another window. |  | Shadowstar |
 | [The Party Is Full](the-party-is-full.txt) | Plays a sound when your party reaches eight people, so you can stop watching the list. |  | Shadowstar |
+| [Treasure Map Is Ready](treasure-map-is-ready.txt) | When you can gather another treasure map and you're not in a duty, tells you once. |  | Shadowstar |
 | [Water the Garden](water-the-garden.txt) | Reminds you about watering when you stand next to a garden bed, at most once an hour. |  | Shadowstar |
 | [Weekly Reset Coming Up](weekly-reset-coming-up.txt) | A banner two hours before the weekly reset, so nothing is left behind. |  | Shadowstar |
 | [Welcome Back](welcome-back.txt) | A banner with your name when you log in. |  | Shadowstar |
@@ -71,6 +78,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Busy in Duties](busy-in-duties.txt) | Sets you to Busy in any duty, and back when you leave. |  | Shadowstar |
 | [Busy in High-End Duties](busy-in-high-end-duties.txt) | Sets you to Busy in Savage, Ultimate, Extreme, and Unreal duties only. |  | Shadowstar |
 | [Busy While Crafting](busy-while-crafting.txt) | Sets you to Busy once you've been crafting for a few seconds, and back when you stop. |  | Shadowstar |
+| [Busy While Crafting or Gathering](busy-while-crafting-or-gathering.txt) | Sets you to Busy while you craft or gather, and back when you've been done for a while. |  | Shadowstar |
 | [Comment Follows the Zone](comment-follows-the-zone.txt) | Keeps your search comment on where you are. |  | Shadowstar |
 | [Comment Shows Your Job](comment-shows-your-job.txt) | Puts your job and level in your search comment when you come into town. |  | Shadowstar |
 | [Looking for Party in Town](looking-for-party-in-town.txt) | Shows Looking for Party while you're in town on a combat job without a party. |  | Shadowstar |
@@ -90,6 +98,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Decline Party Invites While Role-Playing](decline-party-invites-while-role-playing.txt) | Turns down party invites while your status is Role-Playing. |  | Shadowstar |
 | [Highlight Who Targets You](highlight-who-targets-you.txt) | Colors the nameplate of whoever has had you targeted for a moment. Only you see it. |  | Shadowstar |
 | [Highlight Whoever Sent You a Tell](highlight-whoever-sent-you-a-tell.txt) | Colors the nameplate of whoever just sent you a tell for a minute, so you can find them. Only you see it. |  | Shadowstar |
+| [Keep a Tell Journal](keep-a-tell-journal.txt) | Writes every tell you get into Starflow's Journal, with the time and who sent it. It stays on your PC. |  | Shadowstar |
 | [Notice Who Targets You](notice-who-targets-you.txt) | Shows who has had you targeted for a few seconds, and gives them a random greeting. |  | Shadowstar |
 | [Party Finder Text Keeper](party-finder-text-keeper.txt) | Remembers the comment on your Party Finder listing for all your characters, so it isn't lost. Pair it with Party Finder Text Refill to have it filled in next time. |  | Shadowstar |
 | [Party Finder Text Refill](party-finder-text-refill.txt) | Fills in your last Party Finder comment when you open Party Finder. Needs Party Finder Text Keeper on too, which remembers it. |  | Shadowstar |
@@ -102,6 +111,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | Flow | What it does | Needs | By |
 |:--|:--|:--|:--|
 | [Duty Clock](duty-clock.txt) | Remembers when you went in, and shows it when you come out. |  | Shadowstar |
+| [Duty Diary](duty-diary.txt) | Writes each duty you finish into Starflow's Journal, with the time and your job. It stays on your PC. |  | Shadowstar |
 | [Fewer Effects in Big Groups](fewer-effects-in-big-groups.txt) | Limits other people's battle effects in full parties and alliances, and puts yours back after. |  | Shadowstar |
 | [HUD Layout for Duties](hud-layout-for-duties.txt) | Uses your HUD Layout 2 inside duties and puts your own back after. Set up layout 2 in the game first. |  | Shadowstar |
 | [Raid Night Folder](raid-night-folder.txt) | Switches a folder of flows on for raid time and back off after. Set your own days and hours on the card. |  | Shadowstar |
@@ -117,6 +127,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Fewer Effects in Crowds](fewer-effects-in-crowds.txt) | Hides other players' battle effects when 30 or more people are near you. |  | Shadowstar |
 | [Hear the Bite](hear-the-bite.txt) | Turns the music down and sound effects up while you fish. |  | Shadowstar |
 | [HUD Layout While Performing](hud-layout-while-performing.txt) | Uses your HUD Layout 3 while you play music, then puts your own back. Set up layout 3 in the game first. |  | Shadowstar |
+| [Music Dips for a Tell](music-dips-for-a-tell.txt) | Fades the music down and plays a sound when you get a tell, then brings the music back up a few seconds later. |  | Shadowstar |
 | [Mute Far Bards](mute-far-bards.txt) | Turns bard music off when the only bards are far away, and back on when you walk up to one. |  | Shadowstar |
 | [Mute Music While Performing](mute-music-while-performing.txt) | Mutes the background music while you play an instrument. |  | Shadowstar |
 | [Quieter in the Background](quieter-in-the-background.txt) | Turns the game down while you're in another window. |  | Shadowstar |

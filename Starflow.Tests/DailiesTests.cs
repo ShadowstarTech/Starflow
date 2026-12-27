@@ -104,6 +104,13 @@ public class DailiesTests
         Assert.False(Fades.Can("IsSndMaster"));
     }
 
+    [Fact]
+    public void AFadeDoesNotHoldUpTheNextCard()
+    {
+        Assert.Equal(0, Timing.After(new Card { Type = CardType.Setting, Value = "SoundBgm", WaitMs = 5000 }));
+        Assert.Equal(5000, Timing.After(new Card { Type = CardType.Command, WaitMs = 5000 }));
+    }
+
     [Theory]
     [InlineData("Hi {target|nobody}", "Hi nobody")]
     [InlineData("Hi {job|nobody}", "Hi WHM")]

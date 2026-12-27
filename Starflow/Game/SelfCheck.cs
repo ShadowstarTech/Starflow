@@ -58,6 +58,8 @@ internal static class SelfCheck
                 : $"{world.Things.Count(t => t.Kind == "furniture")} placed around you. {(world.Things.Where(t => t.Kind == "furniture").MinBy(t => t.Far) is { } near ? $"The closest is {near.Name}, {near.Far:0} yalms away." : string.Empty)}"),
             new("Bags and Gear", !world.LoggedIn ? null : world.Belongings is not null, world.Belongings is not { } mine ? "Log in on a character first."
                 : $"{mine.FreeSlots} free slots, {mine.Gil:N0} gil, lowest durability {mine.LowestDurability}%, {mine.Bonded} at full spiritbond."),
+            new("Dailies and Retainers", !world.LoggedIn ? null : Dailies.All.Any(d => d.Key != Dailies.Roulettes && world.Daily(d.Key, null) is not null) ? true : null, !world.LoggedIn ? "Log in on a character first."
+                : string.Join(", ", Dailies.All.Where(d => d.Key != Dailies.Roulettes).Select(d => $"{d.Label} {(world.Daily(d.Key, null) is { } have ? have.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) : "not known yet")}")) + "."),
             new("Gear Sets and HUD", !world.LoggedIn ? null : Wardrobe.Sets().Count > 0 && Wardrobe.Layout() > 0 ? true : null, !world.LoggedIn ? "Log in on a character first."
                 : $"{Wardrobe.Sets().Count} gear sets, {(Wardrobe.Worn() is { } on ? $"\"{on.Name}\" is on" : "none is on")}, HUD layout {(Wardrobe.Layout() is > 0 and var layout ? layout.ToString() : "not readable")}."),
             new("Party Finder", !world.LoggedIn ? null : PartyFinder.Ready, !world.LoggedIn ? "Log in on a character first." : !PartyFinder.Ready ? "The recruitment form could not be read, likely after a patch."

@@ -22,6 +22,9 @@ public static class Timing
     public static string SayMs(int milliseconds) => Say(milliseconds / 1000.0);
 
     // A Wait card with a longer time in Number waits a random length between the two.
+    // How long the next card waits. A volume that fades does it on the side, so nothing waits for it.
+    public static int After(Card card) => card.Type == CardType.Setting && Fades.Can(card.Value) ? 0 : Math.Max(0, card.WaitMs);
+
     public static bool Varies(Card card) => card.Number > Math.Max(0, card.WaitMs);
 
     // roll(n) gives 0 to n - 1.
