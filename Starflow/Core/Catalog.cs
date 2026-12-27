@@ -111,6 +111,22 @@ public static class Catalog
         return info.Condition && !info.BlankOk && string.IsNullOrWhiteSpace(card.Value) ? "value" : null;
     }
 
+    // The search box over the list: a flow by its name or notes, or by what its cards say and the plugins they use.
+    public static bool Finds(FlowItem flow, string search)
+    {
+        search = search.Trim();
+        return Has(flow.Name) || Has(flow.Notes) || flow.Cards.Exists(c => Has(c.Described) || Has(c.Label) || Has(CardTable.Find(c.Type)?.Label) || Has(c.Value) || PluginsOf(c).Any(Has));
+
+        bool Has(string? text) => text is not null && text.Contains(search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Other flows that are switched on and change the same thing as this card.
+    public static List<FlowItem> AlsoChange(FlowItem flow, Card card, IEnumerable<FlowItem> all)
+    {
+        if (card.Section != Section.Do || card.Off || Engine.SlotKey(card) is not { } slot) return [];
+        return [.. all.Where(f => f.Id != flow.Id && f.Enabled && f.Cards.Exists(c => c.Section == Section.Do && !c.Off && Engine.SlotKey(c) == slot)).OrderByDescending(f => f.Priority)];
+    }
+
     public static List<string> Missing(FlowItem flow)
     {
         var list = new List<string>();
@@ -125,6 +141,8 @@ public static class Catalog
                 if (gap is not null) list.Add($"{Key(section, i)} needs a {gap}");
                 if (cards[i].Type == CardType.Chance && cards[i].WaitMs <= 0 && Chances.Alone(flow, section))
                     list.Add($"{Key(section, i)} needs a Roll Again time, as no other card sets it off");
+                if (cards[i].Type == CardType.Or && !cards[i].Off && (cards.Take(i).All(c => c.Off || c.Type == CardType.Or) || cards.Skip(i + 1).All(c => c.Off || c.Type == CardType.Or)))
+                    list.Add($"{Key(section, i)} needs a card above it and one below it");
                 if (Steps.IsOne(cards[i]) && Steps.Alone(flow, section, cards[i]))
                     list.Add($"{Key(section, i)} needs a {(cards[i].Type == CardType.Times ? "card beside it to count" : "card above it and one below it")}");
                 if (reactive && cards[i].Type == CardType.Command && RandomPick.Each(cards[i]).Any(c => IsCombatCommand(c.Value)))

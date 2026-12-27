@@ -67,6 +67,12 @@ public static class Tokens
         new("bagspace", "Free bag slots", w => w.Belongings?.FreeSlots.ToString() ?? string.Empty),
         new("gil", "Gil you carry", w => w.Belongings?.Gil.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty),
         new("durability", "Your most worn piece of gear, in percent", w => w.Belongings?.LowestDurability.ToString() ?? string.Empty),
+        new("retainers", "Retainers back from a venture", w => w.Daily("retainers", null)?.ToString() ?? string.Empty),
+        new("leves", "Leve allowances", w => w.Daily("leves", null)?.ToString() ?? string.Empty),
+        new("allied", "Allied society quests left today", w => w.Daily("allied", null)?.ToString() ?? string.Empty),
+        new("deliveries", "Custom deliveries left this week", w => w.Daily("deliveries", null)?.ToString() ?? string.Empty),
+        new("tomes", "Weekly tomestones you can still earn", w => w.Daily("tomes", null)?.ToString() ?? string.Empty),
+        new("mgp", "Your MGP", w => w.Daily("mgp", null)?.ToString() ?? string.Empty),
         new("time", "Local time, HH:mm", w => w.Now.ToString("HH:mm")),
         new("date", "Local date, yyyy-MM-dd", w => w.Now.ToString("yyyy-MM-dd")),
         new("day", "Local weekday", w => w.Now.DayOfWeek.ToString()),
@@ -94,6 +100,9 @@ public static class Tokens
     ];
 
     private static Person? Closest(System.Collections.Generic.List<Person> people) => System.Linq.Enumerable.MinBy(people, p => p.Far);
+
+    // The longest text after the bar in {target|nobody}.
+    private const int InsteadMax = 80;
 
     public static readonly string[] Names = Array.ConvertAll(All, t => t.Name);
 
@@ -124,7 +133,12 @@ public static class Tokens
             }
             sb.Append(text, i, open - i);
             var key = text[(open + 1)..close];
-            var value = key.Length > 0 && key.Length <= (Saved(key) ? 48 : 16) && !key.Contains('{') ? lookup(key.Trim().ToLowerInvariant()) : null;
+            // {target|nobody}: what to say when there is no target.
+            var bar = key.IndexOf('|');
+            var instead = bar > 0 ? key[(bar + 1)..] : string.Empty;
+            if (bar > 0) key = key[..bar];
+            var value = key.Length > 0 && key.Length <= (Saved(key) ? 48 : 16) && instead.Length <= InsteadMax && !key.Contains('{') && !instead.Contains('{') ? lookup(key.Trim().ToLowerInvariant()) : null;
+            if (value is { Length: 0 }) value = instead;
             if (value is null)
             {
                 // Not a token. Keep the brace and look again from the next character, so a JSON

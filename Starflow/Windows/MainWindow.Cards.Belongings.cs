@@ -26,6 +26,23 @@ public sealed partial class MainWindow
         else Number(cfg, "Free Slots", card, 140, Belongings.Usual(kind));
     }
 
+    private void EditDailies(Configuration cfg, Card card, World here)
+    {
+        var index = Math.Max(0, Array.IndexOf(Dailies.Keys, Dailies.Of(card).Key));
+        if (Ui.Combo("What", ref index, Dailies.Names, Dailies.Names.Length))
+        {
+            (card.Option, card.Value, card.Extra) = (Dailies.Keys[index], Dailies.All[index].Usual, string.Empty);
+            cfg.Save();
+        }
+        var kind = Dailies.Of(card);
+        Number(cfg, "How Many", card, kind.Max, kind.Usual);
+        if (kind.Key == Dailies.Roulettes)
+            EditList(cfg, card, new ListSpec("Roulettes", DailyReader.RouletteRows(), "Search: leveling, trials...")
+                { At = ListField.Extra, Exact = true, Name = DailyReader.RouletteName, Blank = "Tick the ones you do." });
+        ImGui.TextDisabled(kind.Hint);
+        ImGui.TextDisabled("Right now: " + Dailies.Now(here, card) + ".");
+    }
+
     private static void EditGear(Configuration cfg, Card card)
     {
         var kind = Belongings.Pick(card.Option, Belongings.GearKeys);

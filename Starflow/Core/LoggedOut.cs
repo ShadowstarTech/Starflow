@@ -19,5 +19,5 @@ public static class LoggedOut
         StateTable.Find(value) is { } state && (not ? state.Key == "LoggedIn" : States.Contains(state.Key));
 
     // Whether a Do card works without a character. Commands, status, and looks need one.
-    public static bool Runs(Card card) => card.Type == CardType.Wait || CardTable.Find(card.Type)?.NoCharacter?.Invoke(card) == true;
+    public static bool Runs(Card card) => card.Type is CardType.Wait or CardType.WaitUntil || CardTable.Find(card.Type)?.NoCharacter?.Invoke(card) == true;
 }

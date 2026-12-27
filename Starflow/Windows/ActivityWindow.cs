@@ -8,7 +8,7 @@ using Dalamud.Interface.Windowing;
 namespace Starflow.Windows;
 
 // What happened, what was deleted, the backups, and whether everything works.
-public sealed class ActivityWindow : Window
+public sealed partial class ActivityWindow : Window
 {
     private readonly Plugin plugin;
     private string search = string.Empty;
@@ -43,6 +43,7 @@ public sealed class ActivityWindow : Window
     {
         if (!ImGui.BeginTabBar("activity")) return;
         Tab("Activity", DrawLog);
+        Tab("Journal", DrawJournal);
         Tab("Deleted", DrawDeleted);
         Tab("Backups", DrawBackups);
         Tab("Self-Check", DrawCheck);

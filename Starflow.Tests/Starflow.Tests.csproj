@@ -75,6 +75,11 @@
     <Compile Include="..\Starflow\Core\PluginWindowNames.cs" Link="Source\PluginWindowNames.cs" />
     <Compile Include="..\Starflow\Core\SyncAsks.cs" Link="Source\SyncAsks.cs" />
     <Compile Include="..\Starflow\Core\Steps.cs" Link="Source\Steps.cs" />
+    <Compile Include="..\Starflow\Core\Repeats.cs" Link="Source\Repeats.cs" />
+    <Compile Include="..\Starflow\Core\WaitUntil.cs" Link="Source\WaitUntil.cs" />
+    <Compile Include="..\Starflow\Core\Dailies.cs" Link="Source\Dailies.cs" />
+    <Compile Include="..\Starflow\Core\JournalBook.cs" Link="Source\JournalBook.cs" />
+    <Compile Include="..\Starflow\Core\Fades.cs" Link="Source\Fades.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

@@ -51,6 +51,21 @@ public sealed partial class MainWindow
                 StaysTrue(cfg, card);
                 ImGui.TextDisabled("Works through Glamourer. Changing one piece by hand doesn't count.");
                 return true;
+            case CardType.GotItem:
+                EditList(cfg, card, new ListSpec("Items", GameData.CarriedItems(), "Search your bags, or any item")
+                {
+                    Exact = true, More = GameData.Items, Name = Eval.ItemLabel, Typed = "Tuna | part of a name | /regex/", Blank = "Nothing picked, so any item counts.",
+                    Recent = here.Happened.Where(m => m.Kind == Moments.Item).OrderBy(m => m.AgeSec).Select(m => new ListItem(m.What, m.Who, string.Empty)).DistinctBy(i => i.Key).ToList(),
+                });
+                StaysTrue(cfg, card);
+                ImGui.TextWrapped("Looting, gathering, crafting, buying, and rewards all count. So do gil and tomestones. Moving things around doesn't.");
+                ImGui.TextDisabled("In Do cards, {event1} is the item, and {event2} is how many.");
+                return true;
+            case CardType.LevelUp:
+                Number(cfg, "Level", card, 100, ">=1");
+                StaysTrue(cfg, card, 10);
+                ImGui.TextDisabled("In Do cards, {event1} is the job, and {event2} is the level.");
+                return true;
             case CardType.OnScreen:
                 Choice(cfg, "Kind", HappenedCards.ScreenKeys, HappenedCards.ScreenNames, v => card.Option = v, card.Option);
                 MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any, a word, or /regex/");

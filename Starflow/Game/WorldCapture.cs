@@ -169,6 +169,7 @@ public sealed partial class World
             WeatherNextSource = () => ReadForecast(here).Next,
             WeatherNextMinutesSource = () => ReadForecast(here).NextMinutes,
             AheadSource = () => Safe(() => ReadAhead(here.Row), [], "The forecast"),
+            DailySource = logged ? (key, picks) => Safe(() => DailyReader.Read(key, picks), null, "Dailies") : null,
             BelongingsSource = logged ? () => Safe(ReadBelongings, null, "Your bags") : null,
             MountSource = () => ReadMount(You()?.Address ?? IntPtr.Zero),
             AccessorySource = () => ReadAccessory(You()?.Address ?? IntPtr.Zero),

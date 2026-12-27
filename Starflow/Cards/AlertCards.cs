@@ -16,6 +16,21 @@ internal static class AlertCards
 
     public static readonly CardInfo[] All =
     [
+        CardInfo.Do(CardType.Journal, "Write in Journal", "A dated line you can read later", Group) with
+        {
+            Find = "log note diary record history file save text",
+            Random = _ => true,
+            Chip = c => $"Journal: {Or(c.Value, "text")}",
+            Typed = TypedText.Value | TypedText.Option,
+        },
+        CardInfo.Do(CardType.CopyText, "Copy Text", "Puts text on your clipboard", Group) with
+        {
+            Find = "clipboard paste name",
+            NoCharacter = _ => true,
+            Random = _ => true,
+            Chip = c => $"Copy {Or(c.Value, "text")}",
+            Typed = TypedText.Value,
+        },
         CardInfo.Do(CardType.Notice, "Chat Notice", "Text in your chat log, only for you", Group) with
         {
             Find = "print notify message random",

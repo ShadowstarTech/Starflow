@@ -12,7 +12,7 @@ public sealed partial class MainWindow
     private void DrawList(Configuration cfg)
     {
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##filter", "Filter by name or notes", ref filter, 80);
+        ImGui.InputTextWithHint("##filter", "Search flows, notes, or cards", ref filter, 80);
         ImGui.SetNextItemWidth(-64);
         ImGui.InputTextWithHint("##new", "New flow", ref newName, 80);
         ImGui.SameLine();
@@ -196,8 +196,7 @@ public sealed partial class MainWindow
 
     private void FlowRow(FlowItem flow)
     {
-        if (filter.Length > 0 && !flow.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
-            && !flow.Notes.Contains(filter, StringComparison.OrdinalIgnoreCase)) return;
+        if (filter.Length > 0 && !Catalog.Finds(flow, filter)) return;
         var engine = plugin.Engine;
         var on = engine.IsActive(flow.Id);
         var asking = engine.Pending.Contains(flow.Id);

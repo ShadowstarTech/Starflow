@@ -25,6 +25,7 @@ internal static class GameWatch
     {
         Plugin.Chat.LogMessage += OnLogMessage;
         Plugin.ClientState.CfPop += OnPop;
+        Plugin.ClientState.LevelChanged += OnLevel;
         Plugin.Duty.DutyStarted += OnStarted;
         Plugin.Duty.DutyWiped += OnWiped;
         Plugin.Duty.DutyCompleted += OnCompleted;
@@ -34,6 +35,7 @@ internal static class GameWatch
     {
         Plugin.Chat.LogMessage -= OnLogMessage;
         Plugin.ClientState.CfPop -= OnPop;
+        Plugin.ClientState.LevelChanged -= OnLevel;
         Plugin.Duty.DutyStarted -= OnStarted;
         Plugin.Duty.DutyWiped -= OnWiped;
         Plugin.Duty.DutyCompleted -= OnCompleted;
@@ -105,6 +107,12 @@ internal static class GameWatch
         {
             Plugin.Log.Verbose(ex, "Game message read failed");
         }
+    }
+
+    private static void OnLevel(uint job, uint level)
+    {
+        if (Plugin.DataManager.GetExcelSheet<ClassJob>().GetRowOrDefault(job) is { } row)
+            Moments.Add(Moments.Level, row.Abbreviation.ExtractText(), row.Name.ExtractText(), DateTime.UtcNow, (int)level);
     }
 
     private static void OnPop(ContentFinderCondition duty) => Moments.Add(Moments.Duty, "pop", duty.Name.ExtractText(), DateTime.UtcNow);

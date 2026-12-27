@@ -12,6 +12,8 @@ internal readonly record struct ActResult(bool Ok, string Detail, string? SlotKe
 
 internal static class Actions
 {
+    public static readonly Fades Fader = new();
+
     // By is the flow's name, for the list of saved values.
     public static ActResult Run(Card card, World world, bool confirmed = false, string by = "")
     {
@@ -21,10 +23,13 @@ internal static class Actions
             {
                 CardType.Command => Tokens.HeadIsToken(card.Value) ? new ActResult(false, "The command word has to be typed, not a token.") : Cmd(Tokens.Fill(card.Value, world)),
                 CardType.Wait => new ActResult(true, "Wait"),
+                CardType.WaitUntil => new ActResult(true, WaitUntil.Over(card, world) ? "It is already so, so there would be no wait." : "It would wait now."),
                 CardType.Notice => Note(card, Tokens.Fill(card.Value, world).Trim()),
                 CardType.Toast => Show(Tokens.Fill(card.Value, world).Trim(), text => Alerts.Toast(text, card.Option)),
                 CardType.Banner => Show(Tokens.Fill(card.Value, world).Trim(), text => Banner.Show(text, card.Option, card.Number)),
                 CardType.Flash => Flash(world),
+                CardType.CopyText => Show(Tokens.Fill(card.Value, world).Trim(), text => Dalamud.Bindings.ImGui.ImGui.SetClipboardText(text)),
+                CardType.Journal => Journal.Add(JournalBook.PageOf(card), Tokens.Fill(card.Value, world).Trim()),
                 CardType.Sound => PlaySound(card),
                 CardType.Answer => Answers.Command(card, world, out var e4) is { } answer ? Cmd(answer) : new ActResult(false, e4),
                 CardType.PairAnswer => Bridges.AnswerSync(card),
@@ -131,6 +136,7 @@ internal static class Actions
                 error = $"No saved value for {bits[2]}.";
                 return false;
             }
+            if (Fader.PutBack(key, ReadOption(bits[1], bits[2]), original, v => WriteSetting(bits[1], bits[2], v, out _, out _))) return true;
             return WriteSetting(bits[1], bits[2], original, out _, out error);
         }
 
@@ -456,11 +462,20 @@ internal static class Actions
         var section = string.IsNullOrWhiteSpace(card.Option) ? "System" : card.Option.Trim();
         var name = (card.Value ?? string.Empty).Trim();
         var written = (card.Extra ?? string.Empty).Trim();
-        if (!WriteSetting(section, name, written, out var previous, out var error))
+        var slot = $"setting:{section}:{name}";
+        // Halfway through a fade, what was there before is where that fade was going.
+        var going = Fader.Heading(slot);
+        Fader.Stop(slot);
+        // The first step also shows whether the game takes it.
+        var fades = Fades.Can(name) && card.WaitMs > 0;
+        if (!WriteSetting(section, name, fades ? ReadOption(section, name) : written, out var previous, out var error))
             return new ActResult(false, error);
+        if (going is not null) previous = going;
+        if (fades && Fader.Start(slot, ReadOption(section, name), written, card.WaitMs, v => WriteSetting(section, name, v, out _, out _)))
+            return new ActResult(true, $"{name} to {written} over {Timing.SayMs(card.WaitMs)}", slot, previous) { Set = written };
         var detail = $"{name}={written}";
         if (Resolution(name)) detail += " (config only; the live window was not resized by Starflow)";
-        return new ActResult(true, detail, $"setting:{section}:{name}", previous);
+        return new ActResult(true, detail, slot, previous);
     }
 
     public static bool Resolution(string name) => name is "ScreenWidth" or "ScreenHeight" or "FullScreenWidth" or "FullScreenHeight" or "ScreenMode";

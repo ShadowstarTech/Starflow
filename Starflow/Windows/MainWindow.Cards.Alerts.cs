@@ -115,6 +115,16 @@ public sealed partial class MainWindow
         ImGui.TextDisabled("Plays only for you.");
     }
 
+    private void EditJournal(Configuration cfg, Card card, World here)
+    {
+        EditText(cfg, card, "Text", "{duty} done in {zone}");
+        Text(cfg, "Page", v => card.Option = v, card.Option, JournalBook.Usual);
+        Tip("Lines with the same page are kept together, such as Tells or Duties.");
+        TokenHint(Said(card), here);
+        if (ImGui.SmallButton("Open Journal")) plugin.OpenJournal(string.Empty);
+        ImGui.TextDisabled("The date and time are added for you.");
+    }
+
     private static readonly List<ListItem> ChatSounds = Enumerable.Range(1, 16).Select(n => new ListItem(n.ToString(), $"Chat Sound {n}")).ToList();
     private static List<ListItem> MenuSounds => Sounds.Menu.Select(n => new ListItem(n.ToString(), $"Menu Sound {Sounds.MenuName(n)}")).ToList();
 

@@ -79,6 +79,9 @@ public static class CardType
 
     public const string Command = "command";
     public const string Wait = "wait";
+    public const string WaitUntil = "wait-until";
+    public const string CopyText = "copy-text";
+    public const string Journal = "journal";
     public const string Notice = "notice";
     public const string Setting = "setting";
     public const string Online = "online";
@@ -124,6 +127,11 @@ public static class CardType
     public const string PairAnswer = "pair-answer";
     public const string Times = "times";
     public const string InOrder = "in-order";
+    public const string Or = "or";
+    public const string Every = "every";
+    public const string Dailies = "dailies";
+    public const string GotItem = "got-item";
+    public const string LevelUp = "level-up";
     public const string PluginCall = "plugin-call";
 
     public const string NearPlayer = "near-player";

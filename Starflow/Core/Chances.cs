@@ -23,7 +23,7 @@ public sealed class Chances
     {
         var cards = flow.Active(section);
         if (!cards.Exists(c => c.Type == CardType.Chance)) return;
-        var open = Alone(flow, section) || cards.TrueForAll(c => c.Type == CardType.Chance || Eval.CardMatches(c, world));
+        var open = Alone(flow, section) || Eval.Holds(cards.FindAll(c => c.Type != CardType.Chance), Join.All, world);
         foreach (var card in cards)
         {
             if (card.Type != CardType.Chance) continue;

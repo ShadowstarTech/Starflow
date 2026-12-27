@@ -130,6 +130,10 @@ public sealed partial class World
         }
     }
 
+    // One of the counters in Dailies, or null while it isn't known. Read when a card asks.
+    public Func<string, string, int?>? DailySource { get; init; }
+    public int? Daily(string key, string? picks) => DailySource?.Invoke(key, picks ?? string.Empty);
+
     // Your bags and gear, or null before the game has loaded them. Read only when a card or token wants to know.
     public Func<Belongings?>? BelongingsSource { get; init; }
     private bool belongingsRead;

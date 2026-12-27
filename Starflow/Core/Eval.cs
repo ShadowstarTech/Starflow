@@ -37,6 +37,7 @@ public static class Eval
         // No answer is not a "no". Without this, "not busy" would be true for a plugin that isn't even running.
         if (card.Type is CardType.PluginRead or CardType.PluginSetting && PluginAnswer(card) is null) return false;
         if (card.Type == CardType.MoodleOn && world.Moodles is null) return false;
+        if (card.Type == CardType.Dailies && !Dailies.Known(card, world)) return false;
         if (card.Type == CardType.Chance && world.Rolled?.Invoke(card) is null) return false;
         if (CardTable.Find(card.Type)?.Match is not { } match) return false;
         return match(world, card, (card.Value ?? string.Empty).Trim()) != card.Not;
@@ -47,7 +48,28 @@ public static class Eval
         var cards = flow.Active(section);
         if (cards.Count == 0) return false;
         if (Steps.In(cards)) return world.Stepped?.Invoke(flow, section) == true;
-        var join = section == Section.Until ? flow.UntilJoin : flow.WhenJoin;
+        return Holds(cards, section == Section.Until ? flow.UntilJoin : flow.WhenJoin, world);
+    }
+
+    // The cards on each side of an Or. All of them together when there is none.
+    public static List<List<Card>> Sides(List<Card> cards)
+    {
+        if (!cards.Exists(c => c.Type == CardType.Or)) return [cards];
+        var sides = new List<List<Card>> { new() };
+        foreach (var card in cards)
+        {
+            if (card.Type != CardType.Or) sides[^1].Add(card);
+            else if (sides[^1].Count > 0) sides.Add([]);
+        }
+        sides.RemoveAll(s => s.Count == 0);
+        return sides;
+    }
+
+    // One side of an Or is enough. Within a side, the section's own all or any counts.
+    public static bool Holds(List<Card> cards, Join join, World world)
+    {
+        if (cards.Count == 0) return false;
+        if (cards.Exists(c => c.Type == CardType.Or)) return Sides(cards).Exists(side => Holds(side, join, world));
         if (join == Join.Any)
         {
             foreach (var card in cards)
@@ -67,7 +89,7 @@ public static class Eval
     // The cards behind a yes or a no, in words, for the activity log.
     public static string Because(FlowItem flow, Section section, World world, bool on)
     {
-        var titles = flow.Active(section).Where(c => CardMatches(c, world) == on).Select(c => c.Title).ToList();
+        var titles = flow.Active(section).Where(c => c.Type != CardType.Or && CardMatches(c, world) == on).Select(c => c.Title).ToList();
         if (titles.Count == 0) return section.ToString();
         return string.Join(", ", titles.Take(4)) + (titles.Count > 4 ? $", and {titles.Count - 4} more" : string.Empty);
     }
@@ -97,6 +119,11 @@ public static class Eval
                 if (cards[i].Off)
                 {
                     yield return $"off  {Catalog.Key(section, i)}  {cards[i].Described} (switched off, not checked)";
+                    continue;
+                }
+                if (cards[i].Type == CardType.Or)
+                {
+                    yield return "or, any side of this is enough:";
                     continue;
                 }
                 var on = CardMatches(cards[i], world);

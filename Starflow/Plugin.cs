@@ -35,6 +35,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IUnlockState Unlocks { get; private set; } = null!;
     [PluginService] internal static INamePlateGui NamePlates { get; private set; } = null!;
     [PluginService] internal static ITextureProvider Textures { get; private set; } = null!;
+    [PluginService] internal static IGameInventory GameInventory { get; private set; } = null!;
     [PluginService] internal static IDtrBar DtrBar { get; private set; } = null!;
 
     public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
@@ -137,6 +138,7 @@ public sealed class Plugin : IDalamudPlugin
             Framework.RunOnFrameworkThread(() =>
             {
                 Engine.Reset(!Framework.IsFrameworkUnloading && ClientState.IsLoggedIn && ObjectTable.LocalPlayer is not null);
+                Actions.Fader.Finish();
                 BardMute.Stop();
                 OwnNameplate.Set(null);
                 Plates.Clear();
@@ -158,6 +160,7 @@ public sealed class Plugin : IDalamudPlugin
         Bridges.StopMoodles();
         Bridges.StopWatching();
         ScreenWatch.Listen(false);
+        ItemWatch.Listen(false);
         Bridges.HearLooks(false);
         Bridges.Events.Dispose();
         InfoBar.Close();
@@ -193,6 +196,7 @@ public sealed class Plugin : IDalamudPlugin
     public void ToggleMain() => mainWindow.Toggle();
     public void ToggleHelp() => helpWindow.Toggle();
     public void TogglePlugins() => pluginsWindow.Toggle();
+    public void OpenJournal(string page) => activityWindow.ShowJournal(page);
     public void OpenWatch() => pluginsWindow.ShowWatch();
     public void OpenHelp(string tab) => helpWindow.Show(tab);
     public void OpenActivity(FlowItem? flow) => activityWindow.Show(flow);
@@ -233,6 +237,7 @@ public sealed class Plugin : IDalamudPlugin
         KeepSaved();
         BardMute.Tick();
         Engine.Advance(Framework.UpdateDelta);
+        Actions.Fader.Tick(Engine.Clock);
         InfoBar.Tick(this);
         if (paused && pauseUntil is TimeSpan until && Engine.Clock >= until)
         {
@@ -302,6 +307,7 @@ public sealed class Plugin : IDalamudPlugin
             following = all ? Tracks.All : Following.For(used);
             World.Follows = following;
             ScreenWatch.Listen(ScreenWatch.Wanted);
+            ItemWatch.Listen((following & Tracks.Items) != 0);
             Bridges.HearLooks((following & Tracks.Looks) != 0);
             // An event nobody has said the shape of yet can't be heard. It is looked for again while a flow waits for it.
             if (!Bridges.SyncEvents(used)) nextEars = Engine.Clock + TimeSpan.FromSeconds(30);

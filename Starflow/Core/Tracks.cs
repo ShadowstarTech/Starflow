@@ -24,7 +24,9 @@ public enum Tracks
     Looks = 64,
     // Pair requests in sync plugins.
     Sync = 128,
-    All = Hurt | Health | Friends | Moodles | Screen | Windows | Looks | Sync,
+    // What goes into your bags.
+    Items = 256,
+    All = Hurt | Health | Friends | Moodles | Screen | Windows | Looks | Sync | Items,
 }
 
 // Which of those the given flows need. No Dalamud types, so it can be tested.
@@ -49,6 +51,7 @@ public static class Following
         CardType.PluginWindow => Tracks.Windows,
         CardType.LookChange => Tracks.Looks,
         CardType.PairAsk => Tracks.Sync,
+        CardType.GotItem => Tracks.Items,
         _ => Tracks.None,
     };
 }

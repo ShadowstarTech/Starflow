@@ -3,7 +3,7 @@ using Dalamud.Bindings.ImGui;
 
 namespace Starflow.Windows;
 
-// How Many Times and In Order.
+// Cards about the cards beside them: How Many Times, In Order, Or, and Every So Often.
 public sealed partial class MainWindow
 {
     private static void EditSteps(Configuration cfg, Card card)
@@ -21,5 +21,23 @@ public sealed partial class MainWindow
             : "The cards above have to come true first, then the ones below, within this time. Drag cards to change what is above and below. Add another for a third step.");
         ImGui.TextDisabled("Counting starts when the flow is switched on. What is already true then doesn't count.");
         if (times) ImGui.TextDisabled("Cards for events stay true for a few seconds. Set Stays True For to 1 sec on them to count quick ones.");
+    }
+
+    private static void EditOr(FlowItem flow, Card card)
+    {
+        ImGui.TextWrapped("The cards above this, or the ones below, are enough. Drag cards to change the sides, and add another Or for a third side.");
+        var join = card.Section == Section.Until ? flow.UntilJoin : flow.WhenJoin;
+        if (join == Join.Any) Ui.Wrapped(Amber, "This section already needs any one card, so Or changes nothing here. Set it to All to use it.");
+        else ImGui.TextDisabled("Each side needs all of its own cards.");
+    }
+
+    private static void EditEvery(Configuration cfg, Card card)
+    {
+        var every = (float)Repeats.Length(card).TotalSeconds;
+        if (Ui.Seconds("Every", ref every, 86400, 5, true)) { card.WaitMs = (int)Math.Round(every * 1000); cfg.Save(); }
+        StaysTrue(cfg, card);
+        ImGui.TextWrapped(card.Section == Section.Until
+            ? "Ends the flow when it has been on this long."
+            : "The time runs while the other cards here are true, and starts over when they stop. On its own it runs for as long as the flow is on.");
     }
 }

@@ -244,6 +244,35 @@ namespace Starflow.Tests
             Assert.Equal(["/first", "/after"], Actions.Ran);
         }
 
+        [Fact]
+        public void WaitUntilHoldsTheRestAndKeepsTheGaps()
+        {
+            var wait = Card(Section.Do, CardType.WaitUntil, "Flying", 60_000);
+            Flow(0, 0, Card(Section.Do, CardType.Command, "/first"), wait, Card(Section.Do, CardType.Command, "/second"),
+                Card(Section.Do, CardType.Wait, "", 2000), Card(Section.Do, CardType.Command, "/third"));
+            Run(10, "Mounted");
+            Assert.Equal(["/first"], Actions.Ran);
+            Run(1, "Mounted", "Flying");
+            Assert.Equal(["/first", "/second"], Actions.Ran);
+            // The wait after it still takes its two seconds, and the state doesn't have to stay.
+            Run(2, "Mounted");
+            Assert.Equal(["/first", "/second", "/third"], Actions.Ran);
+        }
+
+        [Theory]
+        [InlineData("", 2)]
+        [InlineData(WaitUntil.Stop, 1)]
+        public void WaitUntilGivesUpAfterItsLimit(string then, int ran)
+        {
+            var wait = Card(Section.Do, CardType.WaitUntil, "Mounted", 5000);
+            (wait.Not, wait.Option) = (true, then);
+            Flow(0, 0, Card(Section.Do, CardType.Command, "/first"), wait, Card(Section.Do, CardType.Command, "/second"));
+            Run(4, "Mounted");
+            Assert.Single(Actions.Ran);
+            Run(3, "Mounted");
+            Assert.Equal(ran, Actions.Ran.Count);
+        }
+
         // ---------- one card, several values ----------
 
         [Fact]

@@ -28,6 +28,14 @@ internal static class BasicCards
             Start = c => c.WaitMs = 500,
             Chip = c => c.WaitMs <= 0 && !Timing.Varies(c) ? "Wait" : "Wait " + Timing.SayWait(c),
         },
+        CardInfo.Do(CardType.WaitUntil, "Wait Until", "Until combat ends, you land, and more", Group) with
+        {
+            Find = "delay pause state after combat loading then",
+            NoCharacter = _ => true,
+            Start = c => { c.Value = "InCombat"; c.Not = true; c.WaitMs = WaitUntil.Usual; },
+            Gap = c => NeedsValue(c, "state"),
+            Chip = c => "Wait Until " + (Blank(c.Value) ? "?" : (c.Not ? "Not " : string.Empty) + ValueList.Say(c.Value, c.All, StateTable.Label)),
+        },
         CardInfo.Do(CardType.SaveValue, "Set Value", "Remember something to use later", Group) with
         {
             Find = "text count plugin variable",

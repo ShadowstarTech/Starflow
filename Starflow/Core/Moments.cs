@@ -21,6 +21,10 @@ public sealed class Moments
     // Who is the text that showed on screen.
     public const string Screen = "screen";
     public const string Look = "look";
+    // What is the item's number, Who its name, and Count how many.
+    public const string Item = "item";
+    // What is the job's short name, Who its name, and Count the new level.
+    public const string Level = "level";
     // What is the sync plugin, by its card key.
     public const string Sync = "sync";
 
@@ -37,7 +41,7 @@ public sealed class Moments
         {
             // The game can say one thing in two ways, such as a Free Company member who is also a friend.
             if (kind == Friend && lines.Exists(l => l.Kind == kind && l.What == what && l.Who == who && now - l.At < TimeSpan.FromMinutes(1))) return;
-            if (kind == Screen && lines.Count(l => l.Kind == Screen) >= ScreenMax) lines.RemoveAt(lines.FindIndex(l => l.Kind == Screen));
+            if (kind is Screen or Item && lines.Count(l => l.Kind == kind) >= ScreenMax) lines.RemoveAt(lines.FindIndex(l => l.Kind == kind));
             lines.Add((now, kind, what, who, count));
             if (lines.Count > Max) lines.RemoveAt(0);
         }

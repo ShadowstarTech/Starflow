@@ -24,6 +24,7 @@ public sealed class Steps
 
     private readonly Dictionary<string, State> states = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (bool On, string Say)> said = new(StringComparer.Ordinal);
+    private readonly Repeats repeats = new();
 
     public static bool IsOne(Card card) => card.Type is CardType.Times or CardType.InOrder;
     public static bool In(IReadOnlyList<Card> cards) => cards.Any(IsOne);
@@ -43,11 +44,13 @@ public sealed class Steps
     public bool? Holds(FlowItem flow, Section section) =>
         !In(flow.Active(section)) ? null : states.TryGetValue(Key(flow, section), out var state) && state.On;
 
-    public (bool On, string Say)? Of(Card card) => said.TryGetValue(card.Id, out var now) ? now : null;
+    public (bool On, string Say)? Of(Card card) => Repeats.IsOne(card) ? repeats.Of(card) : said.TryGetValue(card.Id, out var now) ? now : null;
 
     // Before a section is checked, each time.
     public void Look(FlowItem flow, Section section, World world, TimeSpan clock)
     {
+        // First, because the cards below can be counting one of those.
+        repeats.Look(flow, section, world, clock);
         var cards = flow.Active(section);
         var key = Key(flow, section);
         if (!In(cards)) { states.Remove(key); return; }
@@ -55,7 +58,7 @@ public sealed class Steps
         var (parts, gates) = Split(cards);
         if (parts.Count == 0) return;
         var join = section == Section.Until ? flow.UntilJoin : flow.WhenJoin;
-        var now = parts.Select(p => join == Join.Any ? p.Exists(c => Eval.CardMatches(c, world)) : p.TrueForAll(c => Eval.CardMatches(c, world))).ToArray();
+        var now = parts.Select(p => Eval.Holds(p, join, world)).ToArray();
         if (!states.TryGetValue(key, out var state) || state.Was.Length != now.Length) { states[key] = new State { Was = now }; Say(cards, gates, states[key], clock); return; }
 
         var rose = now.Select((n, i) => n && !state.Was[i]).ToArray();
@@ -91,6 +94,7 @@ public sealed class Steps
 
     public void Forget(FlowItem flow, Section? only = null)
     {
+        repeats.Forget(flow, only);
         if (states.Count == 0) return;
         foreach (var section in new[] { Section.When, Section.Until })
             if (only is null || only == section) states.Remove(Key(flow, section));
@@ -102,6 +106,7 @@ public sealed class Steps
     {
         states.Clear();
         said.Clear();
+        repeats.Clear();
     }
 
     private void Say(List<Card> cards, List<Card> gates, State state, TimeSpan clock)

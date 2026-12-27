@@ -649,6 +649,12 @@ internal sealed class Engine
                 continue;
             }
 
+            if (card.Type == CardType.WaitUntil)
+            {
+                yield return $"{Stamp(at)}  {key}  {WaitUntil.Say(card)}. The rest can be later.";
+                continue;
+            }
+
             var times = Math.Clamp(card.Repeat <= 0 ? 1 : card.Repeat, 1, 30);
             var gap = Math.Max(0, card.WaitMs);
             (world.About, world.Said) = (AboutOf(flow), SaidOf(flow));
@@ -817,6 +823,20 @@ internal sealed class Engine
             while (run.Cursor < run.Items.Count && run.Items[run.Cursor].Due <= Clock)
             {
                 var work = run.Items[run.Cursor];
+                if (work.Card.Type == CardType.WaitUntil)
+                {
+                    var over = WaitUntil.Over(work.Card, Last);
+                    var late = Clock - work.Due;
+                    if (!over && late < TimeSpan.FromMilliseconds(WaitUntil.Limit(work.Card))) break;
+                    run.Cursor++;
+                    // The rest keeps its own gaps, counted from now.
+                    for (var i = run.Cursor; i < run.Items.Count; i++) run.Items[i].Due += late;
+                    if (over) continue;
+                    var gaveUp = work.Card.Option == WaitUntil.Stop;
+                    Log.Add(flow, Did.Skipped, $"{work.Card.Title}: it took too long, so {(gaveUp ? "the rest was skipped" : "the rest went on")}");
+                    if (gaveUp) run.Cursor = run.Items.Count;
+                    continue;
+                }
                 run.Cursor++;
                 Apply(flow, run, work.Card);
             }

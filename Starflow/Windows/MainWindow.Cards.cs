@@ -87,7 +87,7 @@ public sealed partial class MainWindow
                 Ui.Wrapped(Amber, "Skipped while you're logged out. This card needs a character.");
 
             // What the game says right now, for every condition, so the fields below have something to compare against.
-            if (CardType.IsCondition(card.Type))
+            if (CardType.IsCondition(card.Type) && card.Type != CardType.Or)
             {
                 var live = here.Known && Eval.CardMatches(card, here);
                 Ui.Dot(live, live ? Green : Ui.Grey);
@@ -105,13 +105,27 @@ public sealed partial class MainWindow
             ImGui.TextDisabled(card.Keep || flow.OnStop == StopMode.Keep
                 ? "Left as it is when the flow stops."
                 : "Put back when the flow stops.");
-        else if (card.Section == Section.Do && CardTable.Find(card.Type) is { Lasts: true })
+        if (AlsoChange(plugin.Configuration, flow, card) is { Length: > 0 } others) Ui.Wrapped(Ui.Grey, others);
+        if (!CardType.IsSlotted(card) && card.Section == Section.Do && CardTable.Find(card.Type) is { Lasts: true })
             ImGui.TextDisabled("Not put back when the flow stops. Add a card to After to undo it.");
         if (CardType.IsSlotted(card) && card.Section == Section.After)
             ImGui.TextDisabled("Stays this way after the flow stops.");
 
         ImGui.Spacing();
         if (ImGui.CollapsingHeader("Why This Flow Is, or Is Not, Running", ImGuiTreeNodeFlags.DefaultOpen)) Why(flow, false);
+    }
+
+    private (string Card, int Revision, string Text) alsoChange = (string.Empty, -1, string.Empty);
+
+    // Flows that change the same thing. Worked out once for each card and each change, because this is drawn on every frame.
+    private string AlsoChange(Configuration cfg, FlowItem flow, Card card)
+    {
+        if (alsoChange.Card == card.Id && alsoChange.Revision == cfg.Revision) return alsoChange.Text;
+        var others = Catalog.AlsoChange(flow, card, cfg.Flows);
+        var text = others.Count == 0 ? string.Empty
+            : $"Also changed by {string.Join(", ", others.Take(3).Select(f => $"{f.Name} (priority {f.Priority})"))}{(others.Count > 3 ? $", and {others.Count - 3} more" : string.Empty)}. This flow has priority {flow.Priority}. When both are on, the higher one wins.";
+        alsoChange = (card.Id, cfg.Revision, text);
+        return text;
     }
 
     // Bottom half: everything you can change on the card.
@@ -121,7 +135,7 @@ public sealed partial class MainWindow
         var cardOn = !card.Off;
         if (ImGui.Checkbox("On##card", ref cardOn)) { card.Off = !cardOn; cfg.Save(); }
         Ui.Tip("Untick to skip this card without deleting it.");
-        if (CardType.IsCondition(card.Type))
+        if (CardType.IsCondition(card.Type) && card.Type != CardType.Or)
         {
             ImGui.SameLine();
             var not = card.Not;
@@ -297,9 +311,19 @@ public sealed partial class MainWindow
             case CardType.Schedule: EditSchedule(cfg, card); break;
             case CardType.Chance: EditChance(cfg, flow, card); break;
             case CardType.Times or CardType.InOrder: EditSteps(cfg, card); break;
+            case CardType.Or: EditOr(flow, card); break;
+            case CardType.Every: EditEvery(cfg, card); break;
+            case CardType.WaitUntil: EditWaitUntil(cfg, card, here); break;
             case CardType.Weather: EditWeather(cfg, card, here); break;
             case CardType.Bags: EditBags(cfg, card); break;
             case CardType.Gear: EditGear(cfg, card); break;
+            case CardType.Dailies: EditDailies(cfg, card, here); break;
+            case CardType.CopyText:
+                EditText(cfg, card, "Text", "{who} in {zone}");
+                TokenHint(Said(card), here);
+                ImGui.TextDisabled("Replaces what is on your clipboard. Paste it anywhere with Ctrl+V.");
+                break;
+            case CardType.Journal: EditJournal(cfg, card, here); break;
             case CardType.GameTime: EditGameTime(cfg, card, here); break;
             case CardType.Mount:
                 EditList(cfg, card, new ListSpec("Mounts", [.. MountWords, .. GameData.Plain(OwnedThing.Mounts.OwnedNames())], "Search your mounts")

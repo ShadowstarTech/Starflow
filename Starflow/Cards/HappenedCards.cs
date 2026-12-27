@@ -25,6 +25,15 @@ internal static class HappenedCards
     public static readonly string[] LookKeys = ["any", "design", "revert", "gear"];
     public static readonly string[] LookNames = ["Any of These", "A Design Went On", "Back to Your Own Look", "Your Gear Set Changed"];
 
+    // The newest one that fits. A ticked item goes by its number, and a typed word by its name.
+    private static Moment? Got(World w, Card c, string value) => w.Happened.Where(m => m.Kind == Moments.Item && m.AgeSec <= Seconds(c)
+        && (value.Length == 0 || (Starflow.Match.IsRegex(value, out _) ? Starflow.Match.AnyTerm(m.Who, value)
+            : ValueList.Parts(value).Any(p => p.TrimStart('=') is var part && (part == m.What || (!part.All(char.IsDigit) && m.Who.Contains(part, StringComparison.OrdinalIgnoreCase)))))))
+        .MinBy(m => m.AgeSec);
+
+    private static Moment? Leveled(World w, Card c, string value) => w.Happened.Where(m => m.Kind == Moments.Level && m.AgeSec <= Seconds(c)
+        && (value.Length == 0 || Starflow.Match.Number(m.Count, value))).MinBy(m => m.AgeSec);
+
     public static readonly CardInfo[] All =
     [
         CardInfo.When(CardType.Tell, "Tell (DM) Received", "Someone sent you a private message", Group) with
@@ -107,6 +116,26 @@ internal static class HappenedCards
             Chip = c => $"Look: {Name(LookKeys, LookNames, c.Option)}",
             Now = (w, _) => Last(w, Moments.Look, m => Name(LookKeys, LookNames, m.What).ToLowerInvariant()),
             Needs = _ => "Glamourer",
+        },
+        CardInfo.When(CardType.GotItem, "Got an Item", "Something went into your bags", Group) with
+        {
+            Find = "received loot obtained drop gathered fish caught crafted reward",
+            BlankOk = true,
+            Start = c => c.Number = 5,
+            Match = (w, c, v) => Got(w, c, v) is not null,
+            Said = (w, c) => Got(w, c, c.Value.Trim()) is { } m ? [m.Who, m.Count.ToString()] : null,
+            Chip = c => Blank(c.Value) ? "Got an Item" : $"Got {(SavedLists.NameOf(c) is { Length: > 0 } list ? list : ValueList.Say(c.Value, false, Eval.ItemLabel))}",
+            Now = (w, _) => Last(w, Moments.Item, m => $"{m.Count} {m.Who}"),
+        },
+        CardInfo.When(CardType.LevelUp, "Level Up", "One of your jobs reached a new level", Group) with
+        {
+            Find = "leveled job ding reached",
+            BlankOk = true,
+            Start = c => c.Number = 10,
+            Match = (w, c, v) => Leveled(w, c, v) is not null,
+            Said = (w, c) => Leveled(w, c, c.Value.Trim()) is { } m ? [m.Who, m.Count.ToString()] : null,
+            Chip = c => "Level Up" + (Blank(c.Value) ? string.Empty : $" {NumberRule.Say(c.Value)}"),
+            Now = (w, _) => Last(w, Moments.Level, m => $"{m.Who} {m.Count}"),
         },
         CardInfo.When(CardType.OnScreen, "On-Screen Message", "The game shows a message on screen", Group) with
         {

@@ -169,6 +169,9 @@ public sealed partial class MainWindow
         Text(cfg, "Name", v => card.Value = v, card.Value, "Config option");
         Text(cfg, "Value", v => card.Extra = v, card.Extra, "0");
 
+        if (Fades.Can(card.Value))
+            Seconds(cfg, "Fade Over", card.WaitMs / 1000f, 0, Fades.Most / 1000f, v => card.WaitMs = (int)MathF.Round(v * 1000), false, "0 changes it at once. Putting it back takes as long.");
+
         if (card.Value.Length > 0 && !Actions.RealOption(card.Option, card.Value))
             ImGui.TextColored(Red, $"{card.Value} is not a real option.");
         else if (card.Value.Length > 0)

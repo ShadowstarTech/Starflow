@@ -28,5 +28,24 @@ internal static class OrderCards
             Chip = c => $"Then, in {Timing.Say(Steps.Window(c).TotalSeconds)}",
             Now = (w, c) => w.StepOf?.Invoke(c)?.Say ?? "watches while the flow is on",
         },
+        // Core/Eval.cs splits the section at each one.
+        CardInfo.When(CardType.Or, "Or", "Cards above it, or the ones below", Group) with
+        {
+            Find = "either any group alternative else",
+            BlankOk = true,
+            Match = (_, _, _) => false,
+            Chip = _ => "Or",
+            Now = (_, _) => "either side is enough",
+        },
+        // Core/Repeats.cs keeps the time.
+        CardInfo.When(CardType.Every, "Every So Often", "For a moment, every 30 minutes or so", Group) with
+        {
+            Find = "timer interval repeat reminder minutes hourly loop",
+            BlankOk = true,
+            Start = c => { c.WaitMs = Repeats.Usual; c.Number = 5; },
+            Match = (w, c, _) => w.StepOf?.Invoke(c)?.On == true,
+            Chip = c => $"Every {Timing.Say(Repeats.Length(c).TotalSeconds)}",
+            Now = (w, c) => w.StepOf?.Invoke(c)?.Say ?? "the time runs while the flow is on",
+        },
     ];
 }
