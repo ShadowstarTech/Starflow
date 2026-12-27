@@ -27,6 +27,7 @@ internal static class Actions
                 CardType.Flash => Flash(world),
                 CardType.Sound => PlaySound(card),
                 CardType.Answer => Answers.Command(card, world, out var e4) is { } answer ? Cmd(answer) : new ActResult(false, e4),
+                CardType.PairAnswer => Bridges.AnswerSync(card),
                 CardType.SaveValue => Remember(card, world, by),
                 CardType.Moodle => Moodle(card, world),
                 CardType.MoodleKeep => world.Moodles is null ? new ActResult(false, "Moodles is not answering. Is it on?")

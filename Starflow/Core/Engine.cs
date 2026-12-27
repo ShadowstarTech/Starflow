@@ -46,6 +46,7 @@ internal sealed class Engine
     private readonly Dictionary<string, string> picked = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<string>> sittingOut = new(StringComparer.Ordinal);
     private readonly Chances chances = new();
+    private readonly Steps steps = new();
     private readonly HashSet<string> active = new(StringComparer.Ordinal);
     private readonly HashSet<string> held = new(StringComparer.Ordinal);
     private readonly HashSet<string> accepted = new(StringComparer.Ordinal);
@@ -218,6 +219,7 @@ internal sealed class Engine
         pretending.Clear();
         flips.Clear();
         chances.Clear();
+        steps.Clear();
         Last = new World();
         SaveValues(true);
     }
@@ -227,6 +229,8 @@ internal sealed class Engine
     {
         var world = World.Capture();
         world.Rolled = chances.Hit;
+        world.StepOf = steps.Of;
+        world.Stepped = steps.Holds;
         world.FlowState = StateOf;
         world.Pretend = c => pretending.Count > 0 && PretendLeft(c.Id) > 0;
         return world;
@@ -289,6 +293,7 @@ internal sealed class Engine
                 pending.Remove(flow.Id);
                 held.Remove(flow.Id);
                 chances.Forget(flow);
+                steps.Forget(flow);
                 continue;
             }
 
@@ -341,6 +346,7 @@ internal sealed class Engine
             if (active.Contains(flow.Id))
             {
                 chances.Look(flow, Section.Until, Last, Clock, false, Dice);
+                steps.Look(flow, Section.Until, Last, Clock);
                 if (flow.Active(Section.Until).Count > 0 && Eval.SectionMatches(flow, Section.Until, Last))
                 {
                     // Until is a rising end. The flow stays off until When itself goes false.
@@ -380,6 +386,7 @@ internal sealed class Engine
         try
         {
             chances.Look(flow, Section.When, Last, Clock, Last.Loose && flow.LingerSec > 0, Dice);
+            steps.Look(flow, Section.When, Last, Clock);
             return Eval.SectionMatches(flow, Section.When, Last);
         }
         finally
@@ -559,6 +566,7 @@ internal sealed class Engine
         var was = active.Remove(flow.Id);
         // The roll that ended it is not there to end it again the moment it starts.
         chances.Forget(flow, Section.Until);
+        steps.Forget(flow, Section.Until);
         Log.Add(flow, Did.Stopped, why);
         trying.Remove(flow.Id);
         if (manual && Last.Known) held.Add(flow.Id);
@@ -695,6 +703,7 @@ internal sealed class Engine
         about.Remove(flow.Id);
         said.Remove(flow.Id);
         chances.Forget(flow);
+        steps.Forget(flow);
         afterFight.RemoveAll(k => k.Flow.Id == flow.Id);
         runs.RemoveAll(r => r.FlowId == flow.Id);
         confirms.RemoveAll(c => c.FlowId == flow.Id);

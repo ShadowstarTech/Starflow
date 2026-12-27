@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dalamud.Game.Chat;
 using Dalamud.Game.DutyState;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
@@ -17,6 +18,7 @@ internal static class GameWatch
 
     private static readonly Dictionary<ulong, bool> friends = [];
     private static readonly Dictionary<ulong, string> friendNames = [];
+    private static readonly Dictionary<ulong, uint> friendHomes = [];
     private static DateTime friendsAt;
 
     public static void Start()
@@ -38,6 +40,7 @@ internal static class GameWatch
         Moments.Clear();
         friends.Clear();
         friendNames.Clear();
+        friendHomes.Clear();
     }
 
     // At the title screen or character list.
@@ -47,6 +50,7 @@ internal static class GameWatch
         Moments.Clear();
         friends.Clear();
         friendNames.Clear();
+        friendHomes.Clear();
         Moments.LoggedOut = true;
     }
 
@@ -129,6 +133,18 @@ internal static class GameWatch
         }
     }
 
+    // First Last@World, for when it has to be that very person.
+    public static IReadOnlyCollection<string> FriendKeys
+    {
+        get
+        {
+            Friends();
+            var worlds = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.World>();
+            return friendNames.Select(f => friendHomes.TryGetValue(f.Key, out var home) && worlds.GetRowOrDefault(home) is { } world ? $"{f.Value}@{world.Name.ExtractText()}" : null)
+                .OfType<string>().ToList();
+        }
+    }
+
     // A tell just came: whether you're away is only looked at then, and while some are waiting.
     public static void LookAway()
     {
@@ -154,6 +170,7 @@ internal static class GameWatch
                     Moments.Add(Moments.Friend, on ? "on" : "off", friend.NameString, now);
                 friends[friend.ContentId] = on;
                 friendNames[friend.ContentId] = friend.NameString;
+                friendHomes[friend.ContentId] = friend.HomeWorld;
             }
         }
         catch (Exception ex)

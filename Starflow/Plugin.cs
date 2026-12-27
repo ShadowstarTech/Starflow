@@ -291,6 +291,8 @@ public sealed class Plugin : IDalamudPlugin
         var now = (Configuration.Revision, mainWindow.IsOpen || pluginsWindow.IsOpen, Engine.Trying);
         var moved = Bridges.PluginsChanged();
         Bridges.WatchTick(moved);
+        // An update may have mended it.
+        if (moved) foreach (var link in Bridges.SyncLinks) link.Mend();
         if (moved || now != upTo || (nextEars is { } at && Engine.Clock >= at))
         {
             upTo = now;

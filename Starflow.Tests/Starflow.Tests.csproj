@@ -40,6 +40,7 @@
     <Compile Include="..\Starflow\Bridges\ModOptions.cs" Link="Source\ModOptions.cs" />
     <Compile Include="..\Starflow\Cards\*.cs" LinkBase="Source\Cards" />
     <Compile Include="..\Starflow\Bridges\Shared\*.cs" LinkBase="Source\Shared" />
+    <Compile Include="..\Starflow\Bridges\Sync\*.cs" LinkBase="Source\Sync" />
     <Compile Include="..\Starflow\Sharing\Importers.cs" Link="Source\Importers.cs" />
     <Compile Include="..\Starflow\Sharing\Share.cs" Link="Source\Share.cs" />
     <Compile Include="..\Starflow\Sharing\BackupNames.cs" Link="Source\BackupNames.cs" />
@@ -72,6 +73,8 @@
     <Compile Include="..\Starflow\Core\PlateCards.cs" Link="Source\PlateCards.cs" />
     <Compile Include="..\Starflow\Core\EventNames.cs" Link="Source\EventNames.cs" />
     <Compile Include="..\Starflow\Core\PluginWindowNames.cs" Link="Source\PluginWindowNames.cs" />
+    <Compile Include="..\Starflow\Core\SyncAsks.cs" Link="Source\SyncAsks.cs" />
+    <Compile Include="..\Starflow\Core\Steps.cs" Link="Source\Steps.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

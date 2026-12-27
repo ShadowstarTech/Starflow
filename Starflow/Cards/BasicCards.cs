@@ -59,6 +59,14 @@ internal static class BasicCards
             Chip = c => Answers.Name(c.Option) + (Answers.TakesNames(c.Option) ? From(Names(c)) : string.Empty),
             Typed = TypedText.Names,
         },
+        CardInfo.Do(CardType.PairAnswer, "Answer a Pair Request", "Accept or dismiss it in a sync plugin", Group) with
+        {
+            Find = "lightless playersync mare sync syncing accept decline",
+            Start = c => { c.Option = SyncAsks.Accept; c.Value = "any"; c.Detail = SyncAsks.Friends; },
+            Gap = c => c.Detail == SyncAsks.Names && Blank(c.Extra) ? "name, or a different From" : null,
+            Chip = c => $"{HappenedCards.Name(SyncAsks.Keys, SyncAsks.KeyNames, c.Option)} Pair Request from {(c.Detail == SyncAsks.Names ? Or(Names(c), "nobody") : HappenedCards.Name(SyncAsks.WhoKeys, SyncAsks.WhoNames, c.Detail))}",
+            Typed = TypedText.Names,
+        },
         CardInfo.Do(CardType.Setting, "Game Setting", "Change a system or UI option", Group) with
         {
             NoCharacter = _ => true,

@@ -296,6 +296,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.Schedule: EditSchedule(cfg, card); break;
             case CardType.Chance: EditChance(cfg, flow, card); break;
+            case CardType.Times or CardType.InOrder: EditSteps(cfg, card); break;
             case CardType.Weather: EditWeather(cfg, card, here); break;
             case CardType.Bags: EditBags(cfg, card); break;
             case CardType.Gear: EditGear(cfg, card); break;

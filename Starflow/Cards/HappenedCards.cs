@@ -86,6 +86,18 @@ internal static class HappenedCards
             Now = (w, _) => w.Health.MinBy(l => l.AgeSec) is { } l ? $"last: {HealthWatch.Line(l)} ({Timing.Say(Math.Floor(l.AgeSec))} ago)" : "nothing in the last two minutes",
             Typed = TypedText.Names,
         },
+        CardInfo.When(CardType.PairAsk, "Pair Request", "Someone asks to pair in a sync plugin", Group) with
+        {
+            Find = "lightless playersync mare sync syncing invite",
+            Reactive = true,
+            BlankOk = true,
+            Start = c => { c.Option = "any"; c.Number = 10; },
+            Match = (w, c, _) => Eval.Happened(w, c, Moments.Sync, c.Extra),
+            About = (w, c) => Eval.Moment(w, c, Moments.Sync, c.Extra)?.Who,
+            Chip = c => $"Pair Request{(Or(c.Option, "any") == "any" ? string.Empty : ", " + Name(SyncAsks.PluginKeys, SyncAsks.PluginNames, c.Option))}{From(Names(c))}",
+            Now = (w, _) => Last(w, Moments.Sync, m => $"{Name(SyncAsks.PluginKeys, SyncAsks.PluginNames, m.What)}{From(m.Who)}"),
+            Typed = TypedText.Names,
+        },
         CardInfo.When(CardType.LookChange, "Look Change", "A design went on, or came off", Group) with
         {
             Find = "glamourer outfit glamour gear set revert appearance",

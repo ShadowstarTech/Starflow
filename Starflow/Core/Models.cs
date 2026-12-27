@@ -120,6 +120,10 @@ public static class CardType
     public const string InfoBar = "info-bar";
     public const string OnScreen = "on-screen";
     public const string LookChange = "look-change";
+    public const string PairAsk = "pair-ask";
+    public const string PairAnswer = "pair-answer";
+    public const string Times = "times";
+    public const string InOrder = "in-order";
     public const string PluginCall = "plugin-call";
 
     public const string NearPlayer = "near-player";

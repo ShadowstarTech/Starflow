@@ -22,7 +22,9 @@ public enum Tracks
     Windows = 32,
     // Your look, when Glamourer says it is done changing.
     Looks = 64,
-    All = Hurt | Health | Friends | Moodles | Screen | Windows | Looks,
+    // Pair requests in sync plugins.
+    Sync = 128,
+    All = Hurt | Health | Friends | Moodles | Screen | Windows | Looks | Sync,
 }
 
 // Which of those the given flows need. No Dalamud types, so it can be tested.
@@ -46,6 +48,7 @@ public static class Following
         CardType.OnScreen => Tracks.Screen,
         CardType.PluginWindow => Tracks.Windows,
         CardType.LookChange => Tracks.Looks,
+        CardType.PairAsk => Tracks.Sync,
         _ => Tracks.None,
     };
 }

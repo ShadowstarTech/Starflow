@@ -45,6 +45,9 @@ public sealed partial class MainWindow
             case CardType.Answer:
                 EditAnswer(cfg, card, here);
                 return true;
+            case CardType.PairAnswer:
+                EditPairAnswer(cfg, card, here);
+                return true;
         }
         return false;
     }
@@ -149,6 +152,35 @@ public sealed partial class MainWindow
         }
         RandomTick(cfg, card);
         ImGui.TextDisabled("Plays only for you.");
+    }
+
+    private void EditPairAnswer(Configuration cfg, Card card, World here)
+    {
+        Choice(cfg, "Answer", SyncAsks.Keys, SyncAsks.KeyNames, v => card.Option = v, card.Option);
+        Choice(cfg, "In", SyncAsks.PluginKeys, SyncAsks.PluginNames, v => card.Value = v, card.Value);
+        Choice(cfg, "From", SyncAsks.WhoKeys, SyncAsks.WhoNames, v => card.Detail = v, card.Detail);
+        if (card.Detail == SyncAsks.Names)
+            EditPeople(cfg, card, here, "People", "Nobody picked, so nothing is answered.", here.Happened.Where(m => m.Kind == Moments.Sync).Select(m => m.Who),
+                whole: true, more: Group("Friends", GameWatch.FriendKeys), none: "Nobody");
+        AllowSync(cfg);
+        if (card.Option != SyncAsks.Dismiss)
+            Ui.Wrapped(Amber, card.Detail == SyncAsks.Anyone ? "Anyone who asks gets paired. Their mods load on your PC, and they see yours." : "Pairing loads their mods on your PC, and they see yours.");
+        ImGui.TextWrapped("Pair it with When, Pair Request. A request can come without a name or world. Friends and People I Pick leave those for you.");
+    }
+
+    // The same tick as in Settings.
+    private static void AllowSync(Configuration cfg)
+    {
+        var on = cfg.SyncLinks;
+        if (!on) Ui.Wrapped(Amber, "Off until you allow it. Sync plugins don't share this, so Starflow reaches into them, and their updates can break it.");
+        if (ImGui.Checkbox("Allow Answering Pair Requests", ref on))
+        {
+            cfg.SyncLinks = on;
+            foreach (var link in Bridges.SyncLinks) link.Mend();
+            cfg.Save();
+        }
+        if (!on) return;
+        foreach (var link in Bridges.SyncLinks) ImGui.TextDisabled($"{link.Label}: {Bridges.SyncState(link)}");
     }
 
     private void EditAnswer(Configuration cfg, Card card, World here)

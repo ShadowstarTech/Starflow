@@ -125,6 +125,8 @@ public static class Catalog
                 if (gap is not null) list.Add($"{Key(section, i)} needs a {gap}");
                 if (cards[i].Type == CardType.Chance && cards[i].WaitMs <= 0 && Chances.Alone(flow, section))
                     list.Add($"{Key(section, i)} needs a Roll Again time, as no other card sets it off");
+                if (Steps.IsOne(cards[i]) && Steps.Alone(flow, section, cards[i]))
+                    list.Add($"{Key(section, i)} needs a {(cards[i].Type == CardType.Times ? "card beside it to count" : "card above it and one below it")}");
                 if (reactive && cards[i].Type == CardType.Command && RandomPick.Each(cards[i]).Any(c => IsCombatCommand(c.Value)))
                     list.Add($"{Key(section, i)} uses an action or macro, which a flow that reacts to play, people, or places holds off on");
                 if (reactive && cards[i].Type == CardType.PluginCall && IsCombatPlugin(cards[i].Value))

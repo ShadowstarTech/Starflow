@@ -39,6 +39,13 @@ public sealed partial class MainWindow
                 ImGui.TextWrapped("FC members show right away if the game's login notice is on. Friends show when your friend list refreshes, such as when you open it.");
                 ImGui.TextDisabled("Token {friend} holds who it was.");
                 return true;
+            case CardType.PairAsk:
+                Choice(cfg, "In", SyncAsks.PluginKeys, SyncAsks.PluginNames, v => card.Option = v, card.Option);
+                Who(cfg, card, here, here.Happened.Where(m => m.Kind == Moments.Sync).Select(m => m.Who));
+                StaysTrue(cfg, card, 10);
+                AllowSync(cfg);
+                ImGui.TextDisabled("{who} is who asked. To accept, add an Answer a Pair Request card to Do.");
+                return true;
             case CardType.LookChange:
                 Choice(cfg, "When", HappenedCards.LookKeys, HappenedCards.LookNames, v => card.Option = v, card.Option);
                 StaysTrue(cfg, card);

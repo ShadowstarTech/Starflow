@@ -67,6 +67,8 @@ public sealed class Configuration : IPluginConfiguration
     public bool BannerAnyway { get; set; }
 
     // Mute a Bard reads the game's sound list, so it waits for a yes. Running is only true while it does.
+    // Pair requests: reads and answers them inside the sync plugins.
+    public bool SyncLinks { get; set; }
     public bool MuteBards { get; set; }
     public bool MuteBardsRunning { get; set; }
     // Your own names for the game's menu sounds.

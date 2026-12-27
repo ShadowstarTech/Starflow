@@ -94,6 +94,10 @@ public sealed class ConfigWindow : Window
         changed |= DrawTemplates(cfg);
         ImGui.Separator();
         ImGui.TextDisabled("Still being tried out:");
+        changed |= Flag("Allow Answering Pair Requests", cfg.SyncLinks, v => { cfg.SyncLinks = v; foreach (var link in Bridges.SyncLinks) link.Mend(); });
+        ImGui.TextWrapped("For the Pair Request cards. Sync plugins don't share their requests, so Starflow reaches into them, and their updates can break that. A link that doesn't fit any more switches itself off.");
+        if (cfg.SyncLinks)
+            foreach (var link in Bridges.SyncLinks) ImGui.TextDisabled($"{link.Label}: {Bridges.SyncState(link)}");
         changed |= Flag("Allow Muting One Bard", cfg.MuteBards, v =>
         {
             cfg.MuteBards = v;

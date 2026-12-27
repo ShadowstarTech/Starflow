@@ -46,6 +46,7 @@ public static class Eval
     {
         var cards = flow.Active(section);
         if (cards.Count == 0) return false;
+        if (Steps.In(cards)) return world.Stepped?.Invoke(flow, section) == true;
         var join = section == Section.Until ? flow.UntilJoin : flow.WhenJoin;
         if (join == Join.Any)
         {

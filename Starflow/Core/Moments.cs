@@ -21,6 +21,8 @@ public sealed class Moments
     // Who is the text that showed on screen.
     public const string Screen = "screen";
     public const string Look = "look";
+    // What is the sync plugin, by its card key.
+    public const string Sync = "sync";
 
     private const int Max = 60;
     // Messages come often. These don't push the rest out.

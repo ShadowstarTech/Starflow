@@ -62,6 +62,7 @@ public static class Feed
             Moments.Arrived => new(m.What switch { "world" => $"Travelled to {who}", "login" => $"Logged in as {who}", _ => $"Arrived in {who}" }, m.AgeSec, CardType.Arrived, m.What),
             Moments.Commended => new(m.Count == 1 ? "1 commendation" : $"{m.Count} commendations", m.AgeSec, CardType.Commended),
             Moments.Moodle => new($"Moodle {who}: {HappenedCards.Name(MoodleChanges.Keys, MoodleChanges.Names, m.What).ToLowerInvariant()}", m.AgeSec, CardType.MoodleMoment, m.What),
+            Moments.Sync => new($"{HappenedCards.Name(SyncAsks.PluginKeys, SyncAsks.PluginNames, m.What)} pair request{CardTable.From(m.Who)}", m.AgeSec, CardType.PairAsk, m.What),
             Moments.Look => new(HappenedCards.Name(HappenedCards.LookKeys, HappenedCards.LookNames, m.What), m.AgeSec, CardType.LookChange, m.What),
             _ => new(HappenedCards.Name(HappenedCards.DutyKeys, HappenedCards.DutyNames, m.What) + (who.Length > 0 ? $": {who}" : string.Empty), m.AgeSec, CardType.DutyMoment, m.What),
         };
