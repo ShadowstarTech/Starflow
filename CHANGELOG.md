@@ -4,6 +4,8 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+## [0.0.4.7] - 2026-12-27
+
 - Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on
 - Lighter on your PC: Starflow only checks what your flows that are on use, and stops checking when all of them are off. Lists of plugins are read when you open them or press Refresh Plugin List, not on a timer. /fl check shows how long one check takes
 - Plugins window, Watch: press Watch and see what plugins announce as it happens, along with the info bar, plugin chat lines, on-screen messages, and plugin windows. + When makes a card from any line
