@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using System.Runtime.CompilerServices;
 using Lumina.Excel.Sheets;
 
 namespace Starflow;
@@ -212,16 +210,6 @@ internal static partial class GameData
         WeatherRows();
         StatusRows();
         JobRows();
-        // The windows are made ready too. Doing that on the first draw stops the game for a moment.
-        foreach (var type in typeof(GameData).Assembly.GetTypes().Where(t => t.Namespace == "Starflow.Windows" && !t.ContainsGenericParameters))
-        {
-            foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
-            {
-                if (method.IsAbstract || method.ContainsGenericParameters) continue;
-                try { RuntimeHelpers.PrepareMethod(method.MethodHandle); }
-                catch (Exception ex) { Plugin.Log.Verbose(ex, "{Method} wasn't made ready early", method.Name); }
-            }
-        }
     });
 
     private static List<ListItem> Grouped(IEnumerable<ListItem> rows) => rows.DistinctBy(r => (r.Group, r.Key))

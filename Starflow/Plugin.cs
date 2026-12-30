@@ -83,6 +83,7 @@ public sealed class Plugin : IDalamudPlugin
         FlowSwitch.FlowById = id => Configuration.Flows.Find(f => f.Id == id);
         SavedLists.NameById = id => Configuration.Lists.Find(l => l.Id == id)?.Name ?? string.Empty;
 
+        WarmUp.Start();
         GameData.Warm();
         mainWindow = new MainWindow(this);
         configWindow = new ConfigWindow(this);
@@ -180,8 +181,13 @@ public sealed class Plugin : IDalamudPlugin
     private void DrawWindows()
     {
         if (Configuration.BannerAnyway && (ClientState.IsGPosing || Condition[ConditionFlag.OccupiedInCutSceneEvent] || Condition[ConditionFlag.WatchingCutscene] || Condition[ConditionFlag.WatchingCutscene78])) return;
+        if (!WarmUp.Ready) return;
+        var began = Stalls.Begin();
         PluginWindows.Read();
+        Stalls.End(began, "Looking at Plugin Windows");
+        began = Stalls.Begin();
         WindowSystem.Draw();
+        Stalls.End(began, "Drawing Windows");
     }
 
     public IReadOnlyList<string> CommandNames => commandsAdded;
@@ -265,8 +271,10 @@ public sealed class Plugin : IDalamudPlugin
             RememberCharacter();
             Backups.Daily(Configuration);
         }
-        if (paused) return;
+        if (paused || !WarmUp.Ready) return;
+        var began = Stalls.Begin();
         KeepUp();
+        Stalls.End(began, "Working Out What to Follow");
         Engine.Tick(false);
         if (GameWatch.Moments.MissedTells > 0 && Engine.Clock >= nextAway)
         {

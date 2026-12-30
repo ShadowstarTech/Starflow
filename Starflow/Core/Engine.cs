@@ -135,6 +135,7 @@ internal sealed class Engine
     public bool Trying => trying.Count > 0;
     // How long one check takes, evened out over the last ones, and how many there have been.
     public double CheckMs { get; private set; }
+    public FlowCosts Costs { get; } = new();
     public long Checks { get; private set; }
 
     private bool Needed() =>
@@ -256,12 +257,15 @@ internal sealed class Engine
         var began = System.Diagnostics.Stopwatch.GetTimestamp();
         Check();
         var took = System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+        Stalls.Add("One Check", took);
         CheckMs = Checks++ == 0 ? took : CheckMs * 0.9 + took * 0.1;
     }
 
     private void Check()
     {
+        var began = Stalls.Begin();
         var now = Snapshot();
+        Stalls.End(began, "Reading the Game");
         loading = !now.Known;
         if (loading)
         {
@@ -283,8 +287,12 @@ internal sealed class Engine
         // Mid zone line the snapshot is not trustworthy. Nothing starts or stops on it.
         if (Last.LoggedIn && (Last.Has("BetweenAreas") || Last.TerritoryId == 0)) return;
 
+        FlowItem? before = null;
+        var since = 0L;
         foreach (var flow in Ordered().ToList())
         {
+            Timed();
+            (before, since) = (flow, Stalls.Begin());
             if (Quiet(flow)) continue;
 
             // Most flows are off most of the time, and those need no closer look.
@@ -294,6 +302,8 @@ internal sealed class Engine
                 held.Remove(flow.Id);
                 chances.Forget(flow);
                 steps.Forget(flow);
+                Costs.Forget(flow.Id);
+                before = null;
                 continue;
             }
 
@@ -375,8 +385,15 @@ internal sealed class Engine
 
             if (tried || CooldownLeft(flow) <= 0) Start(flow, true);
         }
+        Timed();
         confirms.RemoveAll(c => c.Until < Clock);
         Upkeep();
+
+        void Timed()
+        {
+            if (before is not null) Costs.Add(before.Id, System.Diagnostics.Stopwatch.GetElapsedTime(since).TotalMilliseconds);
+            before = null;
+        }
     }
 
     // A flow that is on keeps a little more room at the edge of a distance, so standing on the line does not flicker it.

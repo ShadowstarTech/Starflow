@@ -43,6 +43,7 @@ internal static class SelfCheck
         {
             new("Game Snapshot", world.LoggedIn ? world.TerritoryName.Length > 0 : null, world.LoggedIn ? world.Line() : "Log in on a character first."),
             Cost(plugin),
+            new("Longest Stalls", true, $"{Stalls.Say(Stalls.Longest())} Getting ready took {WarmUp.TookMs / 1000.0:0.0} seconds, in the background."),
             new("Commands", plugin.CommandNames.Count > 0 ? plugin.CommandNames.Count == OwnCommands.Names.Length ? true : null : false,
                 string.Join(", ", plugin.CommandNames) + (plugin.CommandNames.Count < OwnCommands.Names.Length ? " (another plugin has the rest)" : string.Empty)),
             new("Chat Messages", ChatWatch.Seen > 0 ? true : null, ChatWatch.Seen > 0 ? $"{ChatWatch.Seen} seen since Starflow loaded." : "None seen yet. Say something in any channel, then check again."),
