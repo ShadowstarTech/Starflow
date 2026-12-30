@@ -31,6 +31,10 @@ public static class SharedIndex
 
     public static List<Entry> InTopic(IReadOnlyList<Entry> list, string topic) => [.. list.Where(e => e.Topic.Equals(topic, StringComparison.OrdinalIgnoreCase))];
 
+    // Flows that use plugins the player has on, without the ones they already added.
+    public static List<Entry> ForPlugins(IReadOnlyList<Entry> list, Func<string, bool> isOn, IReadOnlyList<FlowItem> have) =>
+        [.. list.Where(e => e.Needs.Count > 0 && e.Needs.All(isOn) && !have.Any(f => f.SharedFrom == e.File))];
+
     public sealed class Entry
     {
         public string File { get; set; } = string.Empty;

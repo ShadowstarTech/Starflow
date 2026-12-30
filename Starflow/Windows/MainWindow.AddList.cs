@@ -19,11 +19,17 @@ public sealed partial class MainWindow
         ImGui.TextDisabled(condition ? "Conditions. The same list serves When and Until." : "Actions. The same list serves Do and After.");
         if (ImGui.IsWindowAppearing()) ImGui.SetKeyboardFocusHere();
         ImGui.SetNextItemWidth(460);
-        var enter = ImGui.InputTextWithHint("##addSearch", "Search: party, chat, glamour, travel...", ref addSearch, 40, ImGuiInputTextFlags.EnterReturnsTrue);
+        var enter = ImGui.InputTextWithHint("##addSearch", condition ? "Say it: when I log in, someone waves, rain..." : "Say it: turn the music down, play a sound...", ref addSearch, 40, ImGuiInputTextFlags.EnterReturnsTrue);
 
         var hits = Catalog.Search(section, addSearch);
         // A search also finds single states, such as GPose, and adds the State card already set to it.
         var states = condition && addSearch.Trim().Length > 0 ? StateTable.Search(addSearch) : [];
+        if (enter && hits.Count == 0 && states.Count == 0 && Phrases.Search(condition, addSearch) is [var closest, ..])
+        {
+            AddCard(cfg, flow, section, closest.Type, closest.Make(section));
+            ImGui.CloseCurrentPopup();
+            return;
+        }
         if (enter && hits.Count == 0 && states.Count > 0)
         {
             AddState(cfg, flow, section, states[0]);
@@ -36,6 +42,7 @@ public sealed partial class MainWindow
             return;
         }
 
+        var said = Phrases.Search(condition, addSearch);
         var popular = condition && addSearch.Trim().Length > 0 ? PopularPicks.Find(addSearch, IsShared) : [];
         var rowHeight = ImGui.GetTextLineHeightWithSpacing();
         var live = condition && addSearch.Trim().Length == 0;
@@ -52,10 +59,22 @@ public sealed partial class MainWindow
             }
             Ui.Tip("Copy the lines of a macro in the game first. Each line becomes a Command card, and its waits become Wait cards.");
         }
-        ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(live ? 360 : 420, (hits.Count + states.Count + popular.Count + 8) * rowHeight)), false);
+        ImGui.BeginChild("addList", new Vector2(460, System.Math.Min(live ? 360 : 420, (hits.Count + states.Count + popular.Count + said.Count + 8) * rowHeight)), false);
         if (addSearch.Trim().Length > 0)
         {
-            if (hits.Count + states.Count + popular.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word.");
+            if (hits.Count + states.Count + popular.Count + said.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word, or say it another way.");
+            foreach (var phrase in said)
+            {
+                if (ImGui.Selectable($"{(condition ? "When " : string.Empty)}{(condition ? phrase.Say : Capital(phrase.Say))}##say{phrase.Say}"))
+                {
+                    AddCard(cfg, flow, section, phrase.Type, phrase.Make(section));
+                    ImGui.CloseCurrentPopup();
+                }
+                Tip($"Adds {CardTable.Find(phrase.Type)?.Label}, ready to go. You can change it after.");
+                ImGui.SameLine(340);
+                ImGui.TextDisabled(CardTable.Find(phrase.Type)?.Label ?? string.Empty);
+            }
+            if (said.Count > 0 && hits.Count > 0) ImGui.Separator();
             foreach (var desc in hits) AddRow(cfg, flow, section, desc, true);
             foreach (var state in states)
             {
@@ -91,10 +110,16 @@ public sealed partial class MainWindow
             }
             foreach (var group in Catalog.Headings(section))
             {
-                var inGroup = hits.Where(d => d.Group == group).ToList();
+                var inGroup = hits.Where(d => d.Group == group && (!cfg.Simple || Phrases.Common.Contains(d.Type))).ToList();
                 if (inGroup.Count == 0) continue;
                 Heading(group);
                 foreach (var desc in inGroup) AddRow(cfg, flow, section, desc, false);
+            }
+            if (cfg.Simple)
+            {
+                ImGui.Spacing();
+                if (ImGui.SmallButton("Show Every Card")) { cfg.Simple = false; cfg.Save(); }
+                Tip("The search finds all of them either way. Settings, Simple View brings the short list back.");
             }
         }
         ImGui.EndChild();
@@ -140,6 +165,8 @@ public sealed partial class MainWindow
         cfg.Save();
         ImGui.CloseCurrentPopup();
     }
+
+    private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     private static void Heading(string text)
     {

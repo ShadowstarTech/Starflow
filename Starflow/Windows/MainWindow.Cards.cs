@@ -27,6 +27,11 @@ public sealed partial class MainWindow
             return;
         }
         var flow = cfg.Flows.Find(f => f.Id == selectedId);
+        if (side == Side.Guide)
+        {
+            DrawGuide(cfg);
+            return;
+        }
         if (side == Side.Starter)
         {
             DrawStarter(cfg);
@@ -156,6 +161,7 @@ public sealed partial class MainWindow
             if (ImGui.Checkbox("Keep This One", ref keep)) { card.Keep = keep; cfg.Save(); }
             Tip("Leaves this as it is when the flow stops.");
         }
+        DrawExamples(cfg, card);
         if (!CardType.IsCondition(card.Type)) EditPick(cfg, flow, card);
 
         var note = card.Note ?? string.Empty;

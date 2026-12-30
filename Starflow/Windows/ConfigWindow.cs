@@ -33,6 +33,9 @@ public sealed class ConfigWindow : Window
         if (ImGui.Checkbox("Open the Window When the Plugin Loads", ref open)) { cfg.OpenUiOnLoad = open; changed = true; }
         var wrap = cfg.WrapColumns;
         if (ImGui.Checkbox("Wrap Column Contents to Fit", ref wrap)) { cfg.WrapColumns = wrap; changed = true; }
+        var simple = cfg.Simple;
+        if (ImGui.Checkbox("Simple View", ref simple)) { cfg.Simple = simple; changed = true; }
+        Ui.Tip("+ Add lists the most used cards, and a flow shows only its main options. Searching still finds everything.");
         var newer = cfg.LookForNewer;
         if (ImGui.Checkbox("Look for Newer Shared Flows", ref newer)) { cfg.LookForNewer = newer; changed = true; }
         Ui.Tip("Reads the list on GitHub once after the game starts, if you have flows from there. Nothing changes until you say so.");

@@ -33,6 +33,8 @@ public sealed partial class MainWindow
             if (ImGui.Selectable("Schedule: Weekday Evenings")) Add(cfg, Catalog.ScheduleTemplate());
             if (ImGui.Selectable("Town: Search Comment in Town")) Add(cfg, Catalog.TownTemplate());
             ImGui.Separator();
+            if (ImGui.Selectable("Build It With Me...")) OpenGuide();
+            Tip("Answer three questions in plain words, and Starflow makes the flow.");
             if (ImGui.Selectable("Get Started: Pick What You Care About...")) OpenStarter();
             Tip("Tick a few topics and Starflow adds flows for them.");
             if (ImGui.Selectable("Shared Flows from GitHub...")) OpenShared();

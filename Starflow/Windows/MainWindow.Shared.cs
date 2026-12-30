@@ -13,6 +13,7 @@ public sealed partial class MainWindow
     private string sharedPick = string.Empty;
     private string sharedMessage = string.Empty;
     private string sharedSearch = string.Empty;
+    private bool sharedMine;
 
     private void OpenShared()
     {
@@ -60,8 +61,11 @@ public sealed partial class MainWindow
 
         ImGui.SetNextItemWidth(-1);
         ImGui.InputTextWithHint("##sharedSearch", $"Search {entries.Count} flows: busy, tell, music, Moodles...", ref sharedSearch, 40);
-        var searching = sharedSearch.Trim().Length > 0;
+        var searching = sharedMine || sharedSearch.Trim().Length > 0;
+        ImGui.Checkbox("For Your Plugins", ref sharedMine);
+        Ui.Tip("Only flows that use plugins you have on, and that you haven't added yet.");
         var hits = SharedIndex.Search(entries, sharedSearch);
+        if (sharedMine) hits = SharedIndex.ForPlugins(hits, Bridges.PluginLoaded, cfg.Flows);
         if (hits.Count == 0) ImGui.TextDisabled("Nothing matches. Try a shorter word.");
         foreach (var group in SharedIndex.Groups)
         {

@@ -23,6 +23,9 @@ public sealed partial class MainWindow
             if (cfg.Flows.Count == 0)
             {
                 ImGui.Spacing();
+                if (ImGui.Button("Build It With Me")) OpenGuide();
+                Ui.Tip("Answer three questions in plain words, and Starflow makes the flow.");
+                ImGui.SameLine();
                 if (ImGui.Button("Get Started")) OpenStarter();
                 Ui.Tip("Tick what you care about, and Starflow adds flows for it. They come in switched off.");
                 ImGui.Spacing();
@@ -154,8 +157,30 @@ public sealed partial class MainWindow
         if (copyMessage.Length > 0) ImGui.TextDisabled(copyMessage);
     }
 
+    private bool moreOptions;
+
+    // Simple shows the name and folder, unless one of the others is in use.
+    private void DrawFlowOptions(Configuration cfg, FlowItem flow)
+    {
+        var used = flow.Priority != 0 || flow.CooldownSec > 0 || flow.HoldSec > 0 || flow.LingerSec > 0 || flow.IgnoreQuiet || flow.Notes.Trim().Length > 0;
+        if (cfg.Simple && !moreOptions && !used)
+        {
+            ImGui.SetNextItemWidth(190);
+            var name = flow.Name;
+            if (ImGui.InputTextWithHint("Name", "Example: Mailbox Helper", ref name, 80)) { flow.Name = name; cfg.Save(); }
+            ImGui.SetNextItemWidth(190);
+            var folder = flow.Folder;
+            if (ImGui.InputTextWithHint("Folder", "Example: Town/Housing", ref folder, 80)) { flow.Folder = folder; cfg.Save(); }
+            if (ImGui.SmallButton("More Options")) moreOptions = true;
+            Ui.Tip("Priority, cooldown, holds, quiet, and notes.");
+            return;
+        }
+        DrawAllOptions(cfg, flow);
+        if (cfg.Simple && !used && ImGui.SmallButton("Fewer Options")) moreOptions = false;
+    }
+
     // Two columns that line up, each box with its label after it. A narrow column stacks them.
-    private static void DrawFlowOptions(Configuration cfg, FlowItem flow)
+    private static void DrawAllOptions(Configuration cfg, FlowItem flow)
     {
         const float between = 14, rightBox = 100, leftMost = 190, leftLeast = 110;
         var gap = ImGui.GetStyle().ItemInnerSpacing.X;

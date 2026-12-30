@@ -86,6 +86,7 @@
     <Compile Include="..\Starflow\Core\Checkup.cs" Link="Source\Checkup.cs" />
     <Compile Include="..\Starflow\Core\Stalls.cs" Link="Source\Stalls.cs" />
     <Compile Include="..\Starflow\Core\FlowCosts.cs" Link="Source\FlowCosts.cs" />
+    <Compile Include="..\Starflow\Core\Phrases.cs" Link="Source\Phrases.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

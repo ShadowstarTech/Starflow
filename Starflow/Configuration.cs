@@ -63,6 +63,8 @@ public sealed class Configuration : IPluginConfiguration
     public List<DeletedFlow> Deleted { get; set; } = [];
     // What Set Value cards and the Moodles savestate remembered. Kept here and not on flows, so sharing a flow leaves them out.
     public List<SavedValue> Saved { get; set; } = [];
+    // Simple: + Add shows the most used cards, and a flow its main options. Starts on for someone new, and stays off for anyone who had Starflow before.
+    public bool Simple { get; set; }
     // Card types added most recently, newest first. The + Add list shows these on top.
     public List<string> RecentCards { get; set; } = [];
     // What flows changed and have not put back yet.
@@ -133,7 +135,7 @@ public sealed class Configuration : IPluginConfiguration
         {
             var folder = Plugin.PluginInterface.ConfigFile.DirectoryName;
             var old = folder is null ? null : System.IO.Path.Combine(folder, "Flow.json");
-            if (old is null || !System.IO.File.Exists(old)) return new Configuration();
+            if (old is null || !System.IO.File.Exists(old)) return new Configuration { Simple = true };
             var text = System.IO.File.ReadAllText(old);
             // Type stamps name the old assembly. The shape is the same, so drop them and read it plainly.
             text = System.Text.RegularExpressions.Regex.Replace(text, "\"\\$type\"\\s*:\\s*\"[^\"]*\"\\s*,?", string.Empty);
