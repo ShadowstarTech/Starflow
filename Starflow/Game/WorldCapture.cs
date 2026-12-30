@@ -197,6 +197,7 @@ public sealed partial class World
             WindowSource = logged ? () => Safe(ReadWindows, GameWindows.None, "The open windows") : null,
             PartyFinderCommentSource = () => logged ? PartyFinder.Comment() : string.Empty,
             Saved = Plugin.Instance.Configuration.Saved,
+            Venue = Plugin.Instance.Configuration.Venue,
             MoodleSource = logged ? Bridges.MyMoodles : null,
             HurtSource = () => lastHurt,
         };

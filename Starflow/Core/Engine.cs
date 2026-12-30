@@ -261,6 +261,9 @@ internal sealed class Engine
         CheckMs = Checks++ == 0 ? took : CheckMs * 0.9 + took * 0.1;
     }
 
+    // Which flows were ticked on at the last check, for folders with one at a time.
+    private readonly HashSet<string> wereOn = new(StringComparer.Ordinal);
+
     private void Check()
     {
         var began = Stalls.Begin();
@@ -275,6 +278,7 @@ internal sealed class Engine
         if (Last.LoggedIn && !now.LoggedIn) Reset();
         Last = now;
 
+        if (Scenes.Settle(config.Flows, config.FoldersOne, wereOn)) config.Save();
         if (!config.Enabled)
         {
             foreach (var flow in Ordered().Where(f => active.Contains(f.Id)).ToList()) Stop(flow, true, false, "Starflow was turned off");
@@ -436,6 +440,7 @@ internal sealed class Engine
             foreach (var card in flow.Active(Section.Do).Where(c => !SitsOut(flow, c) && !StillAhead(flow, c)))
             {
                 if (card.Type == CardType.SaveValue && card.Permanent) unsaved |= Actions.Follow(card, Last, flow.Name);
+                else if (card.Type == CardType.DoorCount) Actions.CountDoor(card, Last);
                 else if (card.Type == CardType.MoodleKeep && watched.Add(card.Id)) KeepMoodles(flow, card, !Quiet(flow));
                 else if (card.Type is CardType.Title or CardType.MoodleMade or CardType.PlateLine or CardType.PlateMark && Holds(flow, card)) KeepWords(flow, card);
             }
@@ -557,7 +562,16 @@ internal sealed class Engine
         pending.Remove(id);
         askLost.Remove(id);
         held.Add(id);
-        if (config.Flows.Find(f => f.Id == id) is { } flow) Log.Add(flow, Did.Skipped, "you said no");
+        if (config.Flows.Find(f => f.Id == id) is not { } flow) return;
+        Greeted(flow);
+        Log.Add(flow, Did.Skipped, "you said no");
+    }
+
+    // Greet Once is done with the player this flow is about, and goes on to the next one.
+    private void Greeted(FlowItem flow)
+    {
+        if (about.GetValueOrDefault(flow.Id) is not { Length: > 0 } who) return;
+        foreach (var card in flow.Active(Section.When).Where(c => c.Type == CardType.GreetOnce)) VenueBook.Greeted.Mark(card.Id, who, Last.Now);
     }
 
     public void Answer(Confirm confirm, bool yes)
@@ -753,6 +767,7 @@ internal sealed class Engine
         lastStart[flow.Id] = Clock;
         // One you said yes to is about whoever the prompt was about.
         if (!accepted.Contains(flow.Id) || !about.ContainsKey(flow.Id)) Note(flow);
+        Greeted(flow);
         // It came true again while After was still waiting. The rest of After is dropped, and nothing is put back yet:
         // the flow still owns what it changed, with the value from before it first started.
         if (runs.RemoveAll(r => r.FlowId == flow.Id && r.Phase == Section.After) > 0)
@@ -1360,6 +1375,7 @@ internal sealed class Engine
             "bard" => "a muted bard",
             GearSets.Slot => "your gear set",
             HudLayouts.Slot => "your HUD layout",
+            CardType.Walk => "walking or running",
             "minion" => "your minion",
             "mount" => "your mount",
             "accessory" => "your fashion accessory",
@@ -1387,6 +1403,7 @@ internal sealed class Engine
         CardType.GearSet => GearSets.Slot,
         CardType.BardMute => BardSpots.Slot + card.Id,
         CardType.HudLayout => HudLayouts.Slot,
+        CardType.Walk => CardType.Walk,
         CardType.Minion => "minion",
         CardType.MountUse => "mount",
         CardType.AccessoryUse => "accessory",

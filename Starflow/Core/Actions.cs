@@ -68,6 +68,9 @@ internal static class Actions
                 CardType.BardMute => BardMute.Mute(card, world),
                 CardType.GearSet => Wardrobe.Wear(card.Value),
                 CardType.HudLayout => Wardrobe.ShowLayout(HudLayouts.Of(card)),
+                CardType.Walk => Wardrobe.Walk(card.Flag),
+                CardType.DoorCount => CountDoor(card, world),
+                CardType.SongStep => StepSong(card),
                 CardType.PlayerAction => PlayerActions.Run(card, world, confirmed),
                 _ => new ActResult(false, "Unknown card " + card.Type),
             };
@@ -111,6 +114,7 @@ internal static class Actions
             Leftovers.Comment => world.SearchComment.Trim() is { Length: > 0 } comment ? comment : null,
             Leftovers.ModCollection => Bridges.OwnCollection(),
             GearSets.Slot => Wardrobe.Worn()?.Key,
+            CardType.Walk => Wardrobe.Walking(),
             HudLayouts.Slot => Wardrobe.Layout() is > 0 and var layout ? layout.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
             _ => null,
         };
@@ -165,7 +169,7 @@ internal static class Actions
         if (key == Leftovers.Comment) return ChatSender.TrySend(ChatSender.Comment(original), out error);
         if (key == Leftovers.ModCollection) return Bridges.PutBackCollection(original, out error);
 
-        if (key is GearSets.Slot or HudLayouts.Slot) return Wardrobe.PutBack(key, original, out error);
+        if (key is GearSets.Slot or HudLayouts.Slot or CardType.Walk) return Wardrobe.PutBack(key, original, out error);
 
         if (key == "glamour") return Bridges.RevertGlamour(out error);
         // Until the next gear change, so your own gear shows again by itself from then on.
@@ -352,6 +356,22 @@ internal static class Actions
         if (text.Length == 0) return new ActResult(false, "Nothing to show.");
         show(text);
         return new ActResult(true, text);
+    }
+
+    // Also on every check while its flow is on.
+    public static ActResult CountDoor(Card card, World world)
+    {
+        VenueBook.Door.See(DoorCount.At(world, card), world.Now);
+        return new ActResult(true, $"{VenueBook.Door.Inside} here now, {VenueBook.Door.Came} so far");
+    }
+
+    private static ActResult StepSong(Card card)
+    {
+        var cfg = Plugin.Instance.Configuration;
+        var songs = cfg.Venue.Songs;
+        if (songs.Songs.Count == 0) return new ActResult(false, "Your set list is empty. Add songs in the Venue window.");
+        if (songs.Step(card.Option, DateTime.UtcNow)) cfg.Save();
+        return new ActResult(true, songs.Say(DateTime.Now));
     }
 
     private static ActResult SetTimer(Card card, World world)

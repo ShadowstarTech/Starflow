@@ -27,6 +27,11 @@ public sealed partial class MainWindow
             return;
         }
         var flow = cfg.Flows.Find(f => f.Id == selectedId);
+        if (side == Side.Scene)
+        {
+            DrawScene(cfg);
+            return;
+        }
         if (side == Side.Guide)
         {
             DrawGuide(cfg);
@@ -434,7 +439,7 @@ public sealed partial class MainWindow
                 break;
             case CardType.Webhook: EditWebhook(cfg, card, here); break;
             default:
-                if (!EditFlowCard(cfg, flow, card) && !EditNearCard(cfg, flow, card, here) && !EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here) && !EditSavedCard(cfg, card, here)) EditReaction(cfg, card, here);
+                if (!EditVenueCard(cfg, card, here) && !EditFlowCard(cfg, flow, card) && !EditNearCard(cfg, flow, card, here) && !EditPluginCard(cfg, card, here) && !EditHappenedCard(cfg, card, here) && !EditAlertCard(cfg, card, here) && !EditSavedCard(cfg, card, here)) EditReaction(cfg, card, here);
                 break;
         }
     }

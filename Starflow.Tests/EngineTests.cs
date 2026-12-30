@@ -772,6 +772,7 @@ namespace Starflow
         public float PollSec = 0.4f;
         public List<FlowItem> Flows = [];
         public List<string> FoldersOff = [];
+        public List<string> FoldersOne = [];
         public List<string> Folders = [];
         public List<SavedValue> Saved = [];
         public List<Leftover> Leftovers = [];
@@ -839,6 +840,7 @@ namespace Starflow
 
         public static readonly HashSet<string> Followed = [];
         public static bool Follow(Card card, World world, string by) => !Followed.Add(card.Value) && false;
+        public static ActResult CountDoor(Card card, World world) => new(true, string.Empty);
 
         public static string Titled = "";
         public static void KeepUp(Card card, World world) => Titled = card.Value;

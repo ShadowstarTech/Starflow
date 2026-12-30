@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using FFXIVClientStructs.FFXIV.Client.Game.Control;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using Lumina.Excel.Sheets;
 
 namespace Starflow;
 
-// Your gear sets and HUD layouts. Both are read from the game and changed with its own commands.
+// Your gear sets and HUD layouts, read from the game and changed with its own commands. Also walking, which has none.
 internal static unsafe class Wardrobe
 {
     private static List<GearSets.GearSet> sets = [];
@@ -73,8 +74,24 @@ internal static unsafe class Wardrobe
 
     public static string? StillShowing(int wanted) => Layout() is var now && now != 0 && now != wanted ? $"The game kept HUD layout {now}." : null;
 
+    // On while you walk, or null when it can't be read.
+    public static string? Walking() => Control.Instance() is var control && control is null ? null : control->IsWalking ? "on" : "off";
+
+    public static ActResult Walk(bool walk)
+    {
+        if (Walking() is not { } was) return new ActResult(false, "The game isn't ready for that yet.");
+        Control.Instance()->IsWalking = walk;
+        return new ActResult(true, walk ? "Walking" : "Running", CardType.Walk, was, Set: walk ? "on" : "off");
+    }
+
     public static bool PutBack(string key, string original, out string error)
     {
+        if (key == CardType.Walk)
+        {
+            var back = Walk(original == "on");
+            error = back.Ok ? string.Empty : back.Detail;
+            return back.Ok;
+        }
         error = "What you had before could not be read.";
         if (original.Length == 0) return false;
         var result = key == GearSets.Slot ? Wear(original) : ShowLayout(int.TryParse(original, out var n) ? Math.Clamp(n, 1, HudLayouts.Most) : 1);

@@ -160,6 +160,13 @@ public static class CardType
     public const string Bags = "bags";
     public const string Gear = "gear";
     public const string GameTime = "game-time";
+    public const string Opening = "opening";
+    public const string DoorIs = "door-is";
+    public const string GreetOnce = "greet-once";
+    public const string SongChange = "song-change";
+    public const string DoorCount = "door-count";
+    public const string SongStep = "song-step";
+    public const string Walk = "walk";
     public const string FlowState = "flow-state";
     public const string FlowSet = "flow-set";
 

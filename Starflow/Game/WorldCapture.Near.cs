@@ -41,6 +41,7 @@ public sealed partial class World
         // Slower to read, so only for a card that asks. In PvP nobody gets told what the other side is up to.
         var closer = !Plugin.ClientState.IsPvP && Starflow.People.AnyAsks(Plugin.Instance.Configuration.Flows);
         var players = closer ? PlayersById() : [];
+        var regulars = Plugin.Instance.Configuration.Venue.Regulars;
         foreach (var obj in Plugin.ObjectTable)
         {
             // From 200 on are copies the game makes for itself, such as the ones that pose in Group Pose.
@@ -58,6 +59,7 @@ public sealed partial class World
                 IsTarget = pc.EntityId == targeted,
                 Friend = pc.StatusFlags.HasFlag(StatusFlags.Friend),
                 Party = pc.StatusFlags.HasFlag(StatusFlags.PartyMember) || pc.StatusFlags.HasFlag(StatusFlags.AllianceMember),
+                Regular = regulars.Count > 0 && Regulars.Find(regulars, name + "@" + (pc.HomeWorld.ValueNullable?.Name.ToString() ?? string.Empty)) is not null,
                 Away = pc.OnlineStatus.RowId == AwayStatus,
                 RolePlaying = pc.OnlineStatus.RowId == RolePlayStatus,
                 Hp = (int)pc.CurrentHp,

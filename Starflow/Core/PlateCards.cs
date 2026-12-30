@@ -7,7 +7,8 @@ namespace Starflow;
 public sealed record PlateLine(string Text, Vector3? Color, Vector3? Glow);
 
 // Names is who it is for, as a card's list of names. Icon is one of the game's small status icons, or 0.
-public sealed record PlateMark(string Names, string Note, uint Icon, Vector3? Color, Vector3? Glow);
+// Own shows your own note on each of your regulars.
+public sealed record PlateMark(string Names, string Note, uint Icon, Vector3? Color, Vector3? Glow, bool Own = false);
 
 public sealed record PlatePart(string Part, Vector3? Color, Vector3? Glow);
 
@@ -16,14 +17,14 @@ public static class PlateCards
 {
     public const string Slot = "plate-";
     public const int TextMax = 60;
-    public const string Named = "named";
+    public const string Named = "named", Known = "regulars";
     public const string HideTitle = "title", HideCompany = "company", HideIcon = "icon", ColorName = "color";
     public static readonly string[] PartKeys = [HideTitle, HideCompany, HideIcon, ColorName];
     public static readonly string[] PartNames = ["Hide My Title", "Hide My Free Company Tag", "Hide My Status Icon", "Color My Name"];
 
     // Who a highlight is on: the same choices as Player Action, or the names on the card.
-    public static readonly string[] WhoKeys = ["who", "target", Named, .. PlayerActs.WhoKeys.Where(k => k is not ("who" or "target"))];
-    public static readonly string[] WhoNames = [PlayerActs.WhoNames[1], PlayerActs.WhoNames[0], "The Names I Pick", .. PlayerActs.WhoNames.Skip(2)];
+    public static readonly string[] WhoKeys = ["who", "target", Named, Known, .. PlayerActs.WhoKeys.Where(k => k is not ("who" or "target"))];
+    public static readonly string[] WhoNames = [PlayerActs.WhoNames[1], PlayerActs.WhoNames[0], "The Names I Pick", "Your Regulars", .. PlayerActs.WhoNames.Skip(2)];
 
     public static string Who(Card card) => Array.Find(WhoKeys, k => k == card.Option) ?? WhoKeys[0];
 
@@ -46,6 +47,8 @@ public static class PlateCards
     {
         CardType.PlateLine => string.IsNullOrWhiteSpace(card.Value) ? "text" : null,
         CardType.PlateMark when Who(card) == Named && string.IsNullOrWhiteSpace(card.Extra) => "name",
+        // Your notes are enough.
+        CardType.PlateMark when Who(card) == Known => null,
         CardType.PlateMark => string.IsNullOrWhiteSpace(card.Value) && card.Number <= 0 && Titles.Colors(card.Detail) is (null, null) ? "color, icon, or note" : null,
         CardType.PlatePart when Part(card) == ColorName => Titles.Colors(card.Detail) is (null, null) ? "color" : null,
         _ => null,

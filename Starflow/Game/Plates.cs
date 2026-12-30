@@ -92,7 +92,9 @@ internal static class Plates
             if (!Eval.Sender(name, mark.Names)) continue;
             if (mark.Icon != 0) plate.NameIconId = (int)mark.Icon;
             if (mark.Color is not null || mark.Glow is not null) plate.NameParts.TextWrap = Wrap(mark.Color, mark.Glow);
-            if (mark.Note.Length > 0) notes.Add(Paint(mark.Note, mark.Color, mark.Glow));
+            var note = mark.Own && Regulars.Find(Plugin.Instance.Configuration.Venue.Regulars, name + "@" + (player.HomeWorld.ValueNullable?.Name.ToString() ?? string.Empty)) is { Note.Length: > 0 } known
+                ? PlateCards.Clean(known.Note) : mark.Note;
+            if (note.Length > 0) notes.Add(Paint(note, mark.Color, mark.Glow));
         }
         if (notes.Count > 0) OnTop(plate, notes);
     }
@@ -155,6 +157,13 @@ internal static class Plates
                 return true;
         }
         var names = card.Extra;
+        if (PlateCards.Who(card) == PlateCards.Known)
+        {
+            names = Regulars.Names(world.Venue.Regulars);
+            if (names.Length == 0) { error = "You have no regulars yet. Add them in the Venue window."; Drop(slot); return false; }
+            Set(slot, new PlateMark(names, text, (uint)Math.Max(0, card.Number), color, glow, true));
+            return true;
+        }
         if (PlateCards.Who(card) != PlateCards.Named)
         {
             if (PlayerActs.Find(new Card { Extra = PlateCards.Who(card) }, world, out error) is not { } who)

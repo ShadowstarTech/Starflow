@@ -45,6 +45,10 @@ public sealed class Configuration : IPluginConfiguration
     public List<string> Folders { get; set; } = [];
     // Folders that are switched off. Their flows rest, and keep their own On ticks for when the folder comes back.
     public List<string> FoldersOff { get; set; } = [];
+    // Folders where switching one flow on switches the others off.
+    public List<string> FoldersOne { get; set; } = [];
+    // Opening hours, the set list, and your regulars.
+    public VenueBook Venue { get; set; } = new();
     // On screen: which flows are on in the server info bar, and a bar of buttons.
     public bool InfoBar { get; set; }
     public bool ShowQuick { get; set; }

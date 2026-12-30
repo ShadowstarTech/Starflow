@@ -9,7 +9,7 @@ public static class CardTable
 {
     public static readonly IReadOnlyList<CardInfo> All =
     [
-        .. YouCards.All, .. WhereCards.All, .. NearCards.All, .. PeopleCards.All, .. TimeCards.All, .. OrderCards.All, .. DailyCards.All, .. HappenedCards.All, .. ReactionCards.All, .. PluginWhenCards.All, .. FlowCards.All,
+        .. YouCards.All, .. WhereCards.All, .. NearCards.All, .. PeopleCards.All, .. TimeCards.All, .. OrderCards.All, .. DailyCards.All, .. VenueCards.All, .. HappenedCards.All, .. ReactionCards.All, .. PluginWhenCards.All, .. FlowCards.All,
         .. BasicCards.All, .. AlertCards.All, .. StatusCards.All, .. LookCards.All, .. PlayerCards.All, .. PluginDoCards.All, .. TravelCards.All,
     ];
 

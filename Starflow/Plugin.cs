@@ -54,6 +54,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ActivityWindow activityWindow;
     private readonly MissedWindow missedWindow;
     private readonly ValuesWindow valuesWindow;
+    private readonly VenueWindow venueWindow;
     private bool paused;
     private TimeSpan? pauseUntil;
     private int askSeen;
@@ -93,7 +94,8 @@ public sealed class Plugin : IDalamudPlugin
         activityWindow = new ActivityWindow(this);
         missedWindow = new MissedWindow(this);
         valuesWindow = new ValuesWindow(this);
-        Engine.Watched = () => mainWindow.IsOpen || helpWindow.IsOpen || valuesWindow.IsOpen || activityWindow.IsOpen;
+        venueWindow = new VenueWindow(this);
+        Engine.Watched = () => mainWindow.IsOpen || venueWindow.IsOpen || helpWindow.IsOpen || valuesWindow.IsOpen || activityWindow.IsOpen;
         Engine.Waking = GameWatch.Moments.Rest;
         WindowSystem.AddWindow(mainWindow);
         WindowSystem.AddWindow(configWindow);
@@ -104,6 +106,8 @@ public sealed class Plugin : IDalamudPlugin
         WindowSystem.AddWindow(activityWindow);
         WindowSystem.AddWindow(missedWindow);
         WindowSystem.AddWindow(valuesWindow);
+        WindowSystem.AddWindow(venueWindow);
+        WindowSystem.AddWindow(new SongWindow(this));
         WindowSystem.AddWindow(new QuickWindow(this));
 
         foreach (var name in OwnCommands.Names)
@@ -209,6 +213,7 @@ public sealed class Plugin : IDalamudPlugin
     public void OpenActivity(FlowItem? flow) => activityWindow.Show(flow);
     public void OpenCheck() => activityWindow.ShowCheck();
     public void OpenValues() => valuesWindow.IsOpen = true;
+    public void OpenVenue(string tab) => venueWindow.Open(tab);
     public void CameBack() => missedWindow.Back();
     public void OpenAsk() => askWindow.IsOpen = true;
     public void OpenFlow(string id) { mainWindow.OpenFlow(id); }
@@ -451,6 +456,7 @@ public sealed class Plugin : IDalamudPlugin
                 Notify("/fl dry Name — Do list");
                 Notify("/fl buttons — show or hide Quick Buttons");
                 Notify("/fl timer 10 Tea — a 10 minute timer, and /fl timer off Tea to stop it");
+                Notify("/fl venue — hours, door count, regulars, and set list. /fl song next for the next song");
                 Notify("/fl now | zone | plugins | values | log | check | pause | resume | prompts | config");
                 helpWindow.IsOpen = true;
                 break;
@@ -462,6 +468,20 @@ public sealed class Plugin : IDalamudPlugin
                 Notify(Configuration.ShowQuick ? "Quick Buttons are on screen." : "Quick Buttons are hidden.");
                 break;
             case "values": OpenValues(); break;
+            case "venue": OpenVenue(string.Empty); break;
+            case "song" or "songs":
+            {
+                var songs = Configuration.Venue.Songs;
+                var step = parts.Length > 1 ? parts[1].Trim().ToLowerInvariant() : string.Empty;
+                if (songs.Songs.Count == 0 || step.Length == 0) OpenVenue("Set List");
+                else if (Array.IndexOf(SetList.Keys, step) < 0) Notify("Say what to do: /fl song next, back, start, or stop");
+                else
+                {
+                    if (songs.Step(step, DateTime.UtcNow)) Configuration.Save();
+                    Notify(songs.On ? "Song " + songs.Say(DateTime.Now) : "The set is over.");
+                }
+                break;
+            }
             case "log" or "activity": OpenActivity(null); break;
             case "check": OpenCheck(); break;
             case "zone" or "where":

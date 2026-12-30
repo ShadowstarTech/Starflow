@@ -66,8 +66,8 @@ public static class Catalog
 
     // Heading order in the + Add list.
     public static IReadOnlyList<string> Headings(Section section) => section is Section.When or Section.Until
-        ? ["You", "Where", "People", "Time", "When Something Happens", "Reactions", "Plugins", "Flows"]
-        : ["Basics", "Alerts", "Status", "Looks", "People", "Plugins", "Flows", "Travel and Session"];
+        ? ["You", "Where", "People", "Time", "Venue", "When Something Happens", "Reactions", "Plugins", "Flows"]
+        : ["Basics", "Alerts", "Status", "Looks", "People", "Venue", "Plugins", "Flows", "Travel and Session"];
 
     // Cards whose label, hint, or group holds every word of the search, best first: label starts with it,
     // then label contains it, then the rest. An empty search returns the whole list.

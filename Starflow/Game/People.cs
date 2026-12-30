@@ -17,6 +17,8 @@ public sealed record Person(string Name, string World, uint Id, Vector3 At, floa
     public bool IsTarget { get; init; }
     public bool Friend { get; init; }
     public bool Party { get; init; }
+    // On your list in the Venue window.
+    public bool Regular { get; init; }
     public bool Away { get; init; }
     public bool RolePlaying { get; init; }
     public int Hp { get; init; }
@@ -39,8 +41,8 @@ public static class People
     // Nearby Player: Option is "what|who".
     public static readonly string[] DoingKeys = ["any", "music", "dance", "sit", "on-me", "at-name", "combat", "away", "rp", "down", "effect", "no-effect"];
     public static readonly string[] DoingNames = ["Anything", "Playing Music", "Dancing or in a Looping Emote", "Sitting or Dozing", "Targeting You", "Targeting a Named Player", "In Combat", "Away from Keyboard", "Role-Playing", "Knocked Out", "With an Effect", "Without an Effect"];
-    public static readonly string[] WhoKeys = ["anyone", "friends", "party", "strangers"];
-    public static readonly string[] WhoNames = ["Anyone", "Friends", "Party Members", "Not a Friend or Party Member"];
+    public static readonly string[] WhoKeys = ["anyone", "friends", "party", "strangers", "regulars"];
+    public static readonly string[] WhoNames = ["Anyone", "Friends", "Party Members", "Not a Friend or Party Member", "Your Regulars"];
 
     // Nearby Count: Option is where the circle is, then who to leave out.
     public static readonly string[] CenterKeys = ["me", "tight", "target", "music", "name"];
@@ -126,6 +128,7 @@ public static class People
         "friends" => p.Friend,
         "party" => p.Party,
         "strangers" => !p.Friend && !p.Party,
+        "regulars" => p.Regular,
         _ => true,
     };
 

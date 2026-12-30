@@ -29,7 +29,7 @@ public sealed partial class MainWindow : Window
     private string subfolderText = string.Empty;
     private string? dryFor;
     // What the right side shows.
-    private enum Side { Card, Import, Shared, Publish, Starter, Guide }
+    private enum Side { Card, Import, Shared, Publish, Starter, Guide, Scene }
     private Side side;
     private int importKind;
     private string importText = string.Empty;
@@ -82,6 +82,9 @@ public sealed partial class MainWindow : Window
         ImGui.SameLine();
         if (ImGui.Button("Values")) plugin.OpenValues();
         Ui.Tip("What your flows have saved for later.");
+        ImGui.SameLine();
+        if (ImGui.Button("Venue")) plugin.OpenVenue(string.Empty);
+        Ui.Tip("Opening hours, a door count, your regulars, and a set list.");
         ImGui.SameLine();
         if (ImGui.Button("Activity")) plugin.OpenActivity(null);
         Ui.Tip("What your flows did, deleted flows, backups, and a self-check.");

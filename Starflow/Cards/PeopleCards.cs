@@ -78,7 +78,7 @@ internal static class PeopleCards
     private static string NearChip(Card c)
     {
         var doing = People.Pick(c.Option, People.DoingKeys);
-        var names = c.Permanent || Blank(c.Extra) ? People.Pick(c.Option, People.WhoKeys) switch { "friends" => "Friend", "party" => "Party Member", "strangers" => "Stranger", _ => "Player" } : Names(c);
+        var names = c.Permanent || Blank(c.Extra) ? People.Pick(c.Option, People.WhoKeys) switch { "friends" => "Friend", "party" => "Party Member", "strangers" => "Stranger", "regulars" => "Regular", _ => "Player" } : Names(c);
         var what = doing switch
         {
             "any" => string.Empty,

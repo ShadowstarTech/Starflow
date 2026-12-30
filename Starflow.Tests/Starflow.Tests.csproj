@@ -87,6 +87,12 @@
     <Compile Include="..\Starflow\Core\Stalls.cs" Link="Source\Stalls.cs" />
     <Compile Include="..\Starflow\Core\FlowCosts.cs" Link="Source\FlowCosts.cs" />
     <Compile Include="..\Starflow\Core\Phrases.cs" Link="Source\Phrases.cs" />
+    <Compile Include="..\Starflow\Core\Venue\VenueBook.cs" Link="Source\VenueBook.cs" />
+    <Compile Include="..\Starflow\Core\Venue\OpenHours.cs" Link="Source\OpenHours.cs" />
+    <Compile Include="..\Starflow\Core\Venue\DoorCount.cs" Link="Source\DoorCount.cs" />
+    <Compile Include="..\Starflow\Core\Venue\Greets.cs" Link="Source\Greets.cs" />
+    <Compile Include="..\Starflow\Core\Venue\SetList.cs" Link="Source\SetList.cs" />
+    <Compile Include="..\Starflow\Core\Venue\Scenes.cs" Link="Source\Scenes.cs" />
     <Compile Include="..\Starflow\Core\UndoHistory.cs" Link="Source\UndoHistory.cs" />
     <Compile Include="..\Starflow\Game\OptionGuide.cs" Link="Source\OptionGuide.cs" />
     <Compile Include="..\Starflow\Sharing\SharedIndex.cs" Link="Source\SharedIndex.cs" />

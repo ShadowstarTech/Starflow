@@ -37,6 +37,8 @@ public sealed partial class MainWindow
             Tip("Answer three questions in plain words, and Starflow makes the flow.");
             if (ImGui.Selectable("Get Started: Pick What You Care About...")) OpenStarter();
             Tip("Tick a few topics and Starflow adds flows for them.");
+            if (ImGui.Selectable("New Scene...")) OpenScene();
+            Tip("Music, outfit, title, and more in one switch, put back together.");
             if (ImGui.Selectable("Shared Flows from GitHub...")) OpenShared();
             Tip("Ready-made flows from other players.");
             ImGui.EndPopup();
@@ -153,6 +155,14 @@ public sealed partial class MainWindow
             ImGui.CloseCurrentPopup();
         }
         QuickMenu(cfg, FlowSwitch.ForFolder(folder));
+        var one = Scenes.IsOne(cfg.FoldersOne, folder);
+        if (ImGui.MenuItem("One Flow at a Time", string.Empty, one))
+        {
+            if (one) cfg.FoldersOne.RemoveAll(f => Scenes.IsOne([f], folder));
+            else cfg.FoldersOne.Add(folder);
+            cfg.Save();
+        }
+        Tip("Switching one flow in this folder on switches the others off.");
         if (Folders.Parent(folder).Length > 0 && ImGui.Selectable("Move to Top Level"))
             Repath(cfg, folder, Folders.Leaf(folder));
         if (cfg.Flows.Exists(f => Folders.Under(f.FolderKey, folder)))
@@ -172,6 +182,7 @@ public sealed partial class MainWindow
         if (ImGui.Selectable("Remove Folder (Flows Move Up a Level)"))
         {
             FlowSwitch.Remove(cfg.Flows, cfg.Folders, cfg.FoldersOff, folder);
+            cfg.FoldersOne.RemoveAll(f => Folders.Under(f, folder));
             cfg.Save();
         }
         ImGui.EndPopup();
@@ -187,6 +198,7 @@ public sealed partial class MainWindow
     private static void Repath(Configuration cfg, string from, string to)
     {
         if (!FlowSwitch.Repath(cfg.Flows, cfg.Folders, cfg.FoldersOff, from, to)) return;
+        cfg.FoldersOne = cfg.FoldersOne.ConvertAll(f => Folders.Under(f, from) ? Folders.Clean(Folders.Clean(to) + "/" + Folders.Clean(f)[Folders.Clean(from).Length..]) : f);
         QuickButtons.Repath(cfg.Quick, from, to);
         cfg.Save();
     }

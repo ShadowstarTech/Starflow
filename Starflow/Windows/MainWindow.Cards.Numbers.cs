@@ -92,7 +92,7 @@ public sealed partial class MainWindow
     }
 
     // One time of day, in minutes since midnight.
-    private static bool Clock(string label, ref int minutes)
+    internal static bool Clock(string label, ref int minutes)
     {
         const ImGuiSliderFlags clamp = ImGuiSliderFlags.AlwaysClamp;
         var (hour, minute) = (minutes / 60 % 24, minutes % 60);
