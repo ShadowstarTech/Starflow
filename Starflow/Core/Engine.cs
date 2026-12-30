@@ -34,7 +34,7 @@ internal sealed class Engine
     private readonly Dictionary<string, string[]> said = new(StringComparer.Ordinal);
 
     // What can be put back without a character logged in.
-    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "call:", "title", BardSpots.Slot, PlateCards.Slot];
+    private static readonly string[] Local = ["setting:", "penumbra:", "plugin:", "collection:", "yesalready", "pandora:", "orchestrion", "customize:", "call:", "title", BardSpots.Slot, PlateCards.Slot];
 
     private readonly Configuration config;
     private readonly Dictionary<string, TimeSpan> trueSince = new(StringComparer.Ordinal);
@@ -1341,6 +1341,8 @@ internal sealed class Engine
         {
             "pandora-feature" when name.Length > 0 => "pandora:" + name,
             "yesalready" => "yesalready",
+            "orchestrion-song" => "orchestrion",
+            "customize-profile" when name.Length > 0 => "customize:" + name,
             "yesalready-feature" when name.Length > 0 => "yesalready:" + name,
             _ => null,
         };
@@ -1368,6 +1370,8 @@ internal sealed class Engine
             "penumbra" => "Penumbra mod " + key["penumbra:".Length..],
             "yesalready" => bits.Length > 1 ? "YesAlready " + bits[1] : "YesAlready",
             "pandora" => "Pandora's Box " + bits[^1],
+            "orchestrion" => "Orchestrion's song",
+            "customize" => "Customize+ " + key["customize:".Length..],
             "moodle" => "Moodles",
             "title" => "your title",
             Leftovers.Comment => "your search comment",

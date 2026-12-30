@@ -14,10 +14,12 @@ internal static partial class Bridges
     public const string OpenMain = "open-main";
     public const string OpenConfig = "open-config";
 
-    public static readonly string[] ControlKeys = [YesAlreadyPlugin, YesAlreadyFeature, YesAlreadyPause, PandoraFeature, OpenMain, OpenConfig];
-    public static readonly string[] ControlNames = ["YesAlready: On or Off", "YesAlready: One Feature", "YesAlready: Pause for a While", "Pandora's Box: One Feature", "Open a Plugin's Window", "Open a Plugin's Settings"];
+    public static readonly string[] ControlKeys = [YesAlreadyPlugin, YesAlreadyFeature, YesAlreadyPause, PandoraFeature, OrchestrionSong, CustomizeProfile, OpenMain, OpenConfig];
+    public static readonly string[] ControlNames = ["YesAlready: On or Off", "YesAlready: One Feature", "YesAlready: Pause for a While", "Pandora's Box: One Feature", "Orchestrion: Play a Song", "Customize+: One Profile", "Open a Plugin's Window", "Open a Plugin's Settings"];
 
     public static string ControlPlugin(Card card) => card.Option is OpenMain or OpenConfig ? (card.Value ?? string.Empty).Trim()
+        : card.Option == OrchestrionSong ? "orchestrion"
+        : card.Option == CustomizeProfile ? "CustomizePlus"
         : card.Option.StartsWith("pandora", StringComparison.Ordinal) ? "PandorasBox" : "YesAlready";
 
     // Runs the card. Original is "1" or "0" for what was there before, empty when nothing is put back.
@@ -63,6 +65,15 @@ internal static partial class Bridges
                 detail = "YesAlready paused " + Timing.Say(seconds);
                 return true;
             }
+            case OrchestrionSong:
+            {
+                if (!PlaySong(card.Number, out detail)) return false;
+                // The game's own music comes back when it stops.
+                original = "0";
+                detail = "Playing " + name;
+                return true;
+            }
+            case CustomizeProfile: return SwitchProfile(name, card.Flag, out original, out detail);
             case PandoraFeature:
             {
                 if (!TryFunc<string, bool?>("PandorasBox.GetFeatureEnabled", name, out var was)) { detail = "Pandora's Box did not answer."; return false; }
@@ -87,6 +98,8 @@ internal static partial class Bridges
     {
         error = string.Empty;
         var on = original == "1";
+        if (key == SongSlot) return PlaySong(0, out error);
+        if (key.StartsWith(ProfileSlot, StringComparison.Ordinal)) return SwitchProfile(key[ProfileSlot.Length..], on, out _, out error);
         if (key == "yesalready") return Act("YesAlready.SetPluginEnabled", on, out error);
         if (key.StartsWith("yesalready:", StringComparison.Ordinal)) return Act("YesAlready.SetBotherEnabled", key["yesalready:".Length..], on, out error);
         if (key.StartsWith("pandora:", StringComparison.Ordinal)) return Act("PandorasBox.SetFeatureEnabled", key["pandora:".Length..], on, out error);

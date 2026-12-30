@@ -40,6 +40,21 @@ public class VenueTests
     }
 
     [Fact]
+    public void ReadyMadeCommandsKnowTheirWayBack()
+    {
+        Assert.True(PopularCommands.Unfilled("/splatoon enable NAME"));
+        Assert.False(PopularCommands.Unfilled("/splatoon enable Arena"));
+        Assert.Equal("/splatoon disable My Arena", PopularCommands.BackFor("/splatoon enable My Arena"));
+        Assert.Equal("/umbra-toolbar-profile NAME", PopularCommands.BackFor("/umbra-toolbar-profile Raid"));
+        Assert.Equal("/petname clear minion", PopularCommands.BackFor("/petname set minion \"Biscuit\""));
+        Assert.Equal("/enabletts", PopularCommands.BackFor("/disabletts"));
+        Assert.Null(PopularCommands.BackFor("/canceltts"));
+        Assert.Null(PopularCommands.BackFor("/echo hi"));
+        Assert.Contains("NAME", Catalog.Missing(new Card { Section = Section.Do, Type = CardType.Command, Value = "/tweaks enable NAME" }));
+        Assert.All(PopularCommands.All, p => Assert.False(Catalog.IsCombatCommand(p.Command)));
+    }
+
+    [Fact]
     public void TheDoorCountsEachPlayerOnce()
     {
         var door = new DoorCount();

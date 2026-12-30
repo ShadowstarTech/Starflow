@@ -188,7 +188,7 @@ internal static class Actions
         }
         if (key == "title:honorific") return Bridges.ClearHonorific(out error);
 
-        if (key == "yesalready" || key.StartsWith("yesalready:", StringComparison.Ordinal) || key.StartsWith("pandora:", StringComparison.Ordinal))
+        if (key is Bridges.SongSlot or "yesalready" || key.StartsWith(Bridges.ProfileSlot, StringComparison.Ordinal) || key.StartsWith("yesalready:", StringComparison.Ordinal) || key.StartsWith("pandora:", StringComparison.Ordinal))
             return Bridges.RestoreControl(key, original, out error);
 
         if (key.StartsWith("moodle:", StringComparison.Ordinal)) return Bridges.PutBackMoodles(key, original, out error);

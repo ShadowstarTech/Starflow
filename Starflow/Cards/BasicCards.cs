@@ -14,11 +14,11 @@ internal static class BasicCards
     [
         CardInfo.Do(CardType.Command, "Command or Macro", "Any slash command, once or repeated", Group) with
         {
-            Find = "repeat times emote macro gearset random",
+            Find = "repeat times emote macro gearset random plugin splatoon umbra delvui simple tweaks heels text to talk",
             Random = _ => true,
             Lasts = true,
             Start = c => { c.Repeat = 1; c.WaitMs = UsualGapMs; },
-            Gap = c => Blank(c.Value) ? "command" : Tokens.HeadIsToken(c.Value) ? "command word that is not a token" : null,
+            Gap = c => Blank(c.Value) ? "command" : Tokens.HeadIsToken(c.Value) ? "command word that is not a token" : PopularCommands.Unfilled(c.Value) ? "name in place of NAME" : null,
             Chip = c => Or(c.Value, "/command") + (Math.Clamp(c.Repeat, 1, 30) is > 1 and var times ? $" ×{times}" : string.Empty),
             Typed = TypedText.Value,
         },

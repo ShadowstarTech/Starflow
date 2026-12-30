@@ -16,6 +16,24 @@ public sealed partial class MainWindow
         if (ImGui.Button("Browse Commands...")) ImGui.OpenPopup("commands");
         Tip("Every game, emote, and plugin command.");
         CommandBrowser(cfg, card);
+        var popular = PopularCommands.Find(Bridges.PluginLoaded);
+        if (popular.Count > 0)
+        {
+            ImGui.SameLine();
+            Pick(cfg, "For Your Plugins", popular.ConvertAll(p => p.Label), label => card.Value = popular.Find(p => p.Label == label)!.Command);
+        }
+        if (card.Section == Section.Do && PopularCommands.BackFor(card.Value) is { } back && !PopularCommands.Unfilled(card.Value)
+            && !flow.Active(Section.After).Any(c => c.Type == CardType.Command && (c.Value == back || PopularCommands.Of(c.Value)?.Pick == PopularCommands.Of(back)?.Pick)))
+        {
+            if (ImGui.Button("Undo It in After"))
+            {
+                var undo = Catalog.Make(Section.After, CardType.Command);
+                undo.Value = back;
+                flow.Cards.Add(undo);
+                cfg.Save();
+            }
+            Tip("Adds " + back + " to After, so it goes back when the flow stops." + (back.Contains(PopularCommands.Blank, StringComparison.Ordinal) ? " Fill in the one you usually use." : string.Empty));
+        }
         EditRepeat(cfg, card);
         if (Catalog.IsReactive(flow) && RandomPick.Each(card).Any(c => Catalog.IsCombatCommand(c.Value)))
             Ui.Wrapped(Red, "A flow that reacts to combat, people, or places can't use actions or macros. Change this card to use the flow.");

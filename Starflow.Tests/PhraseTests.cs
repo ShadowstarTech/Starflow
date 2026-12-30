@@ -8,7 +8,7 @@ namespace Starflow.Tests;
 public class PhraseTests
 {
     // These come out ready. The rest need the player's own pick, such as which design.
-    private static readonly HashSet<string> NeedsAPick = [CardType.Glamour, CardType.GearSet, CardType.Moodle, CardType.PluginSet, CardType.Collection];
+    private static readonly HashSet<string> NeedsAPick = [CardType.PluginControl, CardType.Glamour, CardType.GearSet, CardType.Moodle, CardType.PluginSet, CardType.Collection];
 
     [Fact]
     public void EveryPhraseMakesAWorkingCard()

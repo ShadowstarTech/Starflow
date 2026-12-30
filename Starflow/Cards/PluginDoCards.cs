@@ -30,10 +30,10 @@ internal static class PluginDoCards
             Needs = c => c.Value,
             Slotted = _ => true,
         },
-        CardInfo.Do(CardType.PluginControl, "Plugin Control", "YesAlready, Pandora's Box, open a window", Group) with
+        CardInfo.Do(CardType.PluginControl, "Plugin Control", "Orchestrion, YesAlready, and more", Group) with
         {
             NoCharacter = _ => true,
-            Find = "switches settings",
+            Find = "switches settings music song bgm customize+ body profile pandora's box open window",
             Start = c => { c.Option = "yesalready"; c.Flag = false; c.Number = 10; },
             Gap = ControlGap,
             Chip = Control,
@@ -41,10 +41,12 @@ internal static class PluginDoCards
             {
                 "open-main" or "open-config" => c.Value,
                 "pandora-feature" => "PandorasBox",
+                "orchestrion-song" => "orchestrion",
+                "customize-profile" => "CustomizePlus",
                 _ => "YesAlready",
             },
             // A pause or an opened window has nothing to put back.
-            Slotted = c => c.Option is "yesalready" or "yesalready-feature" or "pandora-feature",
+            Slotted = c => c.Option is "yesalready" or "yesalready-feature" or "pandora-feature" or "orchestrion-song" or "customize-profile",
         },
         CardInfo.Do(CardType.PluginCall, "Plugin Function", "Use something a plugin shares", Group) with
         {
@@ -65,10 +67,12 @@ internal static class PluginDoCards
     private static string? ControlGap(Card c)
     {
         if (Blank(c.Option)) return "what to control";
+        if (c.Option == "orchestrion-song" && c.Number <= 0) return "song";
         if (!Blank(c.Value)) return null;
         return c.Option switch
         {
             "pandora-feature" or "yesalready-feature" => "feature name",
+            "customize-profile" => "profile name",
             "open-main" or "open-config" => "plugin name",
             _ => null,
         };
@@ -83,6 +87,8 @@ internal static class PluginDoCards
             "yesalready-feature" => $"YesAlready {Or(c.Value, "feature")} {state}",
             "yesalready-pause" => "YesAlready Pause " + Timing.Say(Seconds(c, 10)),
             "pandora-feature" => $"Pandora {Or(c.Value, "feature")} {state}",
+            "orchestrion-song" => $"Play {Or(c.Value, "a Song")}",
+            "customize-profile" => $"Customize+ {Or(c.Value, "Profile")} {state}",
             "open-main" => $"Open {Or(c.Value, "a Plugin")}",
             "open-config" => $"Open {(Blank(c.Value) ? "a Plugin's" : c.Value.Trim())} Settings",
             _ => "Plugin Control",

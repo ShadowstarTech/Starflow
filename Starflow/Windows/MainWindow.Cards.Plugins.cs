@@ -65,6 +65,25 @@ public sealed partial class MainWindow
             case Bridges.YesAlreadyFeature:
                 Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as YesAlready lists it");
                 break;
+            case Bridges.OrchestrionSong:
+            {
+                var songs = Bridges.OrchestrionSongs();
+                ImGui.TextUnformatted(card.Number > 0 ? card.Value : "No song picked yet.");
+                if (songs.Count == 0) ImGui.TextDisabled("Songs show here while Orchestrion is on.");
+                Pick(cfg, "Songs", songs.ConvertAll(s => $"{s.Name}  ({s.Id})"), picked =>
+                {
+                    var song = songs.Find(s => $"{s.Name}  ({s.Id})" == picked);
+                    (card.Value, card.Number) = (song.Name, song.Id);
+                });
+                if (ImGui.SmallButton("Refresh")) Bridges.OrchestrionSongs(true);
+                ImGui.TextDisabled("The game's own music comes back when the flow stops, unless the card is set to keep.");
+                return;
+            }
+            case Bridges.CustomizeProfile:
+                Text(cfg, "Profile", v => card.Value = v, card.Value, "the profile name as Customize+ lists it");
+                Pick(cfg, "Profiles", Bridges.CustomizeProfiles(), v => card.Value = v);
+                if (ImGui.SmallButton("Refresh")) Bridges.CustomizeProfiles(true);
+                break;
             case Bridges.PandoraFeature:
                 Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as Pandora's Box lists it");
                 break;
