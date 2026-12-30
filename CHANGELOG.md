@@ -17,7 +17,10 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 - New text: {opening}, {visitors}, {mostatonce}, {inside}, {regular}, {regularnote}, {whofirst}, {song}, and {nextsong}
 - Plugin Control can play a song in Orchestrion and switch a Customize+ profile, and puts both back
 - Command cards have ready-made commands for Splatoon, Umbra, DelvUI, Simple Tweaks, Text to Talk, Simple Heels, and Pet Nicknames, and can add the opposite one to After
-- Eleven more shared flows, such as Greet Each Guest Once, A Regular Is Here, Open for Business, and Now Playing Title
+- Ability or Spell card: when you use one, or a player or enemy uses one on you
+- Open a Link card: offers to open a link from a tell or chat. It shows the address and who sent it, and asks first
+- Has a Link button on Tell and Chat cards
+- Fifteen more shared flows, such as Greet Each Guest Once, A Regular Is Here, Open for Business, and Now Playing Title
 
 ## [0.0.4.7] - 2026-12-27
 

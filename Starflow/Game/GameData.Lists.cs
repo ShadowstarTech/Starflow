@@ -129,6 +129,32 @@ internal static partial class GameData
         return emoteRows = Plain(EmoteWatch.Names());
     }
 
+    // Every ability players have, by job. The ones without a job, such as role actions and duty actions, come last.
+    public static IReadOnlyList<ListItem> AbilityRows() => abilityRows ??= Read("Ability", () =>
+    {
+        // Sprint, Teleport, and Return are everyone's, and the game doesn't mark them.
+        uint[] shared = [3, 5, 6];
+        const string everyone = "Role, Duty, and Shared";
+        var names = Jobs().Select((j, i) => (j, i)).ToDictionary(p => p.j.Abbr, p => (p.j.Name, p.i), StringComparer.OrdinalIgnoreCase);
+        return Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>()
+            .Where(a => (a.IsPlayerAction && !a.IsPvP) || shared.Contains(a.RowId))
+            .Select(a =>
+            {
+                // "CNJ WHM" is White Mage. A longer list is a role action.
+                var jobs = (a.ClassJobCategory.ValueNullable?.Name.ToString() ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var job = jobs.Length is 1 or 2 && names.TryGetValue(jobs[^1], out var found) ? found : (Name: everyone, i: int.MaxValue);
+                return (Name: a.Name.ToString(), Group: job.Name, Order: job.i);
+            })
+            .Where(a => a.Name.Length > 0).OrderBy(a => a.Order).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .DistinctBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(a => new ListItem(a.Name, a.Name, a.Group)).ToList();
+    });
+
+    private static IReadOnlyList<ListItem>? abilityRows;
+    private static readonly Dictionary<uint, string> abilityNames = [];
+
+    public static string AbilityName(uint id) => abilityNames.TryGetValue(id, out var name) ? name : abilityNames[id] = AbilityWatch.NameOf(id);
+
     public static IReadOnlyList<ListItem> WeatherRows() => weatherRows ??= Plain(Weathers());
 
     public static IReadOnlyList<ListItem> StatusRows() => statusRows ??= Read("Online status", () =>

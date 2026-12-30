@@ -67,6 +67,9 @@ public sealed partial class MainWindow
             case CardType.Emote:
                 EditEmote(cfg, card, here);
                 return true;
+            case CardType.Ability:
+                EditAbility(cfg, card, here);
+                return true;
             case CardType.Speak:
                 EditSpeak(cfg, card, here);
                 return true;
@@ -94,6 +97,7 @@ public sealed partial class MainWindow
         if (string.IsNullOrWhiteSpace(card.Extra) && !picked.SetEquals(["echo"]))
             Ui.Wrapped(Red, "No sender set: anyone in those channels can trigger it.");
         MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any message, a word, or /regex/");
+        HasLink(cfg, card);
         StaysTrue(cfg, card, 5);
         var mine = card.Permanent;
         if (ImGui.Checkbox("Count My Own Messages", ref mine)) { card.Permanent = mine; cfg.Save(); }
@@ -119,6 +123,49 @@ public sealed partial class MainWindow
         }
         StaysTrue(cfg, card, 5);
         ImGui.TextDisabled("{emoter} and {emote} are the last emote used on you.");
+    }
+
+    private void EditAbility(Configuration cfg, Card card, World here)
+    {
+        if (!AbilityWatch.Available)
+            Ui.Wrapped(Amber, "Abilities can't be read right now, usually after a game patch.");
+        Choice(cfg, "When", Abilities.Keys, Abilities.Names, v => card.Option = v, card.Option);
+        EditList(cfg, card, new ListSpec("Abilities", GameData.AbilityRows(), "Search: raise, sprint, peloton...")
+        {
+            Exact = true,
+            Recent = Named([.. here.Abilities.OrderBy(a => a.AgeSec).Select(a => a.Name)]),
+            Typed = "Raise | part of a name | /regex/",
+            Blank = "Nothing picked, so any ability counts.",
+        });
+        if (card.Option is Abilities.OnMe or Abilities.Near)
+        {
+            Who(cfg, card, here, here.Abilities.Where(a => !a.ByMe && !a.Enemy).Select(a => a.Who));
+            if (string.IsNullOrWhiteSpace(card.Extra))
+                Ui.Wrapped(Amber, "Any player can set this off. Use Prompt mode if Do or After does more than notify you.");
+        }
+        StaysTrue(cfg, card, 5);
+        ImGui.TextWrapped("Counts when it takes effect, not when the cast starts. Auto-attacks don't count, and in PvP only your own do.");
+        ImGui.TextDisabled("In Do cards, {event1} is the ability, and {who} is the other player.");
+    }
+
+    private void EditOpenLink(Configuration cfg, Card card, World here)
+    {
+        Choice(cfg, "Link", Links.Keys, Links.Names, v => card.Option = v, card.Option);
+        if (card.Option == Links.Mine) Text(cfg, "Address", v => card.Value = v, card.Value, "https://example.com");
+        else
+        {
+            Text(cfg, "Only These Sites", v => card.Extra = v, card.Extra, "youtube.com | spotify.com, or blank for any");
+            ImGui.TextDisabled("Pair it with a Tell or Chat card, and press Has a Link there.");
+        }
+        ImGui.TextWrapped("Shows the whole address and who sent it. Your browser opens only when you press Open in Browser.");
+    }
+
+    // For a Tell or Chat card: only messages with a link.
+    private static void HasLink(Configuration cfg, Card card)
+    {
+        if (card.Value == Links.InText || !ImGui.SmallButton("Has a Link")) return;
+        card.Value = Links.InText;
+        cfg.Save();
     }
 
     private void EditSpeak(Configuration cfg, Card card, World here)

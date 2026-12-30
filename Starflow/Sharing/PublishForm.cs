@@ -164,7 +164,7 @@ public static class PublishForm
         if (text.Length > TypedMax) return $"Too long to share. Keep it to {TypedMax} characters.";
         if (Knows(text, names)) return "Has a player's name.";
         if (text.Contains('@')) return "Names a player or a world.";
-        if (IsLink(text)) return "Has a link.";
+        if (text != Links.InText && IsLink(text)) return "Has a link.";
         if (text.Split('\n').Any(l => l.Trim().Split(' ', 2) is { Length: 2 } parts && NamesSomeone.Contains(parts[0]) && !parts[1].TrimStart().StartsWith('<'))) return "This command names someone.";
         if (HouseAddress.IsMatch(text)) return "Could be a house address.";
         return FullName.IsMatch(text) ? "Could be a player's name. Write it another way to share it." : string.Empty;

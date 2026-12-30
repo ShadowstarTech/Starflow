@@ -32,6 +32,7 @@ internal static class Actions
                 CardType.Otherwise or CardType.EitherWay or CardType.Again or CardType.Ask => new ActResult(true, "This one works while its flow runs. Use Try It to see it."),
                 CardType.TimerSet => SetTimer(card, world),
                 CardType.CopyText => Show(Tokens.Fill(card.Value, world).Trim(), text => Dalamud.Bindings.ImGui.ImGui.SetClipboardText(text)),
+                CardType.OpenLink => OfferLink(card, world),
                 CardType.Journal => Journal.Add(JournalBook.PageOf(card), Tokens.Fill(card.Value, world).Trim()),
                 CardType.Sound => PlaySound(card),
                 CardType.Answer => Answers.Command(card, world, out var e4) is { } answer ? Cmd(answer) : new ActResult(false, e4),
@@ -349,6 +350,14 @@ internal static class Actions
         if (!Plugin.Instance.Configuration.NotifyInChat) return new ActResult(true, "Chat Notices is off in Settings, so nothing was printed.");
         Alerts.Print(text, card.Option, card.Flag);
         return new ActResult(true, text);
+    }
+
+    // The prompt has the button that opens it.
+    private static ActResult OfferLink(Card card, World world)
+    {
+        if (!Links.Ask(card, world, DateTime.UtcNow, out var said)) return new ActResult(false, said);
+        Plugin.Instance.OpenAsk();
+        return new ActResult(true, said);
     }
 
     private static ActResult Show(string text, Action<string> show)

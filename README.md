@@ -72,7 +72,7 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td width="33%" valign="top">
       <h3>⚡ Reactions</h3>
-      HP, MP, GP or CP, effects on you or your party, enemies targeting you, damage taken, party members down, chat by channel, sender and text, and emotes used on you. Tells, invites, friends logging in, commendations, and duty pops too.
+      HP, MP, GP or CP, effects on you or your party, enemies targeting you, damage taken, party members down, chat by channel, sender and text, emotes by you or at you, and abilities you use or have used on you. Tells, invites, friends logging in, commendations, and duty pops too.
     </td>
     <td width="33%" valign="top">
       <h3>🎛️ Actions</h3>
@@ -354,7 +354,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 119 files
+│   └── … 123 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -367,7 +367,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 43 files
+│   └── … 44 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -381,7 +381,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 98%" src="https://img.shields.io/badge/roadmap-41%2F42%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 98%</code>
+<img alt="Roadmap 98%" src="https://img.shields.io/badge/roadmap-42%2F43%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 98%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -426,6 +426,7 @@ Starflow/
 - [x] Opening hours, door count, regulars, and greetings
 - [x] Set lists and scenes
 - [x] Orchestrion, Customize+, and ready-made plugin commands
+- [x] Ability card, and an offer to open links from tells
 - [ ] Mute one bard: built, still being tried out
 <!-- ROADMAP:END -->
 
@@ -434,7 +435,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time | 14 |
+| `Unreleased` | — | Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time | 17 |
 | `0.0.4.7` | 2026-12-27 | Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on | 30 |
 | `0.0.4.6` | 2026-12-25 | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
 <!-- AUTO:CHANGELOG:END -->

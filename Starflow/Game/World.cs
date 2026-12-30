@@ -250,6 +250,10 @@ public sealed partial class World
     private Late<List<EmoteLine>> emotes;
     public List<EmoteLine> Emotes { get => emotes.Read([]); init => emotes = new(value); }
     public Func<List<EmoteLine>> EmotesSource { init => emotes = new(value); }
+    // Abilities seen in the last couple of minutes. Followed only while something needs it.
+    private Late<List<AbilityLine>> abilities;
+    public List<AbilityLine> Abilities { get => abilities.Read([]); init => abilities = new(value); }
+    public Func<List<AbilityLine>> AbilitiesSource { init => abilities = new(value); }
     // Other plugins that report they are in the middle of a run (AutoRetainer, Artisan, vnavmesh, ...).
     private Late<List<string>> busyPlugins;
     public List<string> BusyPlugins { get => busyPlugins.Read([]); init => busyPlugins = new(value); }

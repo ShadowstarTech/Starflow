@@ -345,6 +345,7 @@ public sealed partial class MainWindow
                 TokenHint(Said(card), here);
                 ImGui.TextDisabled("Replaces what is on your clipboard. Paste it anywhere with Ctrl+V.");
                 break;
+            case CardType.OpenLink: EditOpenLink(cfg, card, here); break;
             case CardType.Journal: EditJournal(cfg, card, here); break;
             case CardType.GameTime: EditGameTime(cfg, card, here); break;
             case CardType.Mount:

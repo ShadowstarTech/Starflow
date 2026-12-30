@@ -14,6 +14,7 @@ public sealed partial class MainWindow
             case CardType.Tell:
                 Who(cfg, card, here, here.Chat.Where(l => l.Channel == "tell" && !l.Mine).Select(l => l.Sender));
                 MatchText(cfg, "Says", v => card.Value = v, card.Value, "blank for any message, a word, or /regex/");
+                HasLink(cfg, card);
                 StaysTrue(cfg, card);
                 ImGui.TextDisabled("{tellsender} and {tellmessage} are the latest one.");
                 Ui.Wrapped(Amber, BusyNote);

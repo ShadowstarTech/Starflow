@@ -88,6 +88,7 @@ public static class CardType
     public const string TimerSet = "timer-set";
     public const string Timer = "timer";
     public const string CopyText = "copy-text";
+    public const string OpenLink = "open-link";
     public const string Journal = "journal";
     public const string Notice = "notice";
     public const string Setting = "setting";
@@ -112,6 +113,7 @@ public static class CardType
     public const string Lifestream = "lifestream";
     public const string Sound = "sound";
     public const string Emote = "emote";
+    public const string Ability = "ability";
     public const string PluginControl = "plugin-control";
     public const string Speak = "speak";
     public const string Toast = "toast";

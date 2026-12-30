@@ -65,6 +65,9 @@ public static class Phrases
         W("People", "a ready check starts", "readycheck raid", CardType.Invited, "", "ready", number: 15),
         W("People", "a friend logs in", "online comes on login", CardType.Friend, "", "on", number: 10),
         W("People", "someone uses an emote on me", "wave hug dance at", CardType.Emote, "any", "on-me", number: 5),
+        W("People", "someone raises me", "raised revive resurrect cast spell ability on me", CardType.Ability, "=Raise | =Resurrection | =Ascend | =Egeiro | =Verraise | =Angel Whisper", "on-me", number: 10),
+        W("People", "I use an ability", "cast spell action skill", CardType.Ability, "", "by-me", number: 5),
+        W("People", "someone sends me a link", "tell url youtube spotify song website", CardType.Tell, Links.InText, number: 5),
         W("People", "someone targets me", "targeted targeting looks looking at", CardType.State, "Targeted"),
         W("People", "I'm in a party", "group join joined together", CardType.State, "InParty"),
         W("People", "my party is full", "group eight members", CardType.Party, ">=8"),
@@ -118,6 +121,7 @@ public static class Phrases
         D("Plugins and Travel", "turn a plugin collection on", "enable group profile off disable", CardType.Collection),
         D("Plugins and Travel", "take me home", "teleport travel go house lifestream return", CardType.Lifestream, "home"),
         D("Plugins and Travel", "run a command", "slash macro type use", CardType.Command, "/sit"),
+        D("Plugins and Travel", "offer to open the link", "url browser website youtube spotify song tell", CardType.OpenLink, "", "tell"),
         D("Plugins and Travel", "ask me first", "question choose pick buttons confirm yes", CardType.Ask, "Shall I go on?", more: c => c.WaitMs = 60_000),
     ];
 

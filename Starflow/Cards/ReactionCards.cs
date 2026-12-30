@@ -103,6 +103,21 @@ internal static class ReactionCards
                 : w.Emotes.OrderBy(e => e.AgeSec).First() is var e ? $"last: {(e.ByMe ? "you" : e.Who)} {e.Name}{(e.OnMe && !e.ByMe ? " on you" : string.Empty)} ({Timing.Say(Math.Floor(e.AgeSec))} ago)" : string.Empty,
             Typed = TypedText.Names,
         },
+        CardInfo.When(CardType.Ability, "Ability or Spell", "One you use, or one used on you", Group) with
+        {
+            Find = "cast casts casting action skill raise heal buff",
+            Reactive = true,
+            BlankOk = true,
+            Start = c => { c.Option = Abilities.ByMe; c.Number = 5; },
+            Match = (w, c, v) => Abilities.Find(w, c, v) is not null,
+            About = (w, c) => Abilities.About(Abilities.Find(w, c, c.Value.Trim())),
+            Said = (w, c) => Abilities.Find(w, c, c.Value.Trim()) is { } l ? [l.Name, l.ByMe ? l.Target : l.Who] : null,
+            Chip = c => (c.Option switch { Abilities.OnMe => "Used on You: ", Abilities.Enemy => "Enemy Uses on You: ", Abilities.Near => "Used Nearby: ", _ => "You Use: " })
+                + (Blank(c.Value) ? "Any Ability" : Names(c, ListField.Value)) + (c.Option is Abilities.Enemy or Abilities.ByMe ? string.Empty : From(Names(c))),
+            Now = (w, _) => w.Abilities.MinBy(l => l.AgeSec) is { } l ? $"last: {(l.ByMe ? "you" : l.Who)} {l.Name}{(l is { OnMe: true, ByMe: false } ? " on you" : string.Empty)} ({Timing.Say(Math.Floor(l.AgeSec))} ago)"
+                : "no abilities seen yet",
+            Typed = TypedText.Names,
+        },
     ];
 
     private static string Who(string? who) => who switch

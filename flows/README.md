@@ -45,6 +45,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Jumbo Cactpot Is Drawn Soon](jumbo-cactpot-is-drawn-soon.txt) | A pop-up an hour before the Jumbo Cactpot drawing for your home world. |  | Shadowstar |
 | [Level Up Banner](level-up-banner.txt) | A banner and a sound when one of your jobs reaches a new level. |  | Shadowstar |
 | [Leves Are Nearly Full](leves-are-nearly-full.txt) | When you log in with 95 or more leve allowances, reminds you to use some. They stop at 100. |  | Shadowstar |
+| [Link in a Tell](link-in-a-tell.txt) | Offers to open a link someone sent you in a tell. It shows the address first, and your browser opens only when you say so. |  | Shadowstar |
 | [Low HP Warning](low-hp-warning.txt) | A sound and a red message when your HP drops under 30 percent outside of duties. |  | Shadowstar |
 | [Materia Is Ready](materia-is-ready.txt) | Tells you outside of duties when a piece of gear reaches full spiritbond. |  | Shadowstar |
 | [Missed Tells](missed-tells.txt) | When you come back from Away or another window, shows how many tells came in and who sent them. |  | Shadowstar |
@@ -69,6 +70,7 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Weekly Reset Coming Up](weekly-reset-coming-up.txt) | A banner two hours before the weekly reset, so nothing is left behind. |  | Shadowstar |
 | [Welcome Back](welcome-back.txt) | A banner with your name when you log in. |  | Shadowstar |
 | [What Is Coming Up](what-is-coming-up.txt) | When you log in, shows the time left until the daily reset, the weekly reset, and the Cactpot drawing. |  | Shadowstar |
+| [Who Raised You](who-raised-you.txt) | A pop-up with the name of the player who raised you, so you can thank them. |  | Shadowstar |
 | [You Lead the Party](you-lead-the-party.txt) | Tells you when you were just made the party leader. |  | Shadowstar |
 
 ### Status
@@ -109,11 +111,13 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Highlight Who Targets You](highlight-who-targets-you.txt) | Colors the nameplate of whoever has had you targeted for a moment. Only you see it. |  | Shadowstar |
 | [Highlight Whoever Sent You a Tell](highlight-whoever-sent-you-a-tell.txt) | Colors the nameplate of whoever just sent you a tell for a minute, so you can find them. Only you see it. |  | Shadowstar |
 | [Keep a Tell Journal](keep-a-tell-journal.txt) | Writes every tell you get into Starflow's Journal, with the time and who sent it. It stays on your PC. |  | Shadowstar |
+| [Look at the Map](look-at-the-map.txt) | Plays the Navigate emote while your map is open. Closing it and opening it again within 5 seconds doesn't start the emote over. |  | Shadowstar |
 | [Notice Who Targets You](notice-who-targets-you.txt) | Shows who has had you targeted for a few seconds, and gives them a random greeting. |  | Shadowstar |
 | [Now Playing Comment](now-playing-comment.txt) | Puts each song in your search comment as your set list moves on. |  | Shadowstar |
 | [Now Playing Title](now-playing-title.txt) | Shows the song from your set list as a title over your name while you perform. Players who sync with you may see it. Add songs under Venue, Set List. | Honorific | Shadowstar |
 | [Party Finder Text Keeper](party-finder-text-keeper.txt) | Remembers the comment on your Party Finder listing for all your characters, so it isn't lost. Pair it with Party Finder Text Refill to have it filled in next time. |  | Shadowstar |
 | [Party Finder Text Refill](party-finder-text-refill.txt) | Fills in your last Party Finder comment when you open Party Finder. Needs Party Finder Text Keeper on too, which remembers it. |  | Shadowstar |
+| [Read Your Logs](read-your-logs.txt) | Plays the Read emote when you open your Crafting, Gathering, or Fishing Log. Closing it and opening it again within 5 seconds doesn't start the emote over. |  | Shadowstar |
 | [Refuse Duels](refuse-duels.txt) | Turns duel requests away from the moment you log in. |  | Shadowstar |
 | [Wave Back](wave-back.txt) | Waves back when someone waves at you, once a minute at most. |  | Shadowstar |
 | [Who Used an Emote on You](who-used-an-emote-on-you.txt) | A pop-up with the emote and who used it. |  | Shadowstar |

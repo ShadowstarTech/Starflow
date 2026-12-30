@@ -31,6 +31,15 @@ internal static class AlertCards
             Chip = c => $"Copy {Or(c.Value, "text")}",
             Typed = TypedText.Value,
         },
+        CardInfo.Do(CardType.OpenLink, "Open a Link", "Asks first, then opens your browser", Group) with
+        {
+            Find = "url website web page browser youtube spotify song video tell",
+            NoCharacter = c => c.Option == Links.Mine,
+            Start = c => c.Option = Links.Tell,
+            Gap = c => c.Option == Links.Mine ? NeedsValue(c, "web address") : null,
+            Chip = c => c.Option == Links.Mine ? $"Offer to Open {Or(c.Value, "a link")}" : c.Option == Links.AnyChat ? "Offer to Open a Link from Chat" : "Offer to Open a Link from a Tell",
+            Typed = TypedText.Value | TypedText.Extra,
+        },
         CardInfo.Do(CardType.Notice, "Chat Notice", "Text in your chat log, only for you", Group) with
         {
             Find = "print notify message random",

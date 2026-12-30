@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
@@ -22,10 +23,28 @@ public sealed class AskWindow : Window
     public override void Draw()
     {
         var engine = plugin.Engine;
-        if (engine.Waiting == 0)
+        var links = Links.Waiting(DateTime.UtcNow);
+        if (engine.Waiting == 0 && links.Count == 0)
         {
             ImGui.TextDisabled("Nothing is waiting.");
             return;
+        }
+
+        foreach (var ask in links.ToArray())
+        {
+            ImGui.PushID(ask.Url);
+            ImGui.TextUnformatted($"Open a page on {ask.Site}?");
+            ImGui.TextDisabled(ask.Who.Length > 0 ? $"{ask.Who} sent it. Open it only if you trust them." : "From one of your flows.");
+            ImGui.PushTextWrapPos();
+            ImGui.TextUnformatted(ask.Url);
+            ImGui.PopTextWrapPos();
+            if (ImGui.Button("Open in Browser")) { Dalamud.Utility.Util.OpenLink(ask.Url); Links.Done(ask); }
+            ImGui.SameLine();
+            if (ImGui.Button("Copy")) ImGui.SetClipboardText(ask.Url);
+            ImGui.SameLine();
+            if (ImGui.Button("No Thanks")) Links.Done(ask);
+            ImGui.Separator();
+            ImGui.PopID();
         }
 
         foreach (var question in engine.Questions)

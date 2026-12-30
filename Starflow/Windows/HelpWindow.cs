@@ -117,9 +117,11 @@ public sealed class HelpWindow : Window
             Bullet("Enmity", "How many enemies are targeting you right now. Exactly 0 means nothing is.");
             Bullet("Took Damage", "Your HP dropped within the last few seconds. Other players can only hurt you in PvP, so 'from a player' means PvP and 'from an NPC' means everywhere else.");
             Bullet("Party Down", "How many party members are at 0 HP.");
+            Bullet("Ability or Spell", "One you use, one a player or enemy uses on you, or one used nearby. It counts when it takes effect. In Do cards, {event1} is the ability and {who} is the other player.");
             Bullet("Chat Message", "Someone said something in the channels you pick, from a sender you name, matching a word or /regex/. It stays true for a few seconds after the message.");
             ImGui.Separator();
             Ui.Wrapped(Ui.Amber, "A chat card lets other people trigger your flows. Anyone who can type in those channels can make your character emote, speak, change looks, or travel through whatever that flow does. Keep the senders and channels narrow, prefer Prompt mode, and only use it with people you trust. How you use it is up to you.");
+            Bullet("Links", "Press Has a Link on a Tell or Chat card, then add Open a Link in Do. It shows the address and who sent it, and your browser opens only when you press the button.");
             ImGui.EndTabItem();
         }
         if (Tab("Around You", "around"))

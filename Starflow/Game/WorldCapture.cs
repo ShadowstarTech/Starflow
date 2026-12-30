@@ -188,6 +188,7 @@ public sealed partial class World
             EnemiesOnMeSource = () => EnemiesOn(You()),
             ChatSource = ChatWatch.Recent,
             EmotesSource = EmoteWatch.Recent,
+            AbilitiesSource = AbilityWatch.Recent,
             BusyPluginsSource = Bridges.Busy,
             HappenedSource = () => GameWatch.Moments.Recent(DateTime.UtcNow),
             MissedTells = GameWatch.Moments.MissedTells,
@@ -211,7 +212,7 @@ public sealed partial class World
         var began = System.Diagnostics.Stopwatch.GetTimestamp();
         var w = Capture();
         _ = w.AllStates();
-        _ = (w.People, w.Targeters, w.Me, w.TargetUnit, w.Party, w.Health, w.EnemiesOnMe, w.Chat, w.Emotes, w.Happened);
+        _ = (w.People, w.Targeters, w.Me, w.TargetUnit, w.Party, w.Health, w.EnemiesOnMe, w.Chat, w.Emotes, w.Abilities, w.Happened);
         _ = (w.Area, w.SubArea, w.Minion, w.Mount, w.Accessory, w.Housing, w.Weather, w.WeatherBefore, w.SearchComment, w.PartyFinderComment, w.Companions);
         return System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
     }

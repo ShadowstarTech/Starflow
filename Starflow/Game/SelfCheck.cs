@@ -51,6 +51,9 @@ internal static class SelfCheck
             new("Emotes", !EmoteWatch.Available ? false : EmoteWatch.Seen > 0 ? true : null,
                 !EmoteWatch.Available ? "The game's emote function was not found, likely after a patch. Emote cards wait for a Starflow update; a Chat card on the emote channel still works."
                 : EmoteWatch.Seen > 0 ? $"{EmoteWatch.Seen} seen since Starflow loaded." : "Ready, none seen yet. Use /wave, then check again."),
+            new("Abilities", !AbilityWatch.Available ? false : AbilityWatch.Seen > 0 ? true : null,
+                !AbilityWatch.Available ? "The game's ability function was not found, likely after a patch. Ability cards wait for a Starflow update."
+                : AbilityWatch.Seen > 0 ? $"{AbilityWatch.Seen} seen since Starflow loaded." : "Ready, none seen yet. Use Sprint, then check again."),
             new("People Around You", world.People.Count > 0 ? true : null, world.People.Count > 0 ? $"{world.People.Count} players loaded, {world.Nearby} within 30 yalms. {world.People.FindAll(p => p.Music).Count} playing music."
                 : "Nobody is around right now."),
             new("Places and Things", world.LoggedIn ? world.Things.Count > 0 || world.Area.Length > 0 || world.FishingHoles.Count > 0 ? true : null : null,

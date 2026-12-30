@@ -26,7 +26,9 @@ public enum Tracks
     Sync = 128,
     // What goes into your bags.
     Items = 256,
-    All = Hurt | Health | Friends | Moodles | Screen | Windows | Looks | Sync | Items,
+    // Abilities and spells as they take effect.
+    Abilities = 512,
+    All = Hurt | Health | Friends | Moodles | Screen | Windows | Looks | Sync | Items | Abilities,
 }
 
 // Which of those the given flows need. No Dalamud types, so it can be tested.
@@ -52,6 +54,7 @@ public static class Following
         CardType.LookChange => Tracks.Looks,
         CardType.PairAsk => Tracks.Sync,
         CardType.GotItem => Tracks.Items,
+        CardType.Ability => Tracks.Abilities,
         _ => Tracks.None,
     };
 }

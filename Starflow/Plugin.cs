@@ -167,6 +167,8 @@ public sealed class Plugin : IDalamudPlugin
         Bridges.StopWatching();
         ScreenWatch.Listen(false);
         ItemWatch.Listen(false);
+        AbilityWatch.Stop();
+        Links.Clear();
         Bridges.HearLooks(false);
         Bridges.Events.Dispose();
         InfoBar.Close();
@@ -328,6 +330,7 @@ public sealed class Plugin : IDalamudPlugin
             World.Follows = following;
             ScreenWatch.Listen(ScreenWatch.Wanted);
             ItemWatch.Listen((following & Tracks.Items) != 0);
+            AbilityWatch.Listen((following & Tracks.Abilities) != 0);
             Bridges.HearLooks((following & Tracks.Looks) != 0);
             // An event nobody has said the shape of yet can't be heard. It is looked for again while a flow waits for it.
             if (!Bridges.SyncEvents(used)) nextEars = Engine.Clock + TimeSpan.FromSeconds(30);

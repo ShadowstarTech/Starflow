@@ -135,7 +135,9 @@ def look(flow: dict) -> list[str]:
             notes.append(f"{where} writes {value} = {card.get('Extra')}")
         elif kind == "sound" and value:
             notes.append(f"{where} HAS A FILE PATH: {value!r}")
-        elif kind in ("chat", "emote", "nearby-name", "character", "tell", "invited", "friend"):
+        elif kind == "open-link":
+            notes.append(f"{where} offers to open a link: {text.strip()!r}")
+        elif kind in ("chat", "emote", "ability", "nearby-name", "character", "tell", "invited", "friend"):
             notes.append(f"{where} other people can set this off, or it names someone: {text.strip()!r}")
         elif kind == "answer":
             notes.append(f"{where} answers for the player: {text.strip()!r}")
