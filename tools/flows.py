@@ -39,6 +39,15 @@ NEEDS = {
 }
 
 
+# The first word of each ready-made command in PopularCommands.cs.
+COMMANDS = {
+    "/delvui": "DelvUI", "/porch": "orchestrion", "/petname": "PetRenamer", "/heels": "SimpleHeels", "/tweaks": "SimpleTweaksPlugin", "/splatoon": "Splatoon",
+    "/disabletts": "TextToTalk", "/enabletts": "TextToTalk", "/canceltts": "TextToTalk", "/tttpreset": "TextToTalk",
+    "/umbra-toolbar-profile": "Umbra", "/umbra-aux": "Umbra",
+}
+CONTROLS = {"pandora-feature": "PandorasBox", "orchestrion-song": "orchestrion", "customize-profile": "CustomizePlus"}
+
+
 def unpack(code: str) -> list[dict]:
     code = code.strip()
     if not code.startswith("SF1."):
@@ -96,7 +105,9 @@ def needs(flows: dict | list[dict]) -> list[str]:
         elif kind == "title" and option == "honorific":
             name = "Honorific"
         elif kind == "plugin-control":
-            name = value if option in ("open-main", "open-config") else "PandorasBox" if option == "pandora-feature" else "YesAlready"
+            name = value if option in ("open-main", "open-config") else CONTROLS.get(option, "YesAlready")
+        elif kind == "command" and value.split(" ")[0] in COMMANDS:
+            name = COMMANDS[value.split(" ")[0]]
         else:
             continue
         if name and name not in found:

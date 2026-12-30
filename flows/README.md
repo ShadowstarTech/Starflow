@@ -30,9 +30,11 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Another World Banner](another-world-banner.txt) | Shows the world's name when you travel to another one. |  | Shadowstar |
 | [Bags Almost Full](bags-almost-full.txt) | A pop-up when five or fewer bag slots are free. |  | Shadowstar |
 | [Before the Weekly Reset](before-the-weekly-reset.txt) | When you log in on a Monday, says how many custom deliveries and tomestones you have left this week. |  | Shadowstar |
+| [Closing Soon](closing-soon.txt) | A banner on your screen half an hour before your venue closes. Set your hours under Venue. |  | Shadowstar |
 | [Commendation Total](commendation-total.txt) | Shows the commendations you just received and your new total. |  | Shadowstar |
 | [Daily Reset Coming Up](daily-reset-coming-up.txt) | A pop-up half an hour before the daily reset, for the roulettes you still want to run. |  | Shadowstar |
 | [Duty Pop Alarm](duty-pop-alarm.txt) | A sound, a banner, and a flashing taskbar when your queue pops. |  | Shadowstar |
+| [Fifty Came By](fifty-came-by.txt) | A banner when your door count reaches fifty. Use it with Door Count for the Night, and change the number to suit you. |  | Shadowstar |
 | [Fishing Hole Name](fishing-hole-name.txt) | Shows the name of the fishing hole when you walk up to one. |  | Shadowstar |
 | [Food Is Running Out](food-is-running-out.txt) | A sound and a pop-up when Well Fed has five minutes left. |  | Shadowstar |
 | [Friend Is Online](friend-is-online.txt) | A pop-up when a friend or Free Company member logs in. Add names to the card to pick who. |  | Shadowstar |
@@ -84,10 +86,12 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Comment Shows Your Job](comment-shows-your-job.txt) | Puts your job and level in your search comment when you come into town. |  | Shadowstar |
 | [Looking for Party in Town](looking-for-party-in-town.txt) | Shows Looking for Party while you're in town on a combat job without a party. |  | Shadowstar |
 | [Looking to Meld in Town](looking-to-meld-in-town.txt) | Shows Looking to Meld Materia while you're in town on a crafter at level 90 or higher. |  | Shadowstar |
+| [Open for Business](open-for-business.txt) | While your venue is open and you're in a housing area, sets you to Role-playing and puts your hours in your search comment. Set your hours under Venue. |  | Shadowstar |
 | [Role-Playing Among Role-Players](role-playing-among-role-players.txt) | Sets you to Role-Playing when three or more role-players are close by, and back when you leave them. |  | Shadowstar |
 | [Role-Playing at Venues](role-playing-at-venues.txt) | Shows Role-Playing in housing areas. Switch on the address card to keep it to one venue. |  | Shadowstar |
 | [Search Comment Takes Turns](search-comment-takes-turns.txt) | While you're in town, changes your search comment every ten minutes, and puts your own back when you leave. Write your own lines first. |  | Shadowstar |
 | [Venue Host Comment](venue-host-comment.txt) | While you're at your venue, your search comment tells people where to come. Your own comment is back when you leave. Pick the address first. |  | Shadowstar |
+| [Walk While Role-playing](walk-while-role-playing.txt) | Walks instead of running while you're set to Role-playing in a housing area, and goes back after. |  | Shadowstar |
 | [What Are You Up to Tonight?](what-are-you-up-to-tonight.txt) | When you log in, asks what you're up to and sets your online status to match. Change the answers to fit you. |  | Shadowstar |
 
 ### Social
@@ -96,13 +100,18 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 |:--|:--|:--|:--|
 | [A Different Party Finder Line Each Time](a-different-party-finder-line-each-time.txt) | Picks one of three comments when you open Party Finder. Put your own lines on the card first. |  | Shadowstar |
 | [A Friend Is Nearby](a-friend-is-nearby.txt) | A small message when a friend is close to you, at most once every ten minutes. |  | Shadowstar |
+| [A Regular Is Here](a-regular-is-here.txt) | A sound, a pop-up with your note, and a color on their name when one of your regulars is close. Add people under Venue, Regulars. |  | Shadowstar |
 | [Accept Pair Requests from Friends](accept-pair-requests-from-friends.txt) | Says yes when someone on your friend list asks to pair in Lightless Sync or PlayerSync. Allow pair requests in Settings first. |  | Shadowstar |
 | [Answer Emotes at Random](answer-emotes-at-random.txt) | When someone uses an emote on you, answers with a wave, a bow, or a cheer. At most once a minute. |  | Shadowstar |
 | [Decline Party Invites While Role-Playing](decline-party-invites-while-role-playing.txt) | Turns down party invites while your status is Role-Playing. |  | Shadowstar |
+| [Door Count for the Night](door-count-for-the-night.txt) | Counts your visitors while your venue is open, and writes the total in Starflow's Journal when it closes. Numbers only, no names. |  | Shadowstar |
+| [Greet Each Guest Once](greet-each-guest-once.txt) | When someone new comes close in a housing area, asks whether to wave. Say yes and you wave; either way they aren't asked about again tonight. |  | Shadowstar |
 | [Highlight Who Targets You](highlight-who-targets-you.txt) | Colors the nameplate of whoever has had you targeted for a moment. Only you see it. |  | Shadowstar |
 | [Highlight Whoever Sent You a Tell](highlight-whoever-sent-you-a-tell.txt) | Colors the nameplate of whoever just sent you a tell for a minute, so you can find them. Only you see it. |  | Shadowstar |
 | [Keep a Tell Journal](keep-a-tell-journal.txt) | Writes every tell you get into Starflow's Journal, with the time and who sent it. It stays on your PC. |  | Shadowstar |
 | [Notice Who Targets You](notice-who-targets-you.txt) | Shows who has had you targeted for a few seconds, and gives them a random greeting. |  | Shadowstar |
+| [Now Playing Comment](now-playing-comment.txt) | Puts each song in your search comment as your set list moves on. |  | Shadowstar |
+| [Now Playing Title](now-playing-title.txt) | Shows the song from your set list as a title over your name while you perform. Players who sync with you may see it. Add songs under Venue, Set List. | Honorific | Shadowstar |
 | [Party Finder Text Keeper](party-finder-text-keeper.txt) | Remembers the comment on your Party Finder listing for all your characters, so it isn't lost. Pair it with Party Finder Text Refill to have it filled in next time. |  | Shadowstar |
 | [Party Finder Text Refill](party-finder-text-refill.txt) | Fills in your last Party Finder comment when you open Party Finder. Needs Party Finder Text Keeper on too, which remembers it. |  | Shadowstar |
 | [Refuse Duels](refuse-duels.txt) | Turns duel requests away from the moment you log in. |  | Shadowstar |
@@ -127,12 +136,14 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 |:--|:--|:--|:--|
 | [Bard Music Over Zone Music](bard-music-over-zone-music.txt) | Turns the zone's music down while a bard plays close to you, so you can hear them. |  | Shadowstar |
 | [Combat Mouse Lock](mouse-window-lock.txt) | Lock your mouse to the game window while weapon drawn. |  | Shadowstar |
+| [DelvUI Off at Venues](delvui-off-at-venues.txt) | Hides DelvUI in housing areas for a cleaner view, and shows it again when you leave. | DelvUI | Shadowstar |
 | [Fewer Effects in Crowds](fewer-effects-in-crowds.txt) | Hides other players' battle effects when 30 or more people are near you. |  | Shadowstar |
 | [Hear the Bite](hear-the-bite.txt) | Turns the music down and sound effects up while you fish. |  | Shadowstar |
 | [HUD Layout While Performing](hud-layout-while-performing.txt) | Uses your HUD Layout 3 while you play music, then puts your own back. Set up layout 3 in the game first. |  | Shadowstar |
 | [Music Dips for a Tell](music-dips-for-a-tell.txt) | Fades the music down and plays a sound when you get a tell, then brings the music back up a few seconds later. |  | Shadowstar |
 | [Mute Far Bards](mute-far-bards.txt) | Turns bard music off when the only bards are far away, and back on when you walk up to one. |  | Shadowstar |
 | [Mute Music While Performing](mute-music-while-performing.txt) | Mutes the background music while you play an instrument. |  | Shadowstar |
+| [No Text to Talk in Duties](no-text-to-talk-in-duties.txt) | Mutes Text to Talk while you're in a duty, and turns it back on after. | TextToTalk | Shadowstar |
 | [Quieter in the Background](quieter-in-the-background.txt) | Turns the game down while you're in another window. |  | Shadowstar |
 | [Quieter Late at Night](quieter-late-at-night.txt) | Lowers the volume between 23:00 and 07:00, your local time. |  | Shadowstar |
 | [Save Power While Away](save-power-while-away.txt) | Lowers the frame rate while your status is Away. |  | Shadowstar |

@@ -51,7 +51,8 @@ public sealed class HelpWindow : Window
             Para("Revert puts things back the way they were before the flow started, once After is done: game settings, online status, looks, Penumbra mods, Moodles, titles, minions, mounts, fashion accessories, and plugins or collections turned on or off. Something that was already on stays on. Keep leaves everything as it is.");
             Para("Commands and Party Finder text are not put back, so add a card to After for those. Search Comment, Penumbra Collection, and Moodle presets have a tick for it: Put Back When the Flow Stops. It is on for new cards, and off on ones from before 0.0.4.6.");
             Para("If you log out or the game closes while a flow is on, what it changed goes back a few seconds after your next login. Anything you changed yourself in the meantime stays.");
-            Para("New here? Templates, then Get Started, brings in a few shared flows for what you care about. They come in off.");
+            Para("New here? Templates, then Get Started, brings in a few shared flows for what you care about. They come in off. Build It With Me, next to it, asks what should happen and when, and makes the flow.");
+            Para("Search in + Add takes plain words, such as when it rains or turn the music down. Each card has examples you can click. Simple View, in Settings, shows only the most used cards and options.");
             Para("Try It, on an open flow, runs it for a minute as if When were true, then puts everything back. To test one condition, right-click a When card and pick Pretend It's True for a Minute.");
             Para("The On tick switches a flow on or off. With it on, Auto starts by itself, and Prompt puts the flow in Prompts and waits for a yes.");
             Para("With no character in, at the title screen or character select, only flows with a Logged Out, Title Screen, Character Select, or Character Creation state run. Plugin, game setting, banner, sound, speech, and webhook cards work there. The rest need a character and are skipped.");
@@ -139,6 +140,19 @@ public sealed class HelpWindow : Window
             Para("Custom Title: a title over your name, with its own color and glow. Starflow draws it for you alone. With Honorific on, the card can set it there instead, and players who sync with you may see it.");
             ImGui.EndTabItem();
         }
+        if (Tab("Venues", "venues"))
+        {
+            Para("For hosts, role play, and bards. The Venue button, or /fl venue, holds your opening hours, door count, regulars, and set list.");
+            Bullet("Opening Hours", "Set your days and times once. The card is true while you're open, closed, or some minutes before either. {opening} says it in words, such as Open until 23:00.");
+            Bullet("Door Count", "Do: counts who comes near while the flow is on, each player once a night. {visitors}, {mostatonce}, and {inside} are the numbers. No names are kept.");
+            Bullet("Regulars", "People you add, with a note of your own. Pick Your Regulars on Nearby Player, Greet Once, or Highlight a Player. {regular} and {regularnote} are the closest one. The list stays on this PC.");
+            Bullet("Greet Once", "True for one player at a time, and once a night for each. Set the flow to Prompt, so it asks before you greet. {who} is their name, and {whofirst} their first name.");
+            Bullet("Set List", "Add your songs, then press Start the Set. A small box moves to the next song, and so do /fl song next and the Set List card. {song} and {nextsong} go in a title, comment, or toast.");
+            Bullet("Scenes", "Templates, New Scene: music, outfit, title, walking, and more in one flow that you switch on and off. In the Scenes folder one is on at a time, and any folder can do that: right-click it and pick One Flow at a Time.");
+            Bullet("Walk or Run", "Do: walks instead of running, and goes back when the flow stops.");
+            Ui.Wrapped(Ui.Amber, "Greetings that send themselves to everyone read as spam. Keep those flows on Prompt.");
+            ImGui.EndTabItem();
+        }
         if (Tab("Alerts", "alerts"))
         {
             Para("When Something Happens cards are true for a few seconds after it happens, then false again. Each has its own time on the card.");
@@ -204,7 +218,7 @@ public sealed class HelpWindow : Window
             Bullet("Plugin Window", "A plugin's window is open.");
             Bullet("When It Changes", "On Plugin Status, Plugin Setting, and Info Bar Text: true for a few seconds after the answer is a new one, whatever it is.");
             Bullet("Plugin Function", "Do: set or start something in a plugin through a function it shares. When the plugin also shares a way to read the value, the old one is put back on stop.");
-            Bullet("Plugin Control", "Do: YesAlready and Pandora's Box switches, or open a plugin's window.");
+            Bullet("Plugin Control", "Do: YesAlready and Pandora's Box switches, a song in Orchestrion, a Customize+ profile, or open a plugin's window.");
             Bullet("Command", "Do: any slash command. This is the way in for a plugin that shares no functions.");
             ImGui.Separator();
             Para("Compare with on, off, >=4, 1-4, =exact, !=this, a word, or /regex/. Blank means on.");
@@ -220,12 +234,12 @@ public sealed class HelpWindow : Window
         if (Tab("Controlling Other Plugins", "controlling"))
         {
             Para("Most plugins can be driven without a card of their own. Try these in order.");
-            Bullet("Its Own Command", "Many plugins have a slash command that does what you want. Put it in a Command card. Browse Commands on that card lists the commands of every plugin that is on.");
+            Bullet("Its Own Command", "Many plugins have a slash command that does what you want. Put it in a Command card. Browse Commands on that card lists the commands of every plugin that is on, and For Your Plugins has ready-made ones for Splatoon, Umbra, DelvUI, Simple Tweaks, Text to Talk, and more.");
             Bullet("A Function It Shares", "The Plugins window lists what each plugin shares. Add one as a Plugin Function card.");
             Bullet("On and Off", "Plugin On or Off switches one plugin. To switch several at once, make a collection in /xlplugins and use a Plugin Collection card. Revert puts both back.");
-            Bullet("Cards of Their Own", "Glamourer, Penumbra, Lifestream, Moodles, Honorific, YesAlready, and Pandora's Box have cards, because a command alone does not do the job there.");
+            Bullet("Cards of Their Own", "Glamourer, Penumbra, Lifestream, Moodles, Honorific, Orchestrion, Customize+, YesAlready, and Pandora's Box have cards, because a command alone does not do the job there.");
             ImGui.Separator();
-            Para("Commands are not put back when the flow stops. Add the opposite command to After.");
+            Para("Commands are not put back when the flow stops. Add the opposite command to After; for the ready-made ones, Undo It in After does that. HaselTweaks has no command or function for a single tweak, so Plugin On or Off is the way there.");
             Para("Starflow leaves other plugins' settings files alone. It can read a saved setting, but it does not write one.");
             ImGui.EndTabItem();
         }

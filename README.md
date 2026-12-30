@@ -104,7 +104,21 @@ A **flow** is a short stack of cards: *When* this is true, *Do* these things, *U
     </td>
     <td valign="top">
       <h3>🌱 Get Started</h3>
-      Pick what you care about, such as raiding, crafting, or role play, and it brings in a few flows to begin with.
+      Pick what you care about, such as raiding, crafting, or role play, and it brings in a few flows to begin with. Or let <b>Build It With Me</b> ask you what should happen and when.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🏮 Venues</h3>
+      Opening hours, a door count without names, notes on your regulars, and a greeting once a night for each guest.
+    </td>
+    <td valign="top">
+      <h3>🎶 Set List</h3>
+      Keep tonight's songs in order. The one you're playing goes in your title or comment, and one button moves on.
+    </td>
+    <td valign="top">
+      <h3>🎬 Scenes</h3>
+      Music, outfit, title, Moodle, and walking in one switch, put back together when you're done.
     </td>
   </tr>
   <tr>
@@ -192,7 +206,9 @@ A flow is four sections, read top to bottom. Cards are the nodes.
 
 **Reactions:** HP, MP, GP, or CP (yours, your target's, or the party's, as a number or percent), effects on you, your target, or the party, also ones about to run out, enemies targeting you, damage you just took (from a player or an NPC), party members down, and chat messages by channel, sender, and text.
 
-**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, the comment, duty, and choices on your Party Finder form (you still post it yourself), gear set, HUD layout, another flow or folder, plugin collections, one plugin on or off, Glamourer designs, one glamour item or its dyes, showing or hiding your hat and weapon, Penumbra mods with their options, Penumbra collection, Moodles and presets, a temporary Moodle you design on the card, a line, color, or icon on nameplates (only on your screen), answering a pair request, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
+**Venues:** opening hours (open, closed, or some minutes before), someone new close by once a night for each, the door count reaching a number, and your set list moving to another song.
+
+**Actions:** commands and macros, chat notices, toasts, banners, a flashing taskbar, spoken text, saved values, answering a party invite or ready check, game settings, online status, search comment, the comment, duty, and choices on your Party Finder form (you still post it yourself), gear set, HUD layout, another flow or folder, walking or running, a door count, your set list, a song in Orchestrion, a Customize+ profile, plugin collections, one plugin on or off, Glamourer designs, one glamour item or its dyes, showing or hiding your hat and weapon, Penumbra mods with their options, Penumbra collection, Moodles and presets, a temporary Moodle you design on the card, a line, color, or icon on nameplates (only on your screen), answering a pair request, a custom title (drawn by Starflow, or set in Honorific), a minion, mount, or fashion accessory (picked or random), something to one player (examine, emote, tell, invite, and more), webhooks (Discord or any URL), Lifestream travel (home, FC, apartment, inn, a world, or an aetheryte), a sound only you hear (`<se.1>` to `<se.16>`, the game's menu sounds, or your own .wav, .mp3, or .wma file), a function another plugin shares, YesAlready and Pandora's Box switches, opening a plugin's window, log out, close game.
 
 Do and After cards can run all of them, or one picked at random. One card can also hold several texts, commands, emotes, sounds, titles, designs, or Moodles, and use one each time.
 
@@ -213,6 +229,64 @@ Each card has a small on/off box. Untick it to keep the card but skip it: it sho
 Collections use `/xlenablecollection` and `/xldisablecollection`. Dalamud may refuse to toggle a plugin that sits in more than one collection.
 
 At the title screen and character select, only flows that ask for it run. Logging out drops the queue; a half-sent macro does not resume. Quiet options hold flows in combat, cutscenes, duties, zone lines, while targeting or targeted, or while emoting; a flow can ignore them. Prompt mode can show a toast and play a sound when a flow waits for a yes. Settings can remember which flows are on for each character.
+
+</details>
+
+## 📖 Five Short Guides
+
+<details>
+<summary><b>1. Your First Flow</b></summary>
+<br>
+
+1. Open **Templates**, then **Build It With Me**.
+2. Pick when it should happen, such as "I'm in a housing area".
+3. Pick what should happen, such as "turn the music down".
+4. Choose whether things go back after, then create the flow.
+5. Press **Try It** to see it run for a minute. If you like it, tick it on.
+
+</details>
+
+<details>
+<summary><b>2. Quieter Duties</b></summary>
+<br>
+
+1. Make a new flow. Under **When**, add **Duty** and pick In a Duty.
+2. Under **Do**, add **Online Status** and pick Busy.
+3. Add **Game Setting** for anything you'd like different inside, such as fewer battle effects.
+4. Leave **Revert** on. Your status and settings go back when you leave.
+
+</details>
+
+<details>
+<summary><b>3. Alerts While You're in Another Window</b></summary>
+<br>
+
+1. Under **When**, add **Tell (DM) Received**, then **State** and pick Game in the Background.
+2. Under **Do**, add **Flash the Taskbar** and **Sound**.
+3. Add a second flow with **Duty Moment** for the queue pop.
+4. If it stays silent, open **Activity** to see whether it ran and why.
+
+</details>
+
+<details>
+<summary><b>4. A Night at Your Venue</b></summary>
+<br>
+
+1. Press **Venue** and add your **Hours**. Add a few **Regulars** with a note on each.
+2. In **Templates → Shared Flows**, add Open for Business, Greet Each Guest Once, A Regular Is Here, and Door Count for the Night.
+3. Read each one through, then tick it on.
+4. Greetings wait in **Prompts** for your yes. The door count writes the night's total in the Journal when you close.
+
+</details>
+
+<details>
+<summary><b>5. Driving Another Plugin</b></summary>
+<br>
+
+1. Add a **Command** card and press **For Your Plugins** for ready-made commands. Fill in NAME where you see it.
+2. Press **Undo It in After**, so the opposite command runs when the flow stops.
+3. For a plugin that isn't listed, open **Plugins** and see which functions, events, and commands it has.
+4. Not sure which setting you need? **Plugins → Find a Setting** watches while you change it.
 
 </details>
 
@@ -257,6 +331,8 @@ Flows shared by Shadowstar.tech and other players are in [flows](flows). In game
 | `/fl check` | Whether every part of Starflow works right now |
 | `/fl pause [seconds]` · `/fl resume` | Hold every flow, then let them go |
 | `/fl prompts` | Flows, cards, and questions waiting for you |
+| `/fl venue` | Opening hours, door count, regulars, and set list |
+| `/fl song next` | The next song in your set list; also `back`, `start`, and `stop` |
 | `/fl timer 10 Tea` | A 10 minute timer, also `90s` or `1h`; `/fl timer off Tea` stops it |
 | `/fl config` · `/fl help` | Settings · Help |
 
@@ -278,7 +354,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 108 files
+│   └── … 119 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -291,7 +367,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 40 files
+│   └── … 43 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -305,7 +381,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 97%" src="https://img.shields.io/badge/roadmap-37%2F38%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 97%</code>
+<img alt="Roadmap 98%" src="https://img.shields.io/badge/roadmap-41%2F42%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 98%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -346,6 +422,10 @@ Starflow/
 - [x] Server info bar and Quick Buttons
 - [x] Bags, gear, food timers, resets, and weather to come
 - [x] Gear sets and HUD layouts
+- [x] Build It With Me, plain search, examples, and a simple view
+- [x] Opening hours, door count, regulars, and greetings
+- [x] Set lists and scenes
+- [x] Orchestrion, Customize+, and ready-made plugin commands
 - [ ] Mute one bard: built, still being tried out
 <!-- ROADMAP:END -->
 
@@ -354,9 +434,9 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
+| `Unreleased` | — | Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time | 14 |
 | `0.0.4.7` | 2026-12-27 | Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on | 30 |
 | `0.0.4.6` | 2026-12-25 | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
-| `0.0.4.5` | 2026-12-24 | New Do card, Party Finder Text: fills in the comment on your recruitment form, and the objective, languages, and other choices if you want them. You still open the form and post it yourself | 9 |
 <!-- AUTO:CHANGELOG:END -->
 
 <sub>Full history in [CHANGELOG.md](CHANGELOG.md).</sub>

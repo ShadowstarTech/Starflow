@@ -4,6 +4,21 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+- Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time
+- Build It With Me, in Templates: answer when, what, and what happens after, and it makes the flow
+- Search in + Add takes plain words, such as when it rains or turn the music down, and each card has examples you can click
+- Simple View, in Settings: only the most used cards and options. New players start with it, and one click shows everything
+- Shared Flows can show only the ones for plugins you have
+- Venue window (/fl venue): opening hours, a door count, your regulars with notes, and a set list for bards
+- New When cards: Opening Hours, Greet Once, Door Count Reached, and Song Change. Greet Once takes one player at a time, once a night for each
+- New Do cards: Door Count, Set List, and Walk or Run. A small box on screen moves to the next song, and so does /fl song next
+- Your Regulars can be picked on Nearby Player and Highlight a Player, which shows your note above their name on your screen only
+- New Scene, in Templates: music, outfit, title, Moodle, walking, and more in one switch, put back together. Right-click a folder for One Flow at a Time
+- New text: {opening}, {visitors}, {mostatonce}, {inside}, {regular}, {regularnote}, {whofirst}, {song}, and {nextsong}
+- Plugin Control can play a song in Orchestrion and switch a Customize+ profile, and puts both back
+- Command cards have ready-made commands for Splatoon, Umbra, DelvUI, Simple Tweaks, Text to Talk, Simple Heels, and Pet Nicknames, and can add the opposite one to After
+- Eleven more shared flows, such as Greet Each Guest Once, A Regular Is Here, Open for Business, and Now Playing Title
+
 ## [0.0.4.7] - 2026-12-27
 
 - Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on
