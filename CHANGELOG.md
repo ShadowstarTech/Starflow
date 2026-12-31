@@ -4,6 +4,8 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 
 ## [Unreleased]
 
+## [0.0.4.8] - 2026-12-31
+
 - Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time
 - Build It With Me, in Templates: answer when, what, and what happens after, and it makes the flow
 - Search in + Add takes plain words, such as when it rains or turn the music down, and each card has examples you can click

@@ -436,7 +436,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time | 24 |
+| `0.0.4.8` | 2026-12-31 | Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time | 24 |
 | `0.0.4.7` | 2026-12-27 | Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on | 30 |
 | `0.0.4.6` | 2026-12-25 | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
 <!-- AUTO:CHANGELOG:END -->
