@@ -12,6 +12,9 @@ public static class Eval
     public static Func<string, PluginInfo?> PluginFind { get; set; } = _ => null;
     // What the plugin answers, or null when it doesn't: not loaded, no such function or setting, or an error.
     public static Func<Card, string?> PluginAnswer { get; set; } = _ => null;
+    // For text: a value inside a plugin (plugin, path), and what a function answers (function, part). Null when there is none.
+    public static Func<string, string, string?> LiveText { get; set; } = (_, _) => null;
+    public static Func<string, string, string?> AskedText { get; set; } = (_, _) => null;
     public static Func<string, PluginHeard?> PluginEvent { get; set; } = _ => null;
     // Seconds since that answer last changed, or null.
     public static Func<Card, string, double?> AnswerChanged { get; set; } = (_, _) => null;
@@ -35,7 +38,7 @@ public static class Eval
     {
         if (world.Pretend?.Invoke(card) == true) return true;
         // No answer is not a "no". Without this, "not busy" would be true for a plugin that isn't even running.
-        if (card.Type is CardType.PluginRead or CardType.PluginSetting && PluginAnswer(card) is null) return false;
+        if (card.Type is CardType.PluginRead or CardType.PluginSetting or CardType.PluginLive && PluginAnswer(card) is null) return false;
         if (card.Type == CardType.MoodleOn && world.Moodles is null) return false;
         if (card.Type == CardType.Dailies && !Dailies.Known(card, world)) return false;
         if (card.Type == CardType.Chance && world.Rolled?.Invoke(card) is null) return false;

@@ -52,6 +52,7 @@ internal static partial class Bridges
         listKnown = false;
         Shared.Refresh();
         answers.Clear();
+        live.Clear();
     }
 
     // Every installed plugin, on or off, by name. Kept until one turns on or off, or you press Refresh.
@@ -151,9 +152,9 @@ internal static partial class Bridges
 
     // Asks a shared function, at most once a second for each question. Lists and other big answers every 5 seconds,
     // and a plugin that throws is left alone for 5 seconds.
-    public static Answer Ask(string? name, string? extra)
+    public static Answer Ask(string? name, string? extra, string? part = null)
     {
-        var key = (name ?? string.Empty).Trim() + "\n" + extra;
+        var key = (name ?? string.Empty).Trim() + "\n" + extra + "\n\n" + part;
         var now = Environment.TickCount64;
         var entry = Shared.Find(name);
         if (answers.TryGetValue(key, out var hit))
@@ -162,18 +163,18 @@ internal static partial class Bridges
             if (now - hit.At < (simple ? 1000 : hit.Ok || entry is not null ? 5000 : 500)) return hit;
         }
         if (answers.Count > 500) answers.Clear();
-        return answers[key] = AskNow(entry, name, extra, now);
+        return answers[key] = AskNow(entry, name, extra, part, now);
     }
 
     // Drops the kept answers, so the next look asks again.
     public static void Forget() => answers.Clear();
 
-    private static Answer AskNow(IpcEntry? entry, string? name, string? extra, long now)
+    private static Answer AskNow(IpcEntry? entry, string? name, string? extra, string? part, long now)
     {
         if (entry is null) return new Answer(false, string.Empty, NotShared(name), now);
         if (entry.Kind != IpcKind.Function) return new Answer(false, string.Empty, "This one does something and gives no answer. Use it in Do.", now);
         if (!MayAsk(entry)) return new Answer(false, string.Empty, "Held: its name doesn't say it only reads. Tick the box below if it does.", now);
-        return Shared.Invoke(entry, PluginValue.SplitArgs(extra, entry.Args.Length), out var text, out var error)
+        return Shared.Invoke(entry, PluginValue.SplitArgs(extra, entry.Args.Length), value => AnswerParts.One(value, part), out var text, out var error)
             ? new Answer(true, text, string.Empty, now)
             : new Answer(false, string.Empty, error, now);
     }
@@ -190,11 +191,12 @@ internal static partial class Bridges
         };
     }
 
-    // The Plugin status and Plugin setting cards.
+    // The Plugin Status, Plugin Setting, and Live Value cards.
     public static string? CardAnswer(Card card)
     {
         if (card.Type == CardType.PluginSetting) return Settings.Read(card.Value, card.Extra);
-        var answer = Ask(card.Value, card.Extra);
+        if (card.Type == CardType.PluginLive) return LiveText(card.Value, card.Extra);
+        var answer = Ask(card.Value, card.Extra, card.Part);
         return answer.Ok ? answer.Text : null;
     }
 

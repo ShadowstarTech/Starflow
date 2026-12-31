@@ -131,7 +131,10 @@ public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?
         return Core(getter.Returns.Type) == Core(setter.Args[^1].Type);
     }
 
-    public bool Invoke(IpcEntry entry, string[] args, out string answer, out string error)
+    public bool Invoke(IpcEntry entry, string[] args, out string answer, out string error) => Invoke(entry, args, PluginValue.Text, out answer, out error);
+
+    // Say turns the plugin's own object into text. Null when it doesn't hold what was asked for.
+    public bool Invoke(IpcEntry entry, string[] args, Func<object?, string?> say, out string answer, out string error)
     {
         answer = string.Empty;
         error = string.Empty;
@@ -158,7 +161,9 @@ public sealed class IpcBook(Func<object?> registry, Func<string, Type[], object?
             var function = entry.Kind == IpcKind.Function;
             var target = Subscriber(entry.Name, [.. types, function ? shape.ReturnType : typeof(object)], out var door);
             var result = door.GetMethod(function ? "InvokeFunc" : "InvokeAction")!.Invoke(target, values);
-            if (function) answer = PluginValue.Text(result);
+            if (!function) return true;
+            if (say(result) is not { } said) { error = "The answer has no such part right now."; return false; }
+            answer = said;
             return true;
         }
         catch (Exception ex)

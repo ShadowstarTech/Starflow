@@ -54,7 +54,7 @@ public sealed class ConfigWindow : Window
         });
         Ui.Tip("Dalamud hides plugins there. With this on, a Banner card still shows. Flows also pause in both, unless you change that below.");
         changed |= Flag("Quick Buttons", cfg.ShowQuick, v => cfg.ShowQuick = v);
-        Ui.Tip("A small bar to switch or run flows. Right-click a flow or folder in the list to add it. /fl buttons shows or hides the bar.");
+        Ui.Tip("A small bar to switch or run flows, run commands, and show text such as {zone} or another plugin's status. Right-click a flow or folder in the list to add it, or right-click the bar. /fl buttons shows or hides it.");
         if (cfg.ShowQuick)
         {
             ImGui.SameLine();
@@ -62,6 +62,8 @@ public sealed class ConfigWindow : Window
             ImGui.SameLine();
             changed |= Flag("Stacked", cfg.QuickStacked, v => cfg.QuickStacked = v);
         }
+        changed |= Flag("Starflow When You Right-Click a Player", cfg.PlayerMenu, v => cfg.PlayerMenu = v);
+        Ui.Tip("Adds or removes them on your regulars and your saved lists of players. Also in Chat 2's menu.");
         ImGui.Separator();
         ImGui.TextDisabled("Pause flows during any of these:");
         ImGui.TextDisabled("A flow that waits for one of these still runs, and so does one set to Ignore Quiet Options.");

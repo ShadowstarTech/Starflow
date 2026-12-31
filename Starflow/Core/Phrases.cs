@@ -118,6 +118,7 @@ public static class Phrases
         D("Your Look", "bring out a random minion", "pet summon call", CardType.Minion, "", "random"),
         D("Your Look", "put on a Moodle", "status icon buff", CardType.Moodle),
         D("Plugins and Travel", "turn a plugin on", "enable start off disable", CardType.PluginSet),
+        D("Plugins and Travel", "stop YesAlready for a while", "pause auto yes confirm turn off", CardType.PluginControl, "", "yesalready-pause", number: 60),
         D("Plugins and Travel", "turn a plugin collection on", "enable group profile off disable", CardType.Collection),
         D("Plugins and Travel", "take me home", "teleport travel go house lifestream return", CardType.Lifestream, "home"),
         D("Plugins and Travel", "run a command", "slash macro type use", CardType.Command, "/sit"),

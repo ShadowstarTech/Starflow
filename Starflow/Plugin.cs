@@ -36,6 +36,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static INamePlateGui NamePlates { get; private set; } = null!;
     [PluginService] internal static ITextureProvider Textures { get; private set; } = null!;
     [PluginService] internal static IGameInventory GameInventory { get; private set; } = null!;
+    [PluginService] internal static IContextMenu ContextMenu { get; private set; } = null!;
     [PluginService] internal static IDtrBar DtrBar { get; private set; } = null!;
 
     public static readonly string AppVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "0.0.1.0";
@@ -70,6 +71,8 @@ public sealed class Plugin : IDalamudPlugin
         Eval.PluginLoaded = Bridges.PluginLoaded;
         Eval.PluginFind = Bridges.FindPlugin;
         Eval.PluginAnswer = Bridges.CardAnswer;
+        Eval.LiveText = Bridges.LiveText;
+        Eval.AskedText = Bridges.AskedText;
         Eval.PluginEvent = Bridges.Events.Last;
         Eval.AnswerChanged = Bridges.AnswerChanged;
         Eval.InfoBarText = Bridges.InfoBarText;
@@ -95,7 +98,8 @@ public sealed class Plugin : IDalamudPlugin
         missedWindow = new MissedWindow(this);
         valuesWindow = new ValuesWindow(this);
         venueWindow = new VenueWindow(this);
-        Engine.Watched = () => mainWindow.IsOpen || venueWindow.IsOpen || helpWindow.IsOpen || valuesWindow.IsOpen || activityWindow.IsOpen;
+        Engine.Watched = () => mainWindow.IsOpen || venueWindow.IsOpen || helpWindow.IsOpen || valuesWindow.IsOpen || activityWindow.IsOpen
+            || (Configuration.ShowQuick && Configuration.Quick.Exists(q => q.Act == QuickButtons.Line));
         Engine.Waking = GameWatch.Moments.Rest;
         WindowSystem.AddWindow(mainWindow);
         WindowSystem.AddWindow(configWindow);
@@ -131,6 +135,7 @@ public sealed class Plugin : IDalamudPlugin
         GameWatch.Start();
         OwnNameplate.Start();
         BardMute.CheckLast(Configuration);
+        PlayerMenu.Start();
 
         if (Configuration.OpenUiOnLoad) mainWindow.IsOpen = true;
     }
@@ -157,6 +162,7 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.ActivePluginsChanged -= OnPlugins;
         Configuration.Saver.Flush(SaveKeeper.Now);
         if (Configuration.Saver.State == SaveState.Failed) Log.Error("The last changes could not be saved: {Error}", Configuration.Saver.Error);
+        PlayerMenu.Stop();
         ChatWatch.Stop();
         EmoteWatch.Stop();
         GameWatch.Stop();

@@ -41,6 +41,7 @@ public sealed partial class PluginsWindow : Window
         Bridges.StopWatching();
         Bridges.Watched.Clear();
         finder.Reset();
+        Bridges.ForgetLive();
     }
 
     private static void Reread()
@@ -197,6 +198,11 @@ public sealed partial class PluginsWindow : Window
             DrawSettings(info, canAdd);
             ImGui.EndTabItem();
         }
+        if (ImGui.BeginTabItem("Live Values###live"))
+        {
+            DrawLive(info, canAdd);
+            ImGui.EndTabItem();
+        }
         ImGui.EndTabBar();
     }
 
@@ -248,6 +254,8 @@ public sealed partial class PluginsWindow : Window
                 ImGui.TextColored(answer.Ok ? Ui.Green : Ui.Amber, "= " + (text.Length > 80 ? text[..77] + "..." : text));
             }
             else if (ImGui.SmallButton("Ask")) asked.Add(entry.Name);
+            ImGui.SameLine();
+            ToScreen(IpcNames.Short(entry.Name), $"{{{Tokens.Asked}{entry.Name}}}");
         }
         ImGui.PopID();
     }

@@ -160,6 +160,24 @@ public static class SavedLists
         }
     }
 
+    // Lists a player can be put on, by name.
+    public static List<SavedList> OfPlayers(List<SavedList> lists) =>
+        lists.Where(l => l.Kind == Players).OrderBy(l => l.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+    // Names on a list have no world. A picked one is "=First Last".
+    public static bool Holds(SavedList list, string who) => list.Values.Exists(v => v.TrimStart('=').Trim().Equals(who.Split('@')[0].Trim(), StringComparison.OrdinalIgnoreCase));
+
+    // Puts a player on a list or takes them off, and every card that uses the list follows. True when they are on it now.
+    public static bool Switch(IEnumerable<FlowItem> flows, SavedList list, string who)
+    {
+        var name = who.Split('@')[0].Trim();
+        if (name.Length == 0) return false;
+        var on = !Holds(list, name);
+        list.Values = on ? [.. list.Values, "=" + name] : list.Values.FindAll(v => !v.TrimStart('=').Trim().Equals(name, StringComparison.OrdinalIgnoreCase));
+        foreach (var (card, at) in Tied(flows, list.Id).ToList()) Put(card, list.Values, at);
+        return on;
+    }
+
     public static int Uses(IEnumerable<FlowItem> flows, string id) => Tied(flows, id).Select(t => t.Card).Distinct().Count();
 
     // The cards keep what is on them.

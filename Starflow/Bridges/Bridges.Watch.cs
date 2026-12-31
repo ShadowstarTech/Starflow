@@ -100,7 +100,7 @@ internal static partial class Bridges
 
     private static readonly AnswerWatch changes = new();
 
-    public static double? AnswerChanged(Card card, string answer) => changes.Ago($"{card.Type}|{card.Value}|{card.Extra}", answer, Environment.TickCount64);
+    public static double? AnswerChanged(Card card, string answer) => changes.Ago($"{card.Type}|{card.Value}|{card.Extra}|{card.Part}", answer, Environment.TickCount64);
 
     // ---------- your look ----------
 

@@ -1333,7 +1333,7 @@ internal sealed class Engine
         return null;
     }
 
-    // Slot key for a Plugin control card. Empty for the pause, which puts itself back.
+    // Slot key for a Plugin control card. Empty for the pauses, which put themselves back.
     public static string? ControlSlot(Card card)
     {
         var name = (card.Value ?? string.Empty).Trim();

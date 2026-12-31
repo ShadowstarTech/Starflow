@@ -172,10 +172,24 @@ public sealed partial class MainWindow
     {
         EditText(cfg, card, "Say", "Tell from {chatsender}");
         TokenHint(Said(card), here);
+        if (Bridges.HasEdge || card.Option == Voices.Edge) Choice(cfg, "Voice", Voices.Keys, Voices.Names, v => card.Option = v, card.Option);
+        var edge = card.Option == Voices.Edge;
         var volume = card.Number <= 0 ? 100 : Math.Clamp(card.Number, 1, 100);
-        if (ImGui.SliderInt("Volume", ref volume, 1, 100)) { card.Number = volume; cfg.Save(); }
-        ImGui.SameLine();
-        if (ImGui.SmallButton("Test##speak") && !Speech.Say(Tokens.Fill(Test(card).Value, here), volume, out var error)) Plugin.Notify(error);
+        if (!edge || !Bridges.HasEdge)
+        {
+            if (ImGui.SliderInt("Volume", ref volume, 1, 100)) { card.Number = volume; cfg.Save(); }
+            ImGui.SameLine();
+        }
+        if (ImGui.SmallButton("Test##speak"))
+        {
+            var text = Tokens.Fill(Test(card).Value, here);
+            if (!(edge && Bridges.SayWithEdge(text)) && !Speech.Say(text, volume, out var error)) Plugin.Notify(error);
+        }
+        if (edge)
+        {
+            Ui.Wrapped(Ui.Amber, "EdgeTTS sends the text to Microsoft to make the voice. That includes names and tells, if the text has them.");
+            ImGui.TextDisabled(Bridges.HasEdge ? "Pick the voice and volume in EdgeTTS." : "EdgeTTS isn't on, so the Windows voice is used.");
+        }
         ImGui.TextDisabled("Only you hear it. Without Windows speech, a chat sound plays instead.");
     }
 

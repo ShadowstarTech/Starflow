@@ -20,7 +20,14 @@ Notable changes to Starflow. Versions follow `0.0.x.0` while Starflow is in test
 - Ability or Spell card: when you use one, or a player or enemy uses one on you
 - Open a Link card: offers to open a link from a tell or chat. It shows the address and who sent it, and asks first
 - Has a Link button on Tell and Chat cards
-- Fifteen more shared flows, such as Greet Each Guest Once, A Regular Is Here, Open for Business, and Now Playing Title
+- Live Value card, and a Live Values tab in the Plugins window: check what is inside a running plugin, also one that shares nothing. Starflow only looks, and leaves passwords and tokens out
+- Plugin Status and Set Value can use one part of an answer, such as the first name on a list
+- New text: {live:Plugin/Value}, {ask:Plugin.Function}, and {event1/Part}
+- Quick Buttons can also show text, such as {zone} or another plugin's status, and run a command. Right-click the bar to add them
+- Right-click a player to put them on your Regulars or a saved list of players, also in Chat 2. You can turn it off in Settings
+- Plugin Control can pause one YesAlready or Pandora's Box feature for a while
+- Say Out Loud can use the EdgeTTS plugin's voices. EdgeTTS sends the text to Microsoft, and the card says so
+- Seventeen more shared flows, such as Greet Each Guest Once, A Regular Is Here, Open for Business, and Now Playing Title
 
 ## [0.0.4.7] - 2026-12-27
 

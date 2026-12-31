@@ -112,7 +112,7 @@ public static class PublishForm
             }
         }
         // Last look: a picked value that still holds a name, or an ID a plugin keeps for a character.
-        if (!new[] { card.Value, card.Option, card.Extra, card.Detail }.Concat(card.More).Any(t => Knows(t, names) || Id.IsMatch(t ?? string.Empty))) return;
+        if (!new[] { card.Value, card.Option, card.Extra, card.Detail, card.Part }.Concat(card.More).Any(t => Knows(t, names) || Id.IsMatch(t ?? string.Empty))) return;
         Drop("Pick your own");
         Empty(card);
     }
@@ -120,6 +120,7 @@ public static class PublishForm
     private static void Empty(Card card)
     {
         card.Value = card.Option = card.Extra = card.Detail = string.Empty;
+        card.Part = null;
         card.More = [];
     }
 

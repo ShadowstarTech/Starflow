@@ -1,8 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 
@@ -80,26 +78,5 @@ internal static partial class Bridges
         if (clean.Length == 0 || clean.Contains('@')) return clean;
         var near = Plugin.ObjectTable.OfType<IPlayerCharacter>().Where(p => p.Name.TextValue == clean).Select(p => p.HomeWorld.ValueNullable?.Name.ExtractText() ?? string.Empty).ToList();
         return near is [{ Length: > 0 } world] ? $"{clean}@{world}" : clean;
-    }
-
-    // Another plugin's running instance, from Dalamud's own list.
-    private static object? Running(string name)
-    {
-        if (FindPlugin(name) is not { Loaded: true }) return null;
-        try
-        {
-            const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            var manager = DalamudService("Dalamud.Plugin.Internal.PluginManager");
-            if (manager?.GetType().GetProperty("InstalledPlugins", any)?.GetValue(manager) is not IEnumerable all) return null;
-            foreach (var one in all)
-            {
-                var type = one.GetType();
-                if (type.GetProperty("InternalName", any)?.GetValue(one) as string != name || type.GetProperty("IsLoaded", any)?.GetValue(one) is not true) continue;
-                for (var at = type; at is not null; at = at.BaseType)
-                    if (at.GetField("instance", any)?.GetValue(one) is { } instance) return instance;
-            }
-        }
-        catch (Exception ex) { Plugin.Log.Verbose(ex, "Could not reach {Plugin}", name); }
-        return null;
     }
 }

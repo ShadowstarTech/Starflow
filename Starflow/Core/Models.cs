@@ -127,6 +127,7 @@ public static class CardType
     public const string MoodleOn = "moodle-on";
     public const string PluginRead = "plugin-read";
     public const string PluginSetting = "plugin-setting";
+    public const string PluginLive = "plugin-live";
     public const string PluginEvent = "plugin-event";
     public const string PluginWindow = "plugin-window";
     public const string InfoBar = "info-bar";
@@ -218,6 +219,8 @@ public sealed class Card
     // The same for the names or effects a card keeps in Extra and Detail. Null, so share codes stay short.
     public string? ExtraListId { get; set; }
     public string? DetailListId { get; set; }
+    // Plugin Status: the one piece of the answer to look at. Null is all of it.
+    public string? Part { get; set; }
     // A short description you write. The card shows it in place of its label.
     public string Note { get; set; } = string.Empty;
 

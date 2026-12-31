@@ -61,12 +61,13 @@ public sealed partial class MainWindow
                 ImGui.TextDisabled("Counts from 0 the first time.");
                 break;
             case SaveHow.Ask:
-                PickShared(cfg, "save", e => e.Kind == IpcKind.Function, e => { card.Value = e.Name; card.Extra = Defaults(e); });
+                PickShared(cfg, "save", e => e.Kind == IpcKind.Function, e => { card.Value = e.Name; card.Extra = Defaults(e); card.Part = null; });
                 if (card.Value.Length > 0) ImGui.TextWrapped(card.Value);
                 if (Bridges.Shared.Find(card.Value) is { } entry)
                 {
                     ArgFields(cfg, card, entry);
                     if (!entry.Reads) Trust(cfg, entry);
+                    EditPart(cfg, card);
                 }
                 break;
             case SaveHow.Setting:

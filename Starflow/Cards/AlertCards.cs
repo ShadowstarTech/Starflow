@@ -90,7 +90,7 @@ internal static class AlertCards
             Random = _ => true,
             Start = c => { c.Value = "{chatsender} sent you a tell"; c.Number = 100; },
             Gap = c => NeedsValue(c, "text to say"),
-            Chip = c => $"Say \"{Or(c.Value, "text")}\"",
+            Chip = c => $"Say \"{Or(c.Value, "text")}\"{(c.Option == Voices.Edge ? " with EdgeTTS" : string.Empty)}",
             Typed = TypedText.Value,
         },
         CardInfo.Do(CardType.Webhook, "Webhook", "Send to Discord or any URL", Group) with

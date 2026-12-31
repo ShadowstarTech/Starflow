@@ -23,7 +23,7 @@ internal static class PluginWhenCards
             Match = Answers,
             Said = Answer,
             Gap = c => NeedsValue(c, "plugin function"),
-            Chip = c => $"{Share(c.Value, "Plugin Status")}{Args(c.Extra)} {Want(c)}",
+            Chip = c => $"{Share(c.Value, "Plugin Status")}{Args(c.Extra)}{(Blank(c.Part) ? string.Empty : " " + c.Part!.Split('/')[^1])} {Want(c)}",
             Needs = c => IpcNames.Prefix(c.Value),
             Typed = TypedText.Option | TypedText.Extra,
         },
@@ -37,6 +37,18 @@ internal static class PluginWhenCards
             Needs = c => c.Value,
             // Some plugins keep settings under a character's name.
             Yours = c => c.Extra.Contains('@') || PublishForm.LooksLikeName(c.Extra) ? "setting" : null,
+            Typed = TypedText.Option,
+        },
+        CardInfo.When(CardType.PluginLive, "Live Value", "A value inside a running plugin", Group) with
+        {
+            Find = "memory inside hidden shares nothing changed different state",
+            // It can hold anything, a fight included.
+            Reactive = true,
+            Match = Answers,
+            Said = Answer,
+            Gap = c => Blank(c.Value) ? "plugin name" : Blank(c.Extra) ? "value" : null,
+            Chip = c => $"{Or(c.Value, "Plugin")} {Or(Or(c.Extra, "value").Split('/', ':')[^1], "value")} {Want(c)}",
+            Needs = c => c.Value,
             Typed = TypedText.Option,
         },
         CardInfo.When(CardType.PluginEvent, "Plugin Event", "A plugin just announced something", Group) with

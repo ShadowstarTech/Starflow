@@ -354,7 +354,7 @@ Starflow/
 │   ├── footer-light.svg
 │   └── social-preview.png
 ├── flows/            # Shared flows as one-line codes, listed in the plugin
-│   └── … 123 files
+│   └── … 125 files
 ├── images/           # Plugin icon
 │   ├── icon.png
 │   └── icon.svg
@@ -367,7 +367,7 @@ Starflow/
 │   ├── Windows/
 │   └── … 4 files
 ├── Starflow.Tests/   # Unit tests
-│   └── … 44 files
+│   └── … 45 files
 ├── tools/            # README art, auto-blocks, and the shared flows list
 │   ├── flows.py
 │   └── template.py
@@ -381,7 +381,7 @@ Starflow/
 ## 🗺️ Roadmap
 
 <!-- AUTO:PROGRESS:START -->
-<img alt="Roadmap 98%" src="https://img.shields.io/badge/roadmap-42%2F43%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 98%</code>
+<img alt="Roadmap 98%" src="https://img.shields.io/badge/roadmap-43%2F44%20done-2ea043?style=flat-square&labelColor=0b0c0e"/>&nbsp; <code>▰▰▰▰▰▰▰▰▰▰ 98%</code>
 <!-- AUTO:PROGRESS:END -->
 
 <!-- ROADMAP:START -->
@@ -427,6 +427,7 @@ Starflow/
 - [x] Set lists and scenes
 - [x] Orchestrion, Customize+, and ready-made plugin commands
 - [x] Ability card, and an offer to open links from tells
+- [x] Live values from other plugins, text on screen, and a right-click menu for players
 - [ ] Mute one bard: built, still being tried out
 <!-- ROADMAP:END -->
 
@@ -435,7 +436,7 @@ Starflow/
 <!-- AUTO:CHANGELOG:START -->
 | Version | Date | Highlight | Changes |
 |:--|:--|:--|:-:|
-| `Unreleased` | — | Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time | 17 |
+| `Unreleased` | — | Smoother: windows and long lists get ready in the background, so the first open should stall less. Checkup shows which flows cost the most time | 24 |
 | `0.0.4.7` | 2026-12-27 | Plugin collections switch again. Starflow read whether one was saved as on, not whether it was on, so some were skipped. It now goes by what is really on | 30 |
 | `0.0.4.6` | 2026-12-25 | Folders: switch a whole folder on or off, copy it as one code, or publish it as one listing | 22 |
 <!-- AUTO:CHANGELOG:END -->

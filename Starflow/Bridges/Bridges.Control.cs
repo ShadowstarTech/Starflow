@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Starflow;
 
@@ -10,12 +12,15 @@ internal static partial class Bridges
     public const string YesAlreadyPlugin = "yesalready";
     public const string YesAlreadyFeature = "yesalready-feature";
     public const string YesAlreadyPause = "yesalready-pause";
+    // One feature, for a while. Each plugin puts its own back.
+    public const string YesAlreadyRest = "yesalready-rest";
+    public const string PandoraRest = "pandora-rest";
 
     public const string OpenMain = "open-main";
     public const string OpenConfig = "open-config";
 
-    public static readonly string[] ControlKeys = [YesAlreadyPlugin, YesAlreadyFeature, YesAlreadyPause, PandoraFeature, OrchestrionSong, CustomizeProfile, OpenMain, OpenConfig];
-    public static readonly string[] ControlNames = ["YesAlready: On or Off", "YesAlready: One Feature", "YesAlready: Pause for a While", "Pandora's Box: One Feature", "Orchestrion: Play a Song", "Customize+: One Profile", "Open a Plugin's Window", "Open a Plugin's Settings"];
+    public static readonly string[] ControlKeys = [YesAlreadyPlugin, YesAlreadyFeature, YesAlreadyPause, YesAlreadyRest, PandoraFeature, PandoraRest, OrchestrionSong, CustomizeProfile, OpenMain, OpenConfig];
+    public static readonly string[] ControlNames = ["YesAlready: On or Off", "YesAlready: One Feature", "YesAlready: Pause for a While", "YesAlready: Pause One Feature", "Pandora's Box: One Feature", "Pandora's Box: Pause One Feature", "Orchestrion: Play a Song", "Customize+: One Profile", "Open a Plugin's Window", "Open a Plugin's Settings"];
 
     public static string ControlPlugin(Card card) => card.Option is OpenMain or OpenConfig ? (card.Value ?? string.Empty).Trim()
         : card.Option == OrchestrionSong ? "orchestrion"
@@ -65,6 +70,25 @@ internal static partial class Bridges
                 detail = "YesAlready paused " + Timing.Say(seconds);
                 return true;
             }
+            case YesAlreadyRest:
+            {
+                var seconds = Math.Clamp(card.Number <= 0 ? 10 : card.Number, 1, 600);
+                bool paused;
+                try { paused = Plugin.PluginInterface.GetIpcSubscriber<string, int, bool>("YesAlready.PauseBother").InvokeFunc(name, seconds * 1000); }
+                catch (Exception ex) { detail = "YesAlready refused: " + ex.Message; return false; }
+                detail = paused ? $"YesAlready {name} paused {Timing.Say(seconds)}" : $"YesAlready has no feature named \"{name}\", or it is already off.";
+                return paused;
+            }
+            case PandoraRest:
+            {
+                var seconds = Math.Clamp(card.Number <= 0 ? 10 : card.Number, 1, 600);
+                if (!TryFunc<string, bool?>("PandorasBox.GetFeatureEnabled", name, out var on)) { detail = "Pandora's Box did not answer."; return false; }
+                if (on is null) { detail = $"Pandora's Box has no feature named \"{name}\"."; return false; }
+                if (on is false) { detail = $"Pandora {name} is already off"; return true; }
+                if (!Act("PandorasBox.PauseFeature", name, seconds * 1000, out detail)) return false;
+                detail = $"Pandora {name} paused {Timing.Say(seconds)}";
+                return true;
+            }
             case OrchestrionSong:
             {
                 if (!PlaySong(card.Number, out detail)) return false;
@@ -92,6 +116,19 @@ internal static partial class Bridges
         detail = "Pick what to control.";
         return false;
     }
+
+    // What Pandora's Box can switch. Asked again after half a minute, and only while a card shows it.
+    public static IReadOnlyList<string> PandoraFeatures()
+    {
+        if (Environment.TickCount64 < pandoraAgain) return pandoraFeatures;
+        pandoraAgain = Environment.TickCount64 + 30_000;
+        pandoraFeatures = PluginLoaded("PandorasBox") && TryFunc<List<string>>("PandorasBox.GetFeatures", out var all) && all is not null
+            ? [.. all.Order(StringComparer.OrdinalIgnoreCase)] : [];
+        return pandoraFeatures;
+    }
+
+    private static IReadOnlyList<string> pandoraFeatures = [];
+    private static long pandoraAgain;
 
     // Puts back a switch the card changed. Key is ControlSlot's.
     public static bool RestoreControl(string key, string original, out string error)

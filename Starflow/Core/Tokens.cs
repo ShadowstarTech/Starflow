@@ -147,7 +147,7 @@ public static class Tokens
             var bar = key.IndexOf('|');
             var instead = bar > 0 ? key[(bar + 1)..] : string.Empty;
             if (bar > 0) key = key[..bar];
-            var value = key.Length > 0 && key.Length <= (Saved(key) ? 48 : 16) && instead.Length <= InsteadMax && !key.Contains('{') && !instead.Contains('{') ? lookup(key.Trim().ToLowerInvariant()) : null;
+            var value = key.Length > 0 && key.Length <= Longest(key) && instead.Length <= InsteadMax && !key.Contains('{') && !instead.Contains('{') ? lookup(key.Trim().ToLowerInvariant()) : null;
             if (value is { Length: 0 }) value = instead;
             if (value is null)
             {
@@ -161,6 +161,30 @@ public static class Tokens
             i = close + 1;
         }
         return sb.ToString();
+    }
+
+    // Text from another plugin: {live:Plugin/path}, {ask:Plugin.Function}, and {event1/part} for a piece that holds several.
+    public const string Live = "live:", Asked = "ask:";
+    private const int PluginKeyMax = 200;
+
+    private static int Longest(string key)
+    {
+        var start = key.TrimStart();
+        if (start.StartsWith(Live, StringComparison.OrdinalIgnoreCase) || start.StartsWith(Asked, StringComparison.OrdinalIgnoreCase)
+            || (start.StartsWith("event", StringComparison.OrdinalIgnoreCase) && start.IndexOf('/') is 5 or 6)) return PluginKeyMax;
+        return Saved(key) ? 48 : 16;
+    }
+
+    private static string? FromPlugin(string key, World w)
+    {
+        var slash = key.IndexOf('/');
+        if (key.StartsWith(Live, StringComparison.Ordinal))
+            return slash < 0 ? string.Empty : Eval.LiveText(key[Live.Length..slash], key[(slash + 1)..]) ?? string.Empty;
+        if (key.StartsWith(Asked, StringComparison.Ordinal))
+            return Eval.AskedText(slash < 0 ? key[Asked.Length..] : key[Asked.Length..slash], slash < 0 ? string.Empty : key[(slash + 1)..]) ?? string.Empty;
+        if (slash is not (5 or 6) || !key.StartsWith("event", StringComparison.Ordinal)) return null;
+        var piece = slash == 5 ? 0 : key[5] - '1';
+        return piece is < 0 or > 4 ? null : AnswerParts.One(Piece(w, piece), key[(slash + 1)..]) ?? string.Empty;
     }
 
     private static string Piece(World w, int index) => index < w.Said.Length ? w.Said[index] : string.Empty;
@@ -179,6 +203,7 @@ public static class Tokens
         // A saved value that is not there yet is blank, not an unknown token.
         if (key.StartsWith(Timers.Prefix, StringComparison.Ordinal)) return w.TimerLeft(key[Timers.Prefix.Length..]) is > 0 and var left ? Timers.Say(left) : string.Empty;
         if (Saved(key)) return w.SavedText(key[SavedValues.Prefix.Length..]);
+        if (FromPlugin(key, w) is { } said) return said;
         if (key == "homeworld") key = "home";
         foreach (var token in All)
         {

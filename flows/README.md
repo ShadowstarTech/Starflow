@@ -147,6 +147,8 @@ Only settings go out. Character names, worlds, house addresses, designs, mods, c
 | [Music Dips for a Tell](music-dips-for-a-tell.txt) | Fades the music down and plays a sound when you get a tell, then brings the music back up a few seconds later. |  | Shadowstar |
 | [Mute Far Bards](mute-far-bards.txt) | Turns bard music off when the only bards are far away, and back on when you walk up to one. |  | Shadowstar |
 | [Mute Music While Performing](mute-music-while-performing.txt) | Mutes the background music while you play an instrument. |  | Shadowstar |
+| [No Auto-Yes at the Market Board](no-auto-yes-at-the-market-board.txt) | Turns YesAlready off while the Market Board or your retainer's sales are open, so nothing is bought or listed by a quick yes. | YesAlready | Shadowstar |
+| [No Auto-Yes While Trading](no-auto-yes-while-trading.txt) | Turns YesAlready off while a trade window is open, so you confirm trades yourself, and puts it back after. | YesAlready | Shadowstar |
 | [No Text to Talk in Duties](no-text-to-talk-in-duties.txt) | Mutes Text to Talk while you're in a duty, and turns it back on after. | TextToTalk | Shadowstar |
 | [Quieter in the Background](quieter-in-the-background.txt) | Turns the game down while you're in another window. |  | Shadowstar |
 | [Quieter Late at Night](quieter-late-at-night.txt) | Lowers the volume between 23:00 and 07:00, your local time. |  | Shadowstar |

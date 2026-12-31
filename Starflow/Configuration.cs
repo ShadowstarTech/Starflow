@@ -52,6 +52,8 @@ public sealed class Configuration : IPluginConfiguration
     // On screen: which flows are on in the server info bar, and a bar of buttons.
     public bool InfoBar { get; set; }
     public bool ShowQuick { get; set; }
+    // Starflow on the menu when you right-click a player.
+    public bool PlayerMenu { get; set; } = true;
     public bool QuickLocked { get; set; }
     public bool QuickStacked { get; set; }
     public List<QuickButton> Quick { get; set; } = [];

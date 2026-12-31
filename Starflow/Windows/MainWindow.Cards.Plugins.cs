@@ -21,6 +21,7 @@ public sealed partial class MainWindow
             case CardType.PluginControl: EditControl(cfg, card); return true;
             case CardType.PluginRead: EditPluginRead(cfg, card); return true;
             case CardType.PluginSetting: EditPluginSetting(cfg, card); return true;
+            case CardType.PluginLive: EditPluginLive(cfg, card); return true;
             case CardType.PluginEvent: EditPluginEvent(cfg, card); return true;
             case CardType.InfoBar: EditInfoBar(cfg, card); return true;
             case CardType.PluginWindow: EditPluginWindow(cfg, card); return true;
@@ -62,6 +63,12 @@ public sealed partial class MainWindow
                 Seconds(cfg, "Pause For", card.Number <= 0 ? 10 : card.Number, 1, 600, v => card.Number = (int)v);
                 ImGui.TextDisabled("YesAlready turns itself back on after this.");
                 return;
+            case Bridges.YesAlreadyRest or Bridges.PandoraRest:
+                Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as the plugin lists it");
+                if (card.Option == Bridges.PandoraRest) Pick(cfg, "Features", Bridges.PandoraFeatures(), v => card.Value = v);
+                Seconds(cfg, "Pause For", card.Number <= 0 ? 10 : card.Number, 1, 600, v => card.Number = (int)v);
+                ImGui.TextDisabled("The plugin turns the feature back on after this. The rest of it keeps working.");
+                return;
             case Bridges.YesAlreadyFeature:
                 Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as YesAlready lists it");
                 break;
@@ -86,6 +93,7 @@ public sealed partial class MainWindow
                 break;
             case Bridges.PandoraFeature:
                 Text(cfg, "Feature", v => card.Value = v, card.Value, "the feature name as Pandora's Box lists it");
+                Pick(cfg, "Features", Bridges.PandoraFeatures(), v => card.Value = v);
                 break;
         }
         Flag(cfg, card, "Turn on##control", "Turns it on.", "Turns it off.");
@@ -102,6 +110,7 @@ public sealed partial class MainWindow
             card.Value = e.Name;
             card.Extra = Defaults(e);
             card.Option = string.Empty;
+            card.Part = null;
         });
         var entry = Bridges.Shared.Find(card.Value);
         if (card.Value.Length > 0) ImGui.TextWrapped(card.Value + (entry is null ? string.Empty : "  " + entry.Signature));
@@ -109,8 +118,9 @@ public sealed partial class MainWindow
         {
             ArgFields(cfg, card, entry);
             if (!entry.Reads) Trust(cfg, entry);
+            EditPart(cfg, card);
             WhenItChanges(cfg, card);
-            Compare(cfg, card, entry.Returns);
+            Compare(cfg, card, string.IsNullOrWhiteSpace(card.Part) ? entry.Returns : null);
         }
         else
         {
@@ -136,6 +146,56 @@ public sealed partial class MainWindow
         if (Bridges.Settings.Read(card.Value, card.Extra) is { Length: > 0 and <= 80 } now && Ui.Current(now, id: "setting")) { card.Option = "=" + now; cfg.Save(); }
         ImGui.TextDisabled("Shows what the plugin last saved. Starflow only reads it.");
         ImGui.TextDisabled("Passwords, tokens, and webhook links are left out.");
+    }
+
+    // The one piece of a function's answer to use, when it gives several.
+    private void EditPart(Configuration cfg, Card card)
+    {
+        Text(cfg, "Part", v => card.Part = string.IsNullOrWhiteSpace(v) ? null : v.Trim(), card.Part ?? string.Empty, "blank for the whole answer");
+        Tip("For an answer that holds several things, such as a list. 0 is the first one, and 0/Name is the name on it.");
+        Picker("Parts...", "part", 520, search =>
+        {
+            if (parts.Count == 0) ImGui.TextDisabled("The answer is one value now, or the plugin didn't answer.");
+            return PickValue(parts, search, path => { card.Part = path; cfg.Save(); });
+        }, () => parts = Bridges.PartsOf(card));
+    }
+
+    private List<KeyValuePair<string, string>> parts = [];
+
+    private void EditPluginLive(Configuration cfg, Card card)
+    {
+        Text(cfg, "Plugin", v => card.Value = v, card.Value, "internal name");
+        PickPlugin(cfg, "live", v => { card.Value = v; card.Extra = string.Empty; }, p => p.Loaded);
+        Text(cfg, "Value", v => card.Extra = v, card.Extra, "Config/Enabled");
+        if (Bridges.FindPlugin(card.Value) is { Loaded: true } plugin)
+        {
+            Picker("Live values...", "live-value", 560, search =>
+            {
+                if (Bridges.LiveOf(plugin) is not { } list) { ImGui.TextDisabled("Reading..."); return false; }
+                if (list.Values.Count == 0) ImGui.TextDisabled("Nothing here can be read.");
+                return PickValue(list.Values, search, path => { card.Extra = path; cfg.Save(); });
+            }, () => Bridges.ReadLive(plugin));
+        }
+        WhenItChanges(cfg, card);
+        Compare(cfg, card, null);
+        if (Bridges.LiveText(card.Value, card.Extra) is { Length: > 0 and <= 80 } now && Ui.Current(now, id: "live")) { card.Option = "=" + now; cfg.Save(); }
+        ImGui.TextWrapped("Read from inside the running plugin, for one that shares nothing. Starflow only looks. An update to that plugin can rename a value, and then this card counts as false and says so.");
+        ImGui.TextDisabled("Passwords, tokens, and webhook links are left out.");
+    }
+
+    // Rows of a name and what it is now. True when one was picked.
+    private static bool PickValue(IReadOnlyList<KeyValuePair<string, string>> list, string search, Action<string> set)
+    {
+        var rows = 0;
+        foreach (var (path, value) in list)
+        {
+            if (!Hit(search, path, value)) continue;
+            if (rows++ > PickRows) { ImGui.TextDisabled("More. Type to narrow it down."); break; }
+            if (ImGui.Selectable($"{path}##{rows}")) { set(path); return true; }
+            ImGui.SameLine(360);
+            ImGui.TextDisabled(value.Length == 0 ? "(blank)" : Short(value.Replace('\n', ' ')));
+        }
+        return false;
     }
 
     private void EditPluginEvent(Configuration cfg, Card card)
@@ -408,25 +468,18 @@ public sealed partial class MainWindow
         {
             var list = Bridges.Settings.List(card.Value);
             if (list.Count == 0) ImGui.TextDisabled(Bridges.Settings.Loading(card.Value) ? "Reading..." : "No saved settings found for this plugin.");
-            var rows = 0;
-            foreach (var (path, value) in list)
-            {
-                if (!Hit(search, path)) continue;
-                if (rows++ > PickRows) { ImGui.TextDisabled("More. Type to narrow it down."); break; }
-                if (ImGui.Selectable($"{path}##{rows}")) { card.Extra = path; cfg.Save(); return true; }
-                ImGui.SameLine(360);
-                ImGui.TextDisabled(Short(value.Replace('\n', ' ')));
-            }
-            return false;
+            return PickValue(list, search, path => { card.Extra = path; cfg.Save(); });
         });
     }
 
     private static string NowPlugin(Card card) => card.Type switch
     {
         CardType.Plugin => string.IsNullOrWhiteSpace(card.Value) ? "pick a plugin" : Bridges.FindPlugin(card.Value) is { } plugin ? $"{plugin.Line()}, v{plugin.Version}" : "not installed",
-        CardType.PluginRead => Bridges.Ask(card.Value, card.Extra) is var answer && answer.Ok ? (answer.Text.Length == 0 ? "(blank)" : Short(answer.Text.Replace('\n', ' '))) : answer.Error,
+        CardType.PluginRead => Bridges.Ask(card.Value, card.Extra, card.Part) is var answer && answer.Ok ? (answer.Text.Length == 0 ? "(blank)" : Short(answer.Text.Replace('\n', ' '))) : answer.Error,
         CardType.PluginSetting => Bridges.Settings.Read(card.Value, card.Extra) is { } value ? (value.Length == 0 ? "(blank)" : Short(value))
             : Bridges.Settings.Loading(card.Value) ? "reading..." : "no such setting",
+        CardType.PluginLive => Bridges.LiveText(card.Value, card.Extra) is { } live ? (live.Length == 0 ? "(blank)" : Short(live))
+            : Bridges.FindPlugin(card.Value) is not { Loaded: true } ? "that plugin isn't on" : "not there now; pick it again if the plugin was updated",
         CardType.PluginEvent => Bridges.Events.Last(card.Value) is { } heard ? $"last: {(heard.Text.Length == 0 ? "fired" : Short(heard.Text))} ({Timing.Say(Math.Floor(heard.AgeSec))} ago)" : "not heard yet",
         _ => string.Empty,
     };

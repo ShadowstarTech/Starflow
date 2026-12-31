@@ -71,7 +71,7 @@ internal static class PluginDoCards
         if (!Blank(c.Value)) return null;
         return c.Option switch
         {
-            "pandora-feature" or "yesalready-feature" => "feature name",
+            "pandora-feature" or "yesalready-feature" or "pandora-rest" or "yesalready-rest" => "feature name",
             "customize-profile" => "profile name",
             "open-main" or "open-config" => "plugin name",
             _ => null,
@@ -86,6 +86,8 @@ internal static class PluginDoCards
             "yesalready" => $"YesAlready {state}",
             "yesalready-feature" => $"YesAlready {Or(c.Value, "feature")} {state}",
             "yesalready-pause" => "YesAlready Pause " + Timing.Say(Seconds(c, 10)),
+            "yesalready-rest" => $"YesAlready Pause {Or(c.Value, "feature")} {Timing.Say(Seconds(c, 10))}",
+            "pandora-rest" => $"Pandora Pause {Or(c.Value, "feature")} {Timing.Say(Seconds(c, 10))}",
             "pandora-feature" => $"Pandora {Or(c.Value, "feature")} {state}",
             "orchestrion-song" => $"Play {Or(c.Value, "a Song")}",
             "customize-profile" => $"Customize+ {Or(c.Value, "Profile")} {state}",

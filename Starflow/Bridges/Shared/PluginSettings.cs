@@ -25,6 +25,11 @@ public sealed class PluginSettings(Func<string?> folder)
 
     private static readonly JsonDocumentOptions Loose = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip, MaxDepth = 256 };
 
+    // A name that says it holds a password, a token, or the like.
+    public static bool IsPrivate(string name) => Private.IsMatch(name);
+    // A webhook address lets anyone post with it, whatever its name is.
+    public static bool IsSecret(string text) => text.Contains("/api/webhooks/", StringComparison.OrdinalIgnoreCase);
+
     private sealed class Book
     {
         public long CheckedAt;
@@ -132,7 +137,7 @@ public sealed class PluginSettings(Func<string?> folder)
             case JsonValueKind.Object:
                 foreach (var item in node.EnumerateObject())
                 {
-                    if (item.Name.StartsWith('$') || Private.IsMatch(item.Name)) continue;
+                    if (item.Name.StartsWith('$') || IsPrivate(item.Name)) continue;
                     Step(item.Value, path + item.Name.Replace('/', '_'), depth, into);
                 }
                 break;
@@ -172,7 +177,7 @@ public sealed class PluginSettings(Func<string?> folder)
             JsonValueKind.Null => string.Empty,
             _ => value.GetRawText(),
         };
-        if (text.Contains("/api/webhooks/", StringComparison.OrdinalIgnoreCase)) return;
+        if (IsSecret(text)) return;
         into.Add(new(path, text.Length > ValueMax ? text[..ValueMax] : text));
     }
 

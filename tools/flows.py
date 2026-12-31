@@ -94,7 +94,7 @@ def needs(flows: dict | list[dict]) -> list[str]:
         kind, value, option = card["Type"], (card.get("Value") or "").strip(), card.get("Option") or ""
         if kind in NEEDS:
             name = NEEDS[kind]
-        elif kind in ("plugin-set", "plugin-setting"):
+        elif kind in ("plugin-set", "plugin-setting", "plugin-live"):
             name = value
         elif kind in ("plugin-read", "plugin-event", "plugin-call"):
             name = value.split(".")[0]

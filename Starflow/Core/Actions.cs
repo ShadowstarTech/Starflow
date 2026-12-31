@@ -293,7 +293,7 @@ internal static class Actions
                 error = $"{card.Value} is not a number.";
                 return null;
             case SaveHow.Ask:
-                var answer = Bridges.Ask(card.Value, card.Extra);
+                var answer = Bridges.Ask(card.Value, card.Extra, card.Part);
                 error = answer.Error;
                 return answer.Ok ? answer.Text : null;
             case SaveHow.Setting:
@@ -323,6 +323,11 @@ internal static class Actions
     {
         var text = Tokens.Fill(card.Value, world).Trim();
         if (text.Length == 0) return new ActResult(false, "Nothing to say.");
+        if (card.Option == Voices.Edge)
+        {
+            if (Bridges.SayWithEdge(text)) return new ActResult(true, "Said: " + text);
+            if (!Speech.Available) return new ActResult(false, "EdgeTTS isn't on, and Windows speech is missing here.");
+        }
         if (Speech.Say(text, card.Number <= 0 ? 100 : card.Number, out var error)) return new ActResult(true, "Said: " + text);
         Alerts.Sound(card.Extra.Length > 0 && int.TryParse(card.Extra, out var se) ? Math.Clamp(se, 1, 16) : 1);
         return new ActResult(true, $"{error} Played a sound instead.");
